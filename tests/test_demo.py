@@ -62,7 +62,7 @@ def test_examples_are_shipped_with_licence():
 
 
 def test_example_files_are_declared_package_data():
-    import tomllib
+    tomllib = pytest.importorskip("tomllib")  # Python >= 3.11; skip (not error) on the 3.10 CI job
 
     pp = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text())
     globs = pp["tool"]["setuptools"]["package-data"]["camlog.demo"]

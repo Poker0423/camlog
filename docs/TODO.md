@@ -100,4 +100,12 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   demo that is sent a *changed* file under the *same* path would reuse stale evidence. Gradio uploads get fresh
   paths and the demo writes video frames into a fresh temporary directory per request, so this does not happen
   in normal use; a content hash as cache key would make it impossible.
+- [ ] Demo (task 10): `camlog/demo/app.py::_example_truth` matches shipped examples by file name only, so an
+  upload that happens to reuse an example's file names is labelled with that example's true curve. Match on a
+  content hash (stored next to the examples) instead.
+- [ ] Demo (task 10): in formula-only mode (no checkpoint) the decoded previews are the least-ruled-out Log
+  curves and never include `not_log`; add the inverse Rec.709 preview there as well.
+- [ ] Demo (task 10): `docs/demo/demo_manifest.json` records each example's decision and ruled-out count but not
+  the specialist's top-3; record them in `scripts/record_demo.py` on the next re-record so the voice-over can
+  name the runner-up.
 
