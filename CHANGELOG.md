@@ -1,0 +1,37 @@
+# Changelog
+
+All notable changes to camlog are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - Unreleased
+
+The first version. Nothing has been tagged or published yet.
+
+### Added
+
+- **Specialist track.** Training sources from CC0 Poly Haven HDRIs (`camlog.synth.sources`), a GPU renderer
+  through every vendor's published formula with three realism arms (`camlog.synth.render`), and a ResNet-18 +
+  histogram-MLP classifier trained only on synthetic renders (`camlog.model`, `camlog.train`).
+- **Agent track.** A Claude Code / Codex harness that writes records in the official runner format
+  (`camlog.agent_cli`), a hermetic per-question MCP server with measurement tools (`camlog.mcp_server`,
+  `camlog.measure`), a function-calling loop for OpenAI-compatible endpoints (`camlog.toolloop`), and a
+  subscription-usage guard for unattended runs (`camlog.usage_guard`).
+- **Evaluation.** A seeded real_dev / real_test split (`camlog.split`), clip-bootstrap CIs and paired tests
+  (`camlog.analysis`), report figures (`camlog.figures`), and the statistics tables of the held-out test slice
+  (`docs/stats/`).
+- **Selective prediction** for the specialist: reject option calibrated on dev, risk-coverage, the
+  `curve_absent` probe, and split conformal sets (`camlog.selective`, `docs/findings_selective.md`).
+- **`camlog` command line** without any LLM: `predict` (specialist ranking, formula check, abstention), `curves`,
+  `demo`, plus the module CLIs (`docs/cli.md`).
+- **Web demo** (`camlog demo`, gradio) with three CC0 example clips, and automatically recorded demo media
+  (`docs/demo/`).
+- **Recorded agent results** without the benchmark's labels; the label-revealing parts are encrypted
+  (`camlog.results`, `results/agent/`).
+- **Reproduction**: `make reproduce-small` (CPU check against `tests/expected/`), `make reproduce` (everything
+  except paid agent calls), and a verified data download at pinned revisions (`docs/REPRODUCE.md`).
+- **CPU Docker image** with a non-root user (`Dockerfile`, `docs/DOCKER.md`).
+- **CI/CD**: ruff, package build, pytest with coverage on Python 3.10 and 3.12, a Docker smoke test, a release
+  workflow (GitHub Release + GHCR image; PyPI off), and Dependabot (`docs/CI.md`).
+- **Tests**: a CPU-only default suite with no dataset, GPU or network, plus `data` / `gpu` markers.
+- **Docs**: README, architecture document, contributing guide, this changelog, and `CITATION.cff`.
