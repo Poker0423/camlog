@@ -29,7 +29,9 @@ p is the two-sided paired bootstrap p; p_Holm is Holm-Bonferroni adjusted over t
 7. **Hard pairs are hard for everyone:** the D-Log / D-Log M, Apple Log / Apple Log 2 and F-Log2 / F-Log2 C families,
    and curves with few test clips (Kine Log3 n = 4, Nikon N-Log n = 10) have wide per-curve uncertainty;
    report per-curve recall only as descriptive.
-8. **Seed variance is large relative to effects:** specialist seeds 0.158<!-- num:acc_seed0 --> / 0.166<!-- num:acc_seed1 --> / 0.185<!-- num:acc_seed2 --> (95 % CI half-widths 0.043–0.047). Always
+8. **Seed variance is large relative to effects:** specialist seeds 0.158<!-- num:acc_seed0 --> / 0.166<!-- num:acc_seed1 --> / 0.185<!-- num:acc_seed2 --> (95 % CI half-widths 0.043–0.047). Two later
+   seeds of the same frozen config (evaluated once, nothing tuned) widen the range to 0.143<!-- num:spread_test_acc_min --> – 0.196<!-- num:spread_test_acc_max -->: over five seeds the
+   mean is 0.170<!-- num:spread_test_acc_mean --> with sd 0.021<!-- num:spread_test_acc_sd --> ([docs/tables/seed_spread.md](tables/seed_spread.md)), so the 3-seed headline mean is not a lucky draw. Always
    report the seed mean; single-seed comparisons are not reliable.
 
 Caveats: Claude results run through the Claude Code CLI backend (frames via an MCP `view_frame` tool), not the

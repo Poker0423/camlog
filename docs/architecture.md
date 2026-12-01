@@ -72,6 +72,7 @@ sequenceDiagram
 | `camlog/split.py` | Seeded, clip-level, curve-stratified dev/test split of the `real` subset. |
 | `camlog/analysis.py` | Per-clip scores, clip-bootstrap CIs, paired differences, confusions, abstention probe. |
 | `camlog/selective.py` | Specialist confidence: risk-coverage, dev-calibrated reject threshold, conformal sets. |
+| `camlog/calibration.py` | Temperature scaling of the specialist fitted on real_dev (refuses the test slice), ECE, reliability diagrams. |
 | `camlog/figures.py` | Report figures from `analysis` JSON. |
 | `camlog/results.py` | Ship agent results without labels (plaintext + AES-GCM part keyed by the gold labels); restore them. |
 | `camlog/reproduce.py` | CPU check of split, formula baseline and specialist answers against `tests/expected/`. |

@@ -25,7 +25,7 @@ an LLM agent as a tool.
 
 | | |
 |---|---|
-| version | camlog 0.1.0; checkpoints `camera_both` (seed 0), `camera_both_s1` (seed 1), `camera_both_s2` (seed 2) |
+| version | camlog 0.1.0; checkpoints `camera_both` (seed 0), `camera_both_s1` (seed 1), `camera_both_s2` (seed 2); `camera_both_s3` / `_s4` (seeds 3, 4) were trained later with the same config for the seed spread only |
 | architecture | two branches: ResNet-18 (torchvision, random initialisation, no ImageNet weights) over the frame, and an MLP over the per-channel 256-bin code-value histograms; concatenated, dropout 0.1, linear head ([`camlog/model.py`](../camlog/model.py)) |
 | input | one 8-bit RGB frame, area-averaged to 384 × 216 |
 | output | 15 logits: the 14 Log curves of the benchmark's option set that have a published formula, plus `not_log` ([`camlog/synth/render.py`](../camlog/synth/render.py), `CLASSES`) |
@@ -61,7 +61,7 @@ an LLM agent as a tool.
 
 ## Training procedure
 
-`python -m camlog.train --crops <crops> --arm camera --branches both --steps 20000 --seed {0,1,2}`
+`python -m camlog.train --crops <crops> --arm camera --branches both --steps 20000 --seed {0,1,2}` (seeds 3 and 4 for the spread)
 ([`camlog/train.py`](../camlog/train.py); the recorded runs: [`scripts/legacy/`](../scripts/legacy/README.md)):
 AdamW (learning rate 1e-3, weight decay 1e-4), batch 192, 500 warm-up steps then cosine decay, cross-entropy
 with label smoothing 0.05, bfloat16 autocast on one CUDA GPU. The `camera` arm and the two-branch network were
@@ -105,34 +105,42 @@ Reject option (max softmax of the seed ensemble, threshold set on real_dev for 8
 <!-- END model_card.py:test -->
 
 Chance is 1/16 on Log clips (the specialist's 15 classes plus the D-Log M option it cannot give). The seed mean is
-the number to quote; the three seeds differ by more than some of the effects above.
+the number to quote; the seeds differ by more than some of the effects above. Over all five seeds (the two later ones
+added, nothing re-tuned), real test Log accuracy averages 0.170<!-- num:spread_test_acc_mean --> with sd 0.021<!-- num:spread_test_acc_sd -->, from 0.143<!-- num:spread_test_acc_min --> (seed 3) to 0.196<!-- num:spread_test_acc_max --> (seed 4)
+([docs/tables/seed_spread.md](tables/seed_spread.md)); the tables above keep the frozen 3-seed protocol.
+
+The raw softmax is over-confident: on real_dev the mean top-1 confidence is far above the accuracy. A temperature fitted
+on real_dev (T ≈ 2.8<!-- num:cal_T_mean -->) lowers the expected calibration error from 0.34<!-- num:cal_dev_ece_before --> to 0.11<!-- num:cal_dev_ece_loo --> (leave-one-clip-out on dev); it is
+not shipped with the checkpoints yet ([docs/findings_ablations.md](findings_ablations.md)).
 
 ### Other evaluation sets (per seed)
 
 <!-- BEGIN model_card.py:other -->
 Log accuracy per seed with Wilson 95 % CIs (items treated as independent). Source: `runs/model/<run>/metrics.json`.
 
-| set | Log items | seed 0 | seed 1 | seed 2 |
-|---|---|---|---|---|
-| real_dev | 65 | 0.200 [0.121, 0.313] | 0.185 [0.109, 0.296] | 0.200 [0.121, 0.313] |
-| synth_scene | 550 | 0.255 [0.220, 0.293] | 0.238 [0.204, 0.276] | 0.256 [0.222, 0.294] |
-| real_chart | 30 | 0.600 [0.423, 0.754] | 0.533 [0.361, 0.698] | 0.567 [0.392, 0.726] |
-| reencode | 66 | 0.227 [0.143, 0.342] | 0.288 [0.193, 0.406] | 0.197 [0.119, 0.308] |
+| set | Log items | seed 0 | seed 1 | seed 2 | seed 3 | seed 4 |
+|---|---|---|---|---|---|---|
+| real_dev | 65 | 0.200 [0.121, 0.313] | 0.185 [0.109, 0.296] | 0.200 [0.121, 0.313] | 0.185 [0.109, 0.296] | 0.200 [0.121, 0.313] |
+| synth_scene | 550 | 0.255 [0.220, 0.293] | 0.238 [0.204, 0.276] | 0.256 [0.222, 0.294] | 0.245 [0.211, 0.283] | 0.276 [0.241, 0.315] |
+| real_chart | 30 | 0.600 [0.423, 0.754] | 0.533 [0.361, 0.698] | 0.567 [0.392, 0.726] | 0.567 [0.392, 0.726] | 0.133 [0.053, 0.297] |
+| reencode | 66 | 0.227 [0.143, 0.342] | 0.288 [0.193, 0.406] | 0.197 [0.119, 0.308] | 0.242 [0.155, 0.358] | 0.273 [0.180, 0.390] |
 
 - `real_dev`: the dev slice of the real footage; it chose the arm and the network, so it is optimistic.
 - `synth_scene`: the benchmark's synthetic natural scenes, scene-linear HDR images encoded with every curve.
-- `real_chart`: photographed colour charts. 15 of its 30 Log items are `arri_logc4` (right per seed: 15/15, 14/15, 15/15); on the other curves the seeds are right on 3/15, 2/15, 2/15.
+- `real_chart`: photographed colour charts. 15 of its 30 Log items are `arri_logc4` (right per seed: 15/15, 14/15, 15/15, 15/15, 2/15); on the other curves the seeds are right on 3/15, 2/15, 2/15, 2/15, 2/15.
 - `reencode`: real frames decoded and re-encoded with every curve.
 
 not-Log recall per seed on the sets that have not-Log items:
 
-| set | not-Log items | seed 0 | seed 1 | seed 2 |
-|---|---|---|---|---|
-| real_dev | 19 | 0.947 [0.754, 0.991] | 0.947 [0.754, 0.991] | 0.947 [0.754, 0.991] |
-| synth_scene | 50 | 0.960 [0.865, 0.989] | 1.000 [0.929, 1.000] | 0.940 [0.838, 0.979] |
-| reencode | 12 | 0.917 [0.646, 0.985] | 0.917 [0.646, 0.985] | 1.000 [0.758, 1.000] |
+| set | not-Log items | seed 0 | seed 1 | seed 2 | seed 3 | seed 4 |
+|---|---|---|---|---|---|---|
+| real_dev | 19 | 0.947 [0.754, 0.991] | 0.947 [0.754, 0.991] | 0.947 [0.754, 0.991] | 0.947 [0.754, 0.991] | 1.000 [0.832, 1.000] |
+| synth_scene | 50 | 0.960 [0.865, 0.989] | 1.000 [0.929, 1.000] | 0.940 [0.838, 0.979] | 0.980 [0.895, 0.996] | 1.000 [0.929, 1.000] |
+| reencode | 12 | 0.917 [0.646, 0.985] | 0.917 [0.646, 0.985] | 1.000 [0.758, 1.000] | 0.917 [0.646, 0.985] | 1.000 [0.758, 1.000] |
 
-Synthetic validation (held-out panoramas, `camera` arm, fixed render seed): 0.445 / 0.497 / 0.435 for seeds 0 / 1 / 2. `metrics.json` does not record the number of renders, so no CI; the spread over seeds is the uncertainty to read.
+Synthetic validation (held-out panoramas, `camera` arm, fixed render seed): 0.445 / 0.497 / 0.435 / 0.468 / 0.438 for seeds 0 / 1 / 2 / 3 / 4. `metrics.json` does not record the number of renders, so no CI; the spread over seeds is the uncertainty to read.
+
+Mean, sd and min-max over the 5 seeds on every set, `real_test` included: [docs/tables/seed_spread.md](tables/seed_spread.md) (`scripts/seed_spread.py`).
 <!-- END model_card.py:other -->
 
 ## Limitations and biases

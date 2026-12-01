@@ -11,6 +11,7 @@ a clip with several frames is scored by the mean of its frames' log-probabilitie
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import time
@@ -27,6 +28,21 @@ from camlog.synth.render import ARMS, CLASSES, LOG_CLASSES, Renderer
 def _autocast(device: torch.device, bf16: bool | None = None):
     """bfloat16 autocast; by default on CUDA only (as in the recorded runs), so the CPU runs in float32."""
     return torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda" if bf16 is None else bf16)
+
+
+def crop_subset(sources: list[str], fraction: float) -> np.ndarray:
+    """Indices of the training crops that come from a fixed ``fraction`` of the source panoramas.
+
+    The subset is drawn by panorama, not by crop, because crops of one panorama are strongly correlated: a
+    25 % subset should mean a quarter of the scenes. Panoramas are ranked by the SHA-1 of their id, so the subset
+    is deterministic, independent of ``--seed`` (the seed then only changes the optimisation, as in the seed
+    repeats) and nested (the 25 % panoramas are part of the 50 % ones). At least one panorama is kept.
+    """
+    if not 0 < fraction <= 1:
+        raise ValueError(f"crop fraction must be in (0, 1], got {fraction}")
+    panos = sorted(set(sources), key=lambda s: hashlib.sha1(s.encode()).hexdigest())
+    keep = set(panos[:max(1, round(fraction * len(panos)))])
+    return np.array([i for i, s in enumerate(sources) if s in keep], dtype=np.int64)
 
 
 def batch(crops: np.ndarray, n: int, rng: np.random.Generator, device) -> torch.Tensor:
@@ -56,16 +72,16 @@ def eval_synth(net: Net, crops: np.ndarray, arm: str, device, seed: int = 1234) 
 
 
 @torch.no_grad()
-def predict_items(net: Net, annotations: str, data_root: str, device, bf16: bool | None = None) -> list[dict]:
-    """One row per clip of the `curve` task: gold, class probabilities, top-2.
+def clip_log_probs(net: Net, annotations: str, data_root: str, device,
+                   bf16: bool | None = None) -> list[tuple[dict, np.ndarray]]:
+    """(annotation item, mean over its frames of the log-softmax) for every clip of the `curve` task.
 
-    The forward pass runs under bfloat16 autocast on CUDA (how the recorded evaluations were made) and in
-    float32 elsewhere, unless ``bf16`` says otherwise. The precision matters: on the CPU in float32 the
-    recorded seed-1 checkpoint changes 4 of its 84 real_dev answers, whereas CPU bf16 reproduces the recorded
-    GPU answers of all three seeds (see docs/REPRODUCE.md).
+    The softmax of that mean is the clip decision of ``predict_items``. Scaling it by 1/T before the softmax is
+    exactly temperature scaling of every frame's logits (the per-frame normalisers are constant over classes),
+    which is why ``camlog.calibration`` works from these vectors.
     """
     device = torch.device(device)
-    rows = []
+    out = []
     items = [json.loads(line) for line in open(annotations, encoding="utf-8") if line.strip()]
     for it in items:
         if it["task"] != "curve":
@@ -75,7 +91,22 @@ def predict_items(net: Net, annotations: str, data_root: str, device, bf16: bool
         q = torch.from_numpy(np.stack([load_frame(Path(data_root) / p) for p in paths])).to(device).float()
         with _autocast(device, bf16):
             logp = F.log_softmax(net(q).float(), 1)
-        p = F.softmax(logp.mean(0), 0).cpu().numpy()
+        out.append((it, logp.mean(0).cpu().numpy()))
+    return out
+
+
+@torch.no_grad()
+def predict_items(net: Net, annotations: str, data_root: str, device, bf16: bool | None = None) -> list[dict]:
+    """One row per clip of the `curve` task: gold, class probabilities, top-2.
+
+    The forward pass runs under bfloat16 autocast on CUDA (how the recorded evaluations were made) and in
+    float32 elsewhere, unless ``bf16`` says otherwise. The precision matters: on the CPU in float32 the
+    recorded seed-1 checkpoint changes 4 of its 84 real_dev answers, whereas CPU bf16 reproduces the recorded
+    GPU answers of all three seeds (see docs/REPRODUCE.md).
+    """
+    rows = []
+    for it, z in clip_log_probs(net, annotations, data_root, device, bf16):
+        p = F.softmax(torch.from_numpy(z), 0).numpy()
         order = np.argsort(-p)
         rows.append({"item_id": it["item_id"], "clip_id": it.get("clip_id"), "gold": it["gold"]["primary"],
                      "accept": it["gold"].get("accept") or [it["gold"]["primary"]],
@@ -115,6 +146,9 @@ def main(argv=None) -> int:
     ap.add_argument("--batch", type=int, default=192)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--crop-fraction", type=float, default=1.0,
+                    help="train on this fraction of the source panoramas (deterministic, nested; needs "
+                         "train_sources.json next to train.npy); the step count is unchanged")
     ap.add_argument("--eval", nargs="*", default=[], help="name=annotations.jsonl")
     ap.add_argument("--data-root", default="data/CameraLogBench")
     ap.add_argument("--eval-only", action="store_true")
@@ -142,7 +176,16 @@ def main(argv=None) -> int:
             log = {**json.loads((out / "metrics.json").read_text()), "classes": CLASSES}
         log["eval_args"] = vars(a)
     else:
-        train = np.load(Path(a.crops) / "train.npy")
+        train = np.load(Path(a.crops) / "train.npy", mmap_mode="r" if a.crop_fraction < 1 else None)
+        if a.crop_fraction < 1:
+            sources = json.loads((Path(a.crops) / "train_sources.json").read_text())
+            if len(sources) != len(train):
+                raise SystemExit(f"train_sources.json lists {len(sources)} crops, train.npy has {len(train)}")
+            idx = crop_subset(sources, a.crop_fraction)
+            train = np.ascontiguousarray(train[idx])
+            log["crop_subset"] = {"n_crops": len(idx), "n_panoramas": len({sources[i] for i in idx}),
+                                  "of_crops": len(sources), "of_panoramas": len(set(sources))}
+            print("crop subset", json.dumps(log["crop_subset"]), flush=True)
         print(f"train crops {train.shape}, val crops {val.shape}, classes {len(CLASSES)}, arm {a.arm}", flush=True)
         ren = Renderer(device, a.arm)
         opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=1e-4)

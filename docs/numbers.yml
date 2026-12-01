@@ -109,3 +109,65 @@ aps10_coverage: selective_test.json#conformal/aps/0.1/coverage
 aps10_size: selective_test.json#conformal/aps/0.1/mean_size
 aps20_coverage: selective_test.json#conformal/aps/0.2/coverage
 aps20_size: selective_test.json#conformal/aps/0.2/mean_size
+
+# ---- docs/stats/seed_spread.json (scripts/seed_spread.py): the five training seeds of the specialist
+spread_test_acc_mean: seed_spread.json#sets/real_test/acc/mean
+spread_test_acc_sd: seed_spread.json#sets/real_test/acc/sd
+spread_test_acc_min: seed_spread.json#sets/real_test/acc/min
+spread_test_acc_max: seed_spread.json#sets/real_test/acc/max
+spread_test_acc_headline: seed_spread.json#sets/real_test/acc_headline_seeds
+spread_test_acc_seed0: seed_spread.json#sets/real_test/acc/values/0
+spread_test_acc_seed1: seed_spread.json#sets/real_test/acc/values/1
+spread_test_acc_seed2: seed_spread.json#sets/real_test/acc/values/2
+spread_test_acc_seed4: seed_spread.json#sets/real_test/acc/values/4
+spread_dev_acc_min: seed_spread.json#sets/real_dev/acc/min
+spread_dev_acc_max: seed_spread.json#sets/real_dev/acc/max
+spread_dev_acc_sd: seed_spread.json#sets/real_dev/acc/sd
+spread_synthval_mean: seed_spread.json#synth_val/camera/mean
+spread_synthval_seed1: seed_spread.json#synth_val/camera/values/1
+spread_synthval_seed4: seed_spread.json#synth_val/camera/values/4
+spread_chart_acc_seed0: seed_spread.json#sets/real_chart/acc/values/0
+spread_chart_acc_seed1: seed_spread.json#sets/real_chart/acc/values/1
+spread_chart_acc_seed4: seed_spread.json#sets/real_chart/acc/values/4
+
+# ---- docs/stats/calibration.json (python -m camlog.calibration report): temperature scaling fitted on real_dev
+cal_T_mean: calibration.json#summary_T/mean
+cal_dev_ece_before: calibration.json#summary/real_dev/before/mean
+cal_dev_ece_loo: calibration.json#summary/real_dev/after_loo/mean
+cal_dev_ece_after: calibration.json#summary/real_dev/after/mean
+cal_T_min: calibration.json#summary_T/min
+cal_T_max: calibration.json#summary_T/max
+cal_synth_ece_before: calibration.json#summary/synth_scene/before/mean
+cal_synth_ece_after: calibration.json#summary/synth_scene/after/mean
+cal_reencode_ece_before: calibration.json#summary/reencode/before/mean
+cal_reencode_ece_after: calibration.json#summary/reencode/after/mean
+cal_chart_ece_before: calibration.json#summary/real_chart/before/mean
+cal_chart_ece_after: calibration.json#summary/real_chart/after/mean
+cal_dev_ece_seed0_before: calibration.json#runs/camera_both/sets/real_dev/before/ece
+cal_dev_ece_seed0_loo: calibration.json#runs/camera_both/sets/real_dev/after_loo/ece
+cal_dev_log_acc: calibration.json#summary/real_dev/by_gold/log/acc
+cal_dev_log_conf_before: calibration.json#summary/real_dev/by_gold/log/mean_conf_before
+cal_dev_log_conf_after: calibration.json#summary/real_dev/by_gold/log/mean_conf_after
+cal_dev_notlog_acc: calibration.json#summary/real_dev/by_gold/not_log/acc
+cal_dev_notlog_conf_before: calibration.json#summary/real_dev/by_gold/not_log/mean_conf_before
+cal_dev_notlog_conf_after: calibration.json#summary/real_dev/by_gold/not_log/mean_conf_after
+
+# ---- docs/stats/data_scaling.json (scripts/data_scaling.py): 25 % / 50 % / 100 % of the training panoramas, dev only
+scale_synthval_25: data_scaling.json#rows/0/synth_val_camera
+scale_synthval_50: data_scaling.json#rows/1/synth_val_camera
+scale_synthval_100: data_scaling.json#rows/2/synth_val_camera
+scale_panos_25: data_scaling.json#rows/0/n_panoramas
+scale_panos_50: data_scaling.json#rows/1/n_panoramas
+scale_panos_100: data_scaling.json#rows/2/n_panoramas
+scale_band_synthval_min: data_scaling.json#band_100/synth_val_camera/min
+scale_band_synthval_max: data_scaling.json#band_100/synth_val_camera/max
+scale_train_25: data_scaling.json#rows/0/final_train_acc
+scale_train_50: data_scaling.json#rows/1/final_train_acc
+scale_dev_25: data_scaling.json#rows/0/real_dev/acc
+scale_dev_50: data_scaling.json#rows/1/real_dev/acc
+scale_dev_100: data_scaling.json#rows/2/real_dev/acc
+scale_band_dev_min: data_scaling.json#band_100/real_dev/min
+scale_band_dev_max: data_scaling.json#band_100/real_dev/max
+scale_synth_scene_25: data_scaling.json#rows/0/synth_scene/acc/0
+scale_synth_scene_50: data_scaling.json#rows/1/synth_scene/acc/0
+scale_synth_scene_100: data_scaling.json#rows/2/synth_scene/acc/0
