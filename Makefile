@@ -60,8 +60,13 @@ split:  ## real -> real_dev / real_test (seeded) and check the files are byte-id
 	$(PYTHON) -m camlog.split --annotations $(A)/real.jsonl --out-dir $(SPLITS)
 	$(PYTHON) -m camlog.reproduce check --split-dir $(SPLITS)
 
+# Targets that read the test slice build the split first if it is missing (reproduce-small writes its own copy
+# under SMALL, so `make reproduce-small report-tables` would otherwise fail on a fresh clone).
+$(SPLITS)/real_test.jsonl:
+	$(MAKE) --no-print-directory split
+
 # formula baseline (CPU, minutes): every official subset, plus the held-out test slice used in the report
-baseline:  ## training-free formula baseline on every subset and on real_test (CPU)
+baseline: $(SPLITS)/real_test.jsonl  ## training-free formula baseline on every subset and on real_test (CPU)
 	@mkdir -p $(RUNS)/baseline $(RUNS)/test
 	for s in real real_chart synth_scene reencode; do \
 	  $(PYTHON) -m cameralogbench.evidence --annotations $(A)/$$s.jsonl --data-root $(DATA_ROOT) \
@@ -171,7 +176,7 @@ figures:  ## report figures (needs matplotlib) -> FIGURES (make figures FIGURES=
 	$(PYTHON) -m camlog.selective --specialist $(SPECIALISTS) --agent $(RUNS)/test/test__opus_med.jsonl \
 	    --out $(RUNS)/analysis/selective_test --figures $(FIGURES)
 
-report-tables:  ## official scorer report of the agent arms + the analysis tables -> STATS (docs/stats to update)
+report-tables: $(SPLITS)/real_test.jsonl  ## official scorer report of the agent arms + the analysis tables -> STATS (docs/stats to update)
 	$(PYTHON) -m cameralogbench.eval.score --annotations $(SPLITS)/real_test.jsonl \
 	    --results $(RUNS)/test/test__opus_med.jsonl --report $(RUNS)/test/test_report_opus_med
 	@mkdir -p $(STATS)

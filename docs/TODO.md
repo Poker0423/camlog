@@ -139,3 +139,14 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   the specialist's top-3; record them in `scripts/record_demo.py` on the next re-record so the voice-over can
   name the runner-up.
 
+- [ ] Repro audit (task 12): `sync.sh` at the repository root is a personal deploy helper (it pipes the tree to
+  an SSH wrapper in the home directory and unpacks it at a fixed host path). A newcomer cannot use it and it
+  hard-codes a machine path. Move it out of the repository, or into `scripts/` with the target as an argument.
+- [ ] Repro audit (task 12): `camlog predict` without a checkpoint stops with an error, while `camlog demo`
+  falls back to the formula check alone. Until the weights are published, a newcomer's `predict` therefore does
+  nothing; the same fallback (or a `--formula-only` flag) would give them a working command.
+- [ ] Repro audit (task 12): rebuilding `docs/stats/` needs the specialist predictions `preds_real_{dev,test}.jsonl`
+  of the three seeds, which only `make train eval` (GPU) produces. Shipping them without label fields, as
+  `camlog.results export` does for the agent runs, would let a CPU-only newcomer rebuild every table. Check first
+  which fields reveal a label: besides `gold` / `accept`, each record has a `source_class` (e.g. `R-main`); the
+  `probs` (one record per clip, 15 classes) carry none.

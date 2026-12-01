@@ -399,3 +399,15 @@ def test_setup_resolves_in_one_pip_call_and_data_bench_skips_the_hdris():
     assert len(cpu) == 2 and "--index-url https://download.pytorch.org/whl/cpu torch torchvision" in cpu[0]
     (bench,) = dry("data-bench")
     assert "scripts/download_data.py" in bench and "--hdri-root" not in bench
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
+def test_report_tables_builds_a_missing_split_first(tmp_path):
+    """Found in the fresh-clone audit: after `make reproduce-small` (whose split goes to SMALL), report-tables
+    failed on the missing SPLITS/real_test.jsonl."""
+    def dry() -> str:
+        return subprocess.run(["make", "-n", "-C", str(REPO), "report-tables", f"SPLITS={tmp_path}"],
+                              capture_output=True, text=True, check=True).stdout
+    assert "camlog.split" in dry()
+    (tmp_path / "real_test.jsonl").write_text("")
+    assert "camlog.split" not in dry()
