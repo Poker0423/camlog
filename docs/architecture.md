@@ -62,7 +62,8 @@ sequenceDiagram
 | `camlog/synth/render.py` | `Renderer`: linear crops to 8-bit frames per class (14 curves with a formula + `not_log`); realism arms `formula` / `exposure` / `camera`. |
 | `camlog/model.py` | `Net` (ResNet-18 + MLP over per-channel histograms), frame loader, `weights_only` checkpoint loader. |
 | `camlog/train.py` | Train on online renders; evaluate on synthetic val crops and annotation files (`preds_*.jsonl`, `metrics.json`). |
-| `camlog/cli.py` | `camlog predict` (seed ensemble + formula check, optional abstention), `curves`, aliases `agent` / `analyse` / `train`. |
+| `camlog/cli.py` | `camlog predict` (seed ensemble + formula check, optional abstention), `curves`, `demo`, aliases `agent` / `analyse` / `train`. |
+| `camlog/demo/` | `camlog demo` (optional `demo` extra): gradio app over `cli.analyse` (`app.py`), UI-free plots, waveform and decode previews (`views.py`), three CC0-derived example clips. |
 | `camlog/measure.py` | Measurement primitives over one frame; never sees options or labels. |
 | `camlog/mcp_server.py` | stdio MCP server exposing `measure` for the frames of one question, gated by arm. |
 | `camlog/agent_cli.py` | Agent harness: official jobs through the `claude`, `codex` or `openai` backend; resumable records. |

@@ -1,0 +1,62 @@
+[
+ {
+  "name": "piazza_slog3",
+  "files": [
+   "piazza_slog3_1.webp",
+   "piazza_slog3_2.webp",
+   "piazza_slog3_3.webp"
+  ],
+  "curve": "sony_slog3",
+  "arm": "camera",
+  "seed": 1,
+  "source": "https://polyhaven.com/a/piazza_san_marco",
+  "asset": "piazza_san_marco",
+  "licence": "CC0 1.0",
+  "yaw_deg": [
+   20.0,
+   45.0,
+   70.0
+  ],
+  "hfov_deg": 70.0
+ },
+ {
+  "name": "cafe_logc3",
+  "files": [
+   "cafe_logc3_1.webp",
+   "cafe_logc3_2.webp",
+   "cafe_logc3_3.webp"
+  ],
+  "curve": "arri_logc3",
+  "arm": "camera",
+  "seed": 2,
+  "source": "https://polyhaven.com/a/medieval_cafe",
+  "asset": "medieval_cafe",
+  "licence": "CC0 1.0",
+  "yaw_deg": [
+   -60.0,
+   -35.0,
+   -10.0
+  ],
+  "hfov_deg": 70.0
+ },
+ {
+  "name": "pines_display",
+  "files": [
+   "pines_display_1.webp",
+   "pines_display_2.webp",
+   "pines_display_3.webp"
+  ],
+  "curve": "not_log",
+  "arm": "camera",
+  "seed": 3,
+  "source": "https://polyhaven.com/a/misty_pines",
+  "asset": "misty_pines",
+  "licence": "CC0 1.0",
+  "yaw_deg": [
+   140.0,
+   165.0,
+   190.0
+  ],
+  "hfov_deg": 70.0
+ }
+]

@@ -2,6 +2,7 @@
 #
 #   docker build -t camlog .
 #   docker run --rm camlog --help
+#   docker run --rm -p 7860:7860 camlog demo --host 0.0.0.0      # the web demo at http://localhost:7860
 #
 # The specialist checkpoint is NOT in the image: mount it and pass --ckpt or set CAMLOG_CKPT.
 # Builder: a venv with CPU-only PyTorch, the official cameralogbench package and camlog. Runtime: the venv, the
@@ -17,8 +18,9 @@ ARG TORCHVISION_VERSION=0.29.2
 ARG TORCH_INDEX=https://download.pytorch.org/whl/cpu
 # Commit of github.com/MediaStorm-Tech/MediaStormBench the recorded numbers were computed with (Makefile BENCH_REF).
 ARG BENCH_REF=baf2ab1fcbf7f78cb845ac20c30e55b6b1f30459
-# camlog extras to install (pyproject.toml [project.optional-dependencies]); `model` = PyTorch for `predict`.
-ARG CAMLOG_EXTRAS=model
+# camlog extras to install (pyproject.toml [project.optional-dependencies]); `model` = PyTorch for `predict`,
+# `demo` = gradio + matplotlib for `camlog demo`. Build with CAMLOG_EXTRAS=model for a CLI-only image.
+ARG CAMLOG_EXTRAS=model,demo
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -66,5 +68,8 @@ ENV PATH=/opt/venv/bin:$PATH \
 USER 1000:1000
 # Mount the frames here: relative frame names on the command line then resolve inside the mount.
 WORKDIR /data
+# `camlog demo` (bind it with --host 0.0.0.0 inside the container); no analytics calls from gradio.
+ENV GRADIO_ANALYTICS_ENABLED=False
+EXPOSE 7860
 ENTRYPOINT ["camlog"]
 CMD ["--help"]

@@ -8,6 +8,7 @@ pip install 'camlog[model]'        # [model] adds PyTorch, which the specialist 
 camlog predict p25.webp p50.webp p75.webp --ckpt camera_both.pt
 camlog predict clip.mov            # uses the frames at 25 / 50 / 75 % of the clip
 camlog curves                      # supported curves with their code values for black, 18 % grey and 90 % white
+camlog demo --ckpt camera_both.pt  # local web app (pip install 'camlog[model,demo]'), see below
 camlog train | analyse | agent ... # run the module CLIs camlog.train / camlog.analysis / camlog.agent_cli
 ```
 
@@ -94,3 +95,39 @@ If none of these exists, the error message lists all three options. The weights 
 `WEIGHTS_URL` constant in `camlog/cli.py` is a TODO). Until then, train them with `camlog train` (see the
 `camlog.train` docstring). Checkpoints are loaded with `torch.load(weights_only=True)`, so opening a checkpoint
 cannot execute code.
+
+## `camlog demo`
+
+![camlog demo](demo/demo.gif)
+
+A local web page around `predict` (gradio; `pip install 'camlog[model,demo]'`):
+
+```bash
+camlog demo --ckpt camera_both.pt camera_both_s1.pt camera_both_s2.pt    # then open http://127.0.0.1:7860
+```
+
+Upload 1-3 frames or one clip, or click one of the three shipped examples. The page shows:
+
+- **the decision**: the specialist's top curve, or `undetermined` below the abstain threshold (same rule, same
+  `--abstain-threshold` option and default as `predict`);
+- **the specialist probabilities** as a bar chart. Curves that the formula check rules out are grey;
+- **the formula evidence per curve**: frames that rule it out, and the check's three "must be ~0" numbers (black
+  gap, share of blocks decoding to negative light, share outside the spectral locus);
+- **a luma waveform and RGB histogram** in 10-bit code values, with the black, 18 % grey and 90 % white levels
+  of the top curve at nominal exposure;
+- **"decode with candidate curve"**: the middle frame decoded with each of the top-3 curves to linear light,
+  converted to Rec.709 primaries and shown through one fixed display transform (exposure normalised to an 18 %
+  log-average, a soft shoulder, sRGB). The caption gives the share of pixels that decode to negative light.
+
+Without a checkpoint (none passed, no `$CAMLOG_CKPT`, nothing in the cache) the demo starts anyway and runs the
+formula check only; a checkpoint that is passed but missing is an error. The server binds to `127.0.0.1` unless
+you pass `--host` (use `--host 0.0.0.0` in Docker, see [DOCKER.md](DOCKER.md#run-the-web-demo)), and it never
+creates a public share link.
+
+The examples (`camlog/demo/examples/`) are camlog renders of three CC0 Poly Haven panoramas from the specialist's
+validation split, made with `scripts/make_demo_examples.py`. They are not benchmark data
+([LICENSE.md](../camlog/demo/examples/LICENSE.md)). The specialist gets two of the three wrong; the page shows
+the curve each clip was rendered with, so you can see it.
+
+A recorded walkthrough (`demo/demo.mp4`, 82 s), a terminal recording of `predict` (`demo/terminal.gif`) and a
+voice-over script are in [demo/](demo/SCRIPT.md).

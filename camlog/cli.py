@@ -2,6 +2,7 @@
 
     camlog predict FRAME [FRAME ...] [--ckpt PATH ...] [--top K] [--json] [--abstain-threshold T]
     camlog curves [--json]
+    camlog demo [--ckpt PATH ...] [--host H] [--port N]   (local web app; needs the `demo` extra)
     camlog agent | analyse | train ...      (the module CLIs camlog.agent_cli / camlog.analysis / camlog.train)
 
 `predict` combines two independent sources of evidence:
@@ -279,7 +280,12 @@ def _curve_info(cid: str) -> tuple[str, str]:
 def predict(paths: Sequence[str], ckpts: Sequence[Path], top: int, threshold: float | None,
             threshold_source: str | None, check: bool = True) -> dict:
     """The full `camlog predict` result as a JSON-serialisable dict (the --json output)."""
-    frames = read_inputs(paths)
+    return analyse(read_inputs(paths), ckpts, top, threshold, threshold_source, check)
+
+
+def analyse(frames: Sequence[Frame], ckpts: Sequence[Path], top: int, threshold: float | None,
+            threshold_source: str | None, check: bool = True) -> dict:
+    """`predict` on frames already in memory (also used by `camlog demo`); same dict as the --json output."""
     if not frames:
         raise CLIError("no frames")
     sp = specialist([model_input(f.rgb) for f in frames], ckpts)
@@ -420,9 +426,40 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("curves", help="supported curves with their black / grey / white code values")
     c.add_argument("--json", action="store_true", help="machine-readable output")
 
+    d = sub.add_parser("demo", help="local web app: upload frames, see the evidence (needs camlog[demo])",
+                       description="Serve the camlog demo (gradio) on this machine. Upload 1-3 frames or a clip "
+                                   "and see the specialist probabilities, the abstain decision, the formula "
+                                   "evidence, a waveform and the frame decoded with the top-3 curves. No public "
+                                   "share link is ever created. Without a checkpoint, only the formula check runs.")
+    d.add_argument("--ckpt", action="extend", nargs="+", metavar="PATH",
+                   help=f"specialist checkpoint(s), as for predict. Default: ${CKPT_ENV}, else "
+                        f"~/.cache/camlog/{DEFAULT_CKPT_NAME}.pt, else formula check only")
+    d.add_argument("--abstain-threshold", type=parse_threshold, default="auto", metavar="T",
+                   help="as for predict (default auto)")
+    d.add_argument("--host", default="127.0.0.1",
+                   help="interface to bind (default 127.0.0.1; use 0.0.0.0 inside a container)")
+    d.add_argument("--port", type=int, default=7860, help="port (default 7860)")
+
     for name, (help_text, _) in ALIASES.items():
         sub.add_parser(name, help=help_text, add_help=False)
     return ap
+
+
+def run_demo(a: argparse.Namespace, threshold: float | None, source: str | None) -> int:
+    """`camlog demo`: serve the gradio app until interrupted (formula check only if no checkpoint is found)."""
+    try:
+        from camlog.demo.app import launch
+    except ImportError as ex:
+        raise CLIError(f"the demo needs gradio and matplotlib: pip install 'camlog[demo]' ({ex})") from None
+    try:
+        ckpts: list[Path] | None = resolve_checkpoints(a.ckpt)
+    except CLIError as ex:
+        if a.ckpt or os.environ.get(CKPT_ENV):         # an explicit checkpoint that is missing is an error
+            raise
+        print(f"camlog demo: {ex}\ncamlog demo: running the formula check only.", file=sys.stderr)
+        ckpts = None
+    launch(ckpts, threshold, source, host=a.host, port=a.port)
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -436,13 +473,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             rows = curve_rows()
             print(json.dumps(rows, indent=1) if a.json else render_curves(rows))
             return 0
-        if a.top < 1:
-            raise CLIError("--top must be at least 1")
         threshold, source = a.abstain_threshold, None
         if threshold == "auto":
             threshold, source = default_abstain_threshold()
         elif threshold is not None:
             source = "--abstain-threshold"
+        if a.command == "demo":
+            return run_demo(a, threshold, source)
+        if a.top < 1:
+            raise CLIError("--top must be at least 1")
         res = predict(a.frames, resolve_checkpoints(a.ckpt), a.top, threshold, source, check=not a.no_check)
         print(json.dumps(res, indent=1, allow_nan=False) if a.json else render_predict(res))
         return 0

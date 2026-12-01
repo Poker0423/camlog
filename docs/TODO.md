@@ -54,8 +54,10 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   `.github/workflows/ci.yml` builds it and runs `--help` and `curves`. Check the first run on GitHub and tick
   this off once it is green. `tests/test_docker.py` checks only the static consistency (COPY paths,
   `.dockerignore`, pins, extras, `BENCH_REF`).
-- [ ] Docker (task 06 → task 10): once the demo exists, build with `CAMLOG_EXTRAS=model,demo` (make it the
-  `Dockerfile` default), `EXPOSE` the demo port, and add the `docker run -p` line to `docs/DOCKER.md`.
+- [x] Docker (task 06 → task 10): once the demo exists, build with `CAMLOG_EXTRAS=model,demo` (make it the
+  `Dockerfile` default), `EXPOSE` the demo port, and add the `docker run -p` line to `docs/DOCKER.md`. (Done in
+  task 10, plus a CI step that imports `camlog.demo.app` in the image. Not built here: no Docker daemon, so the
+  image size with gradio is unmeasured.)
 - [ ] Docker: once the weights are published, consider a `camlog fetch-weights`-style download (or a documented
   volume at `/home/camlog/.cache/camlog`) so `docker run` needs no `CAMLOG_CKPT` mount.
 - [ ] Reproduction (task 05): publish the three recorded specialist checkpoints (`camera_both`, `_s1`, `_s2`;
@@ -80,3 +82,30 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
   [![Docker image](https://img.shields.io/badge/ghcr.io-OWNER%2Fcamlog-blue?logo=docker)](https://github.com/OWNER/camlog/pkgs/container/camlog)
   ```
+- [ ] Demo (task 10): `scripts/record_demo.py` needs Playwright's Chromium. The task card asked for a
+  matplotlib-rendered walkthrough as a fallback if the browser download failed; it did not fail here, so no
+  fallback was written (it would have been untested code). Add one only if a target machine cannot run Chromium.
+- [ ] Demo (task 10): the terminal GIF is a Pillow rendering of real `camlog predict` output
+  (`scripts/record_terminal.py`), because asciinema's `agg` renderer is not on PyPI (the PyPI package named `agg`
+  is unrelated). Switch to asciinema + agg if a pip-installable agg appears.
+- [ ] Demo (task 10): the specialist answers 2 of the 3 shipped example clips wrongly (S-Log3 -> C-Log2, LogC3 ->
+  D-Log; `docs/demo/demo_manifest.json`), both above the abstain threshold. This matches its low per-class
+  accuracy on synthetic validation crops for those curves (`runs/model/camera_both/metrics.json`,
+  `synth_val.camera.per_class`: S-Log3 0.18, LogC3 0.29, against 0.44 over all classes),
+  and the demo says so. A better specialist would change the story of `docs/demo/SCRIPT.md`; re-record with
+  `make demo-media` and re-read the script against the new manifest.
+- [ ] Demo (task 10): the demo and `predict` report the formula check and the specialist side by side; the
+  decision does not use the formula check (see the CLI item above about combining them).
+- [ ] Demo (task 10): `camlog.measure` caches per-frame evidence by file path (`lru_cache`), so a long-running
+  demo that is sent a *changed* file under the *same* path would reuse stale evidence. Gradio uploads get fresh
+  paths and the demo writes video frames into a fresh temporary directory per request, so this does not happen
+  in normal use; a content hash as cache key would make it impossible.
+- [ ] Demo (task 10): `camlog/demo/app.py::_example_truth` matches shipped examples by file name only, so an
+  upload that happens to reuse an example's file names is labelled with that example's true curve. Match on a
+  content hash (stored next to the examples) instead.
+- [ ] Demo (task 10): in formula-only mode (no checkpoint) the decoded previews are the least-ruled-out Log
+  curves and never include `not_log`; add the inverse Rec.709 preview there as well.
+- [ ] Demo (task 10): `docs/demo/demo_manifest.json` records each example's decision and ruled-out count but not
+  the specialist's top-3; record them in `scripts/record_demo.py` on the next re-record so the voice-over can
+  name the runner-up.
+
