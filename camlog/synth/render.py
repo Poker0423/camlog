@@ -64,8 +64,13 @@ class Renderer:
 
     def _log(self, lin: torch.Tensor, cls: torch.Tensor, g: torch.Generator) -> torch.Tensor:
         B = lin.shape[0]
-        r = lambda *s: torch.rand(*s, device=self.device, generator=g)
-        n = lambda *s: torch.randn(*s, device=self.device, generator=g)
+
+        def r(*s: int) -> torch.Tensor:
+            return torch.rand(*s, device=self.device, generator=g)
+
+        def n(*s: int) -> torch.Tensor:
+            return torch.randn(*s, device=self.device, generator=g)
+
         if self.level >= 1:
             stops = (n(B, 1, 1, 1) * 1.2).clamp(-3, 3)
             wb = torch.cat([n(B, 1, 1, 1) * 0.15, torch.zeros(B, 1, 1, 1, device=self.device), n(B, 1, 1, 1) * 0.15], 1)
@@ -93,8 +98,13 @@ class Renderer:
 
     def _display(self, lin: torch.Tensor, g: torch.Generator) -> torch.Tensor:
         B = lin.shape[0]
-        r = lambda *s: torch.rand(*s, device=self.device, generator=g)
-        n = lambda *s: torch.randn(*s, device=self.device, generator=g)
+
+        def r(*s: int) -> torch.Tensor:
+            return torch.rand(*s, device=self.device, generator=g)
+
+        def n(*s: int) -> torch.Tensor:
+            return torch.randn(*s, device=self.device, generator=g)
+
         x = lin.clamp_min(0) * torch.pow(2.0, (n(B, 1, 1, 1) * 0.7).clamp(-2, 2))
         white = 2.0 + 10.0 * r(B, 1, 1, 1)
         x = x / 0.18 * 0.22                                             # mid grey lands near 41 % after the OETF
@@ -108,7 +118,10 @@ class Renderer:
 
     @torch.no_grad()
     def __call__(self, lin: torch.Tensor, cls: torch.Tensor, generator: torch.Generator | None = None) -> torch.Tensor:
-        """lin [B,3,H,W] float (Rec.709 linear, log-average 0.18), cls [B] indices into CLASSES -> 8-bit values 0..255."""
+        """lin [B,3,H,W] float (Rec.709 linear, log-average 0.18), cls [B] indices into CLASSES.
+
+        Returns 8-bit values 0..255.
+        """
         g = generator
         lin = lin.float()
         out = torch.empty_like(lin)

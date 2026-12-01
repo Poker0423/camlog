@@ -155,7 +155,8 @@ def call_codex(prompt: str, frames: list[Path], arm: str, model: str, effort: st
             "CAMLOG_FRAMES": "|".join(str(Path(p).resolve()) for p in frames), "CAMLOG_ARM": arm,
             "CAMLOG_CKPT": os.environ.get("CAMLOG_CKPT", "")}.items()) + "}"
         cmd = [CODEX, "exec", "--model", model, "-c", f'model_reasoning_effort="{effort or "medium"}"',
-               "-c", 'cli_auth_credentials_store="file"', "-c", 'approval_policy="never"', "-c", 'web_search="disabled"',
+               "-c", 'cli_auth_credentials_store="file"', "-c", 'approval_policy="never"',
+               "-c", 'web_search="disabled"',
                "-c", 'mcp_servers.camlog.default_tools_approval_mode="approve"',
                "-c", f'mcp_servers.camlog.command="{sys.executable}"',
                "-c", 'mcp_servers.camlog.args=["-m","camlog.mcp_server"]',

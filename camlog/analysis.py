@@ -250,7 +250,8 @@ def render(res: dict, title: str) -> str:
 
 
 DEFAULT_PAIRS = [("opus:full", "opus:view"), ("opus:expert", "opus:full"), ("opus:expert", "opus:view"),
-                 ("opus:expert", "specialist:seeds"), ("opus:expert", "specialist:camera_both"), ("specialist:seeds", "formula:formula"),
+                 ("opus:expert", "specialist:seeds"), ("opus:expert", "specialist:camera_both"),
+                 ("specialist:seeds", "formula:formula"),
                  ("opus:view", "formula:formula"), ("specialist:seeds", "opus:view"),
                  ("specialist:seeds", "opus:full"),
                  ("sol:full", "sol:view"), ("sol:expert", "sol:full"), ("sol:expert", "sol:view"),

@@ -171,6 +171,7 @@ def decode_region(path: str, x: float, y: float, w: float, h: float, curve: str)
 @functools.lru_cache(maxsize=1)
 def _specialist(ckpt: str):
     import torch
+
     from camlog.model import load_checkpoint
     torch.set_num_threads(2)
     return load_checkpoint(ckpt, "cpu")
@@ -179,6 +180,7 @@ def _specialist(ckpt: str):
 def specialist(paths: tuple[str, ...], ckpt: str, top: int = 5) -> dict:
     """Class probabilities of the trained specialist for each frame and for the clip (mean log-probability)."""
     import torch
+
     from camlog.model import load_frame
     net, classes = _specialist(ckpt)
     with torch.no_grad():

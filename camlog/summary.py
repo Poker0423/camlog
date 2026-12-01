@@ -9,7 +9,8 @@ from pathlib import Path
 
 def models(root: Path) -> list[str]:
     L = ["", "## Specialist model (trained on synthetic renders only)", "",
-         "| run | synth val (formula / exposure / camera) | real dev acc | top-2 | macro acc | not-Log detected | official synth scenes acc |",
+         "| run | synth val (formula / exposure / camera) | real dev acc | top-2 | macro acc | not-Log detected "
+         "| official synth scenes acc |",
          "|---|---|---|---|---|---|---|"]
     for f in sorted(glob.glob(str(root / "runs/model/*/metrics.json"))):
         m = json.load(open(f))
@@ -31,14 +32,19 @@ def agents(root: Path) -> list[str]:
     g = collections.defaultdict(list)
     for (model, effort, tier, _, _), r in recs.items():
         g[(model, effort, tier)].append(r)
-    L = ["", "## Agent arms on the dev slice (cc_ = Claude Code, cx_ = Codex, os_ = open-weight model via function calling)", "",
-         "| model | effort | arm | Log clips: acc | top-2 | not-Log detected | correct option removed: abstained | answers | tool calls / question |",
+    L = ["", "## Agent arms on the dev slice "
+         "(cc_ = Claude Code, cx_ = Codex, os_ = open-weight model via function calling)", "",
+         "| model | effort | arm | Log clips: acc | top-2 | not-Log detected | correct option removed: abstained "
+         "| answers | tool calls / question |",
          "|---|---|---|---|---|---|---|---|---|"]
     for (model, effort, tier), rs in sorted(g.items(), key=lambda kv: tuple(map(str, kv[0]))):
         log = [r for r in rs if r["task"] == "curve" and r["gold"]["primary"] != "not_log"]
         neg = [r for r in rs if r["task"] == "curve" and r["gold"]["primary"] == "not_log"]
         ab = [r for r in rs if r["task"] == "curve_absent"]
-        mean = lambda xs: f"{sum(xs) / len(xs):.3f}" if xs else "-"
+
+        def mean(xs: list) -> str:
+            return f"{sum(xs) / len(xs):.3f}" if xs else "-"
+
         L.append(f"| {model} | {effort} | {tier} | {mean([bool(r['correct']) for r in log])} | "
                  f"{mean([bool(r['top2_hit']) for r in log])} | {mean([bool(r['correct']) for r in neg])} | "
                  f"{mean([r['choice_id'] == 'undetermined' for r in ab])} | {len(rs)} | "

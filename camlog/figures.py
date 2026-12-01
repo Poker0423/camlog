@@ -73,13 +73,14 @@ def differences(res: dict, out: Path) -> None:
     P = list(res["pairs"].items())[::-1]
     fig, ax = plt.subplots(figsize=(6.8, 0.42 * len(P) + 1.1), facecolor=SURFACE)
     _style(ax)
-    for i, (k, d) in enumerate(P):
+    for i, (_k, d) in enumerate(P):
         sig = d["lo"] > 0 or d["hi"] < 0
         c = BLUE if sig else INK2
         ax.plot([d["lo"], d["hi"]], [i, i], color=c, linewidth=2, solid_capstyle="round")
         ax.plot(d["diff"], i, "o", color=c if sig else SURFACE, markersize=8, markeredgecolor=c,
                 markeredgewidth=2)
-        ax.text(d["hi"] + 0.006, i, f"{d['diff']:+.3f}  " + ("p<0.001" if d["p"] < 0.001 else f"p={d['p']:.3f}"), va="center", fontsize=8, color=INK)
+        p_txt = "p<0.001" if d["p"] < 0.001 else f"p={d['p']:.3f}"
+        ax.text(d["hi"] + 0.006, i, f"{d['diff']:+.3f}  " + p_txt, va="center", fontsize=8, color=INK)
     ax.axvline(0, color=INK, linewidth=1)
     names = [" − ".join(LABEL.get(x, x) for x in k.split(" - ")) for k, _ in P]
     ax.set_yticks(range(len(P)), names, color=INK, fontsize=8.5)
@@ -99,7 +100,7 @@ def confusions(res: dict, out: Path, systems: list[str]) -> None:
     cols = 2
     rows = (len(S) + 1) // cols
     fig, axes = plt.subplots(rows, cols, figsize=(6.2 * cols, 5.4 * rows), facecolor=SURFACE)
-    for ax, s in zip(np.atleast_1d(axes).ravel(), S):
+    for ax, s in zip(np.atleast_1d(axes).ravel(), S, strict=False):
         conf = res["systems"][s]["confusion"]
         M = np.array([[conf.get(f"{g}|{p}", 0) for p in preds] for g in golds], float)
         M = M / np.maximum(M.sum(1, keepdims=True), 1)
