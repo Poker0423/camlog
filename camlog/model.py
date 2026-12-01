@@ -54,7 +54,12 @@ def load_frame(path: str | Path) -> np.ndarray:
 
 
 def load_checkpoint(path: str | Path, device: str | torch.device = "cpu") -> tuple[Net, list[str]]:
-    ck = torch.load(path, map_location=device, weights_only=False)
+    """A checkpoint written by ``camlog.train`` -> (network in eval mode, class list).
+
+    Loaded with ``weights_only=True``: a checkpoint holds only tensors, strings and numbers, so a file from an
+    untrusted source cannot execute code when it is opened (e.g. by the ``camlog predict`` CLI).
+    """
+    ck = torch.load(path, map_location=device, weights_only=True)
     net = Net(len(ck["classes"]), ck.get("branches", "both")).to(device)
     net.load_state_dict(ck["model"])
     return net.eval(), ck["classes"]

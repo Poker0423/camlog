@@ -1,0 +1,455 @@
+"""`camlog`: identify a camera's Log curve from a few frames, without any LLM.
+
+    camlog predict FRAME [FRAME ...] [--ckpt PATH ...] [--top K] [--json] [--abstain-threshold T]
+    camlog curves [--json]
+    camlog agent | analyse | train ...      (the module CLIs camlog.agent_cli / camlog.analysis / camlog.train)
+
+`predict` combines two independent sources of evidence:
+
+* the specialist classifier (``camlog.model``) trained only on synthetic renders of the vendors' formulas;
+  several checkpoints form a seed ensemble (mean of the per-checkpoint clip probabilities, as in
+  ``camlog.selective``), and a clip's probability is the softmax of the mean per-frame log-probability (as in
+  ``camlog.train``);
+* the formula check (``camlog.measure.candidate_check``): decoding each frame with each curve's published formula
+  and ruling out curves that would put shadows below their black level or decode to negative / imaginary light.
+
+Frames may be PNG / JPEG / WebP / TIFF (8- or 16-bit) or a video file, from which the frames at 25 / 50 / 75 % of
+the duration are taken (the benchmark's p25 / p50 / p75 positions).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import tempfile
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR", "1")
+import cv2  # noqa: E402  (the env var must be set before OpenCV is imported)
+
+# TODO(weights): set once the specialist weights are published on Hugging Face. Nothing is uploaded from here.
+WEIGHTS_URL: str | None = None
+DEFAULT_CKPT_NAME = "camera_both"
+CKPT_ENV = "CAMLOG_CKPT"
+# The reject threshold calibrated on real_dev in task 01; the .json is the machine-readable twin of the .md.
+SELECTIVE_STATS = Path(__file__).resolve().parents[1] / "docs" / "stats" / "selective_test.md"
+ABSTAIN_SCORE, ABSTAIN_TARGET = "msp", "0.8"     # max softmax, threshold set for 80 % coverage on dev
+VIDEO_POSITIONS = (0.25, 0.50, 0.75)
+VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".mxf", ".webm", ".mts", ".m2ts"}
+UNDETERMINED = "undetermined"
+NOT_LOG = "not_log"
+MODEL_H, MODEL_W = 216, 384                      # camlog.model.H, W (not imported: it would pull in torch)
+
+
+class CLIError(Exception):
+    """A user-facing error: printed as ``camlog: error: ...`` with exit status 2, no traceback."""
+
+
+# --------------------------------------------------------------------------- frames
+
+
+@dataclass
+class Frame:
+    """One input frame: where it came from, and its pixels as RGB uint8 or uint16 (H, W, 3)."""
+
+    name: str
+    rgb: np.ndarray
+    path: str | None = None          # a file that `measure.candidate_check` can read directly, if any
+
+
+def _to_rgb(img: np.ndarray, source: str) -> np.ndarray:
+    """OpenCV BGR(A)/grey image -> RGB uint8/uint16. Float images (TIFF/EXR) are clipped to 0..1 -> 16-bit."""
+    if img.ndim == 2:
+        img = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+    if img.ndim != 3 or img.shape[2] < 3:
+        raise CLIError(f"{source}: unsupported image layout {img.shape}")
+    img = img[..., :3]
+    if img.dtype.kind == "f":
+        img = np.rint(np.clip(np.nan_to_num(img), 0.0, 1.0) * 65535.0).astype(np.uint16)
+    elif img.dtype not in (np.uint8, np.uint16):
+        raise CLIError(f"{source}: unsupported pixel type {img.dtype} (expected 8-bit, 16-bit or float)")
+    return np.ascontiguousarray(img[..., ::-1])
+
+
+def read_video(path: Path, positions: Sequence[float] = VIDEO_POSITIONS) -> list[Frame]:
+    """Frames at the given fractions of a video's length (OpenCV decodes to 8-bit)."""
+    cap = cv2.VideoCapture(str(path))
+    if not cap.isOpened():
+        raise CLIError(f"{path}: OpenCV cannot open this video")
+    try:
+        n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        out: list[Frame] = []
+        if n > 0:
+            for pos in positions:
+                idx = min(n - 1, int(pos * n))
+                cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
+                ok, bgr = cap.read()
+                if ok:
+                    out.append(Frame(f"{path}@{round(pos * 100)}%", _to_rgb(bgr, str(path))))
+        if len(out) < len(positions):          # unknown length or seeking unsupported: decode everything once
+            frames = []
+            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            while True:
+                ok, bgr = cap.read()
+                if not ok:
+                    break
+                frames.append(bgr)
+            if not frames:
+                raise CLIError(f"{path}: no decodable frames")
+            out = [Frame(f"{path}@{round(p * 100)}%", _to_rgb(frames[min(len(frames) - 1, int(p * len(frames)))],
+                                                              str(path))) for p in positions]
+        return out
+    finally:
+        cap.release()
+
+
+def read_inputs(paths: Sequence[str]) -> list[Frame]:
+    """Image files -> one Frame each; video files -> the frames at VIDEO_POSITIONS."""
+    frames: list[Frame] = []
+    for s in paths:
+        p = Path(s)
+        if not p.is_file():
+            raise CLIError(f"{s}: no such file")
+        if p.suffix.lower() in VIDEO_EXTS:
+            frames.extend(read_video(p))
+            continue
+        img = cv2.imread(str(p), cv2.IMREAD_UNCHANGED)
+        if img is None:
+            raise CLIError(f"{s}: not a readable image (PNG, JPEG, WebP, TIFF) or known video type "
+                           f"({', '.join(sorted(VIDEO_EXTS))})")
+        rgb = _to_rgb(img, s)
+        # candidate_check reads 8/16-bit files itself; anything converted here goes through a temporary PNG
+        direct = img.dtype in (np.uint8, np.uint16) and img.ndim in (2, 3)
+        frames.append(Frame(s, rgb, str(p) if direct else None))
+    return frames
+
+
+def model_input(rgb: np.ndarray) -> np.ndarray:
+    """RGB uint8/uint16 -> the specialist's input: [3, H, W] uint8, area-averaged to 384x216.
+
+    16-bit values are reduced to 8 bits by dropping the low byte, which is how the benchmark frames and the
+    training renders (``camlog.synth.render.quantise``) were quantised. For 8-bit files this is the same
+    array as ``camlog.model.load_frame``.
+    """
+    if rgb.dtype == np.uint16:
+        rgb = (rgb >> 8).astype(np.uint8)
+    small = cv2.resize(rgb, (MODEL_W, MODEL_H), interpolation=cv2.INTER_AREA)
+    return np.ascontiguousarray(small.transpose(2, 0, 1))
+
+
+# --------------------------------------------------------------------------- checkpoints and threshold
+
+
+def cache_dir() -> Path:
+    """Where `camlog` looks for downloaded weights: $XDG_CACHE_HOME/camlog, default ~/.cache/camlog."""
+    return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "camlog"
+
+
+def resolve_checkpoints(cli: Sequence[str] | None) -> list[Path]:
+    """--ckpt, else $CAMLOG_CKPT (os.pathsep-separated for an ensemble), else <cache_dir>/<name>.pt."""
+    if cli:
+        paths, origin = [Path(c) for c in cli], "--ckpt"
+    elif os.environ.get(CKPT_ENV):
+        paths, origin = [Path(c) for c in os.environ[CKPT_ENV].split(os.pathsep) if c], f"${CKPT_ENV}"
+    else:
+        default = cache_dir() / f"{DEFAULT_CKPT_NAME}.pt"
+        if default.is_file():
+            return [default]
+        where = f"download it from {WEIGHTS_URL}" if WEIGHTS_URL else \
+            "the weights are not published yet; train them with `camlog train` (see docs/cli.md)"
+        raise CLIError(f"no specialist checkpoint found. Pass --ckpt PATH, set {CKPT_ENV}=PATH, or put the "
+                       f"weights at {default} ({where}).")
+    missing = [str(p) for p in paths if not p.is_file()]
+    if missing:
+        raise CLIError(f"checkpoint not found ({origin}): {', '.join(missing)}")
+    return paths
+
+
+def default_abstain_threshold(stats_md: Path | None = None) -> tuple[float | None, str | None]:
+    """The dev-calibrated max-softmax threshold of task 01, or (None, None) if its report is not present.
+
+    ``stats_md`` defaults to SELECTIVE_STATS. The number is read from the report's .json twin (same run, full
+    precision). An installed wheel ships no docs/, so there the default is to never abstain.
+    """
+    stats_md = SELECTIVE_STATS if stats_md is None else stats_md
+    js = stats_md.with_suffix(".json")
+    if not (stats_md.is_file() and js.is_file()):
+        return None, None
+    try:
+        t = float(json.loads(js.read_text())["selective"][ABSTAIN_SCORE][ABSTAIN_TARGET]["threshold"])
+    except (KeyError, TypeError, ValueError) as ex:
+        raise CLIError(f"{js}: no {ABSTAIN_SCORE} threshold for target {ABSTAIN_TARGET} ({ex!r})") from ex
+    where = f"{stats_md.parent.parent.name}/{stats_md.parent.name}/{js.name}"
+    return t, f"{where}: max softmax, {float(ABSTAIN_TARGET):.0%} dev coverage"
+
+
+def parse_threshold(text: str) -> float | str | None:
+    """argparse type for --abstain-threshold: a probability, 'none' (never abstain) or 'auto'."""
+    low = text.strip().lower()
+    if low in ("none", "off"):
+        return None
+    if low == "auto":
+        return "auto"
+    try:
+        t = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"expected a probability, 'auto' or 'none', got {text!r}") from None
+    if not 0.0 <= t <= 1.0:
+        raise argparse.ArgumentTypeError(f"threshold must be in [0, 1], got {t}")
+    return t
+
+
+# --------------------------------------------------------------------------- inference
+
+
+def _import_torch():
+    try:
+        import torch
+    except ImportError:
+        raise CLIError("the specialist needs PyTorch: pip install 'camlog[model]'") from None
+    return torch
+
+
+def specialist(frames: Sequence[np.ndarray], ckpts: Sequence[Path]) -> dict:
+    """Seed-ensemble probabilities for a clip.
+
+    Returns ``classes``, ``clip`` (C,) = mean over checkpoints of softmax(mean over frames of log p), and
+    ``per_frame`` (N, C) = mean over checkpoints of each frame's probabilities.
+    """
+    torch = _import_torch()
+    from camlog.model import load_checkpoint
+
+    q = torch.from_numpy(np.stack(frames)).float()
+    classes: list[str] | None = None
+    clip, per = [], []
+    for path in ckpts:
+        try:
+            net, cls = load_checkpoint(path, "cpu")
+        except Exception as ex:
+            raise CLIError(f"{path}: not a camlog specialist checkpoint ({type(ex).__name__}: {ex})") from ex
+        if classes is None:
+            classes = list(cls)
+        elif list(cls) != classes:
+            raise CLIError(f"{path}: its classes differ from {ckpts[0]}; an ensemble needs identical class lists")
+        with torch.no_grad():
+            logp = torch.log_softmax(net(q).float(), 1)
+        clip.append(torch.softmax(logp.mean(0), 0).numpy())
+        per.append(logp.exp().numpy())
+    return {"classes": classes, "clip": np.mean(clip, 0), "per_frame": np.mean(per, 0)}
+
+
+def formula_check(frames: Sequence[Frame]) -> dict:
+    """`measure.candidate_check` on every frame; a curve is reported with the number of frames that rule it out."""
+    from camlog import measure
+
+    per: list[dict] = []
+    with tempfile.TemporaryDirectory(prefix="camlog-") as tmp:
+        for i, f in enumerate(frames):
+            path = f.path
+            if path is None:          # video frame or float image: hand it over as a lossless 16/8-bit PNG
+                path = str(Path(tmp) / f"frame{i}.png")
+                cv2.imwrite(path, np.ascontiguousarray(f.rgb[..., ::-1]))
+            per.append(measure.candidate_check(path))
+    counts: dict[str, int] = {}
+    for r in per:
+        for cid in r["ruled_out"]:
+            counts[cid] = counts.get(cid, 0) + 1
+    return {"n_frames": len(frames),
+            "ruled_out": dict(sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))),
+            "per_frame_ruled_out": [list(r["ruled_out"]) for r in per],
+            "flat_true_black_found": [bool(r["flat_true_black_found"]) for r in per],
+            "explanation": per[0]["explanation"] if per else ""}
+
+
+def _curve_info(cid: str) -> tuple[str, str]:
+    """(vendor, label) of an option id, from the benchmark taxonomy."""
+    from cameralogbench import taxonomy
+
+    c = taxonomy.CURVES.get(cid)
+    if c is None:
+        return "", cid
+    return taxonomy.BRANDS.get(c.brand or "", "-"), c.name
+
+
+def predict(paths: Sequence[str], ckpts: Sequence[Path], top: int, threshold: float | None,
+            threshold_source: str | None, check: bool = True) -> dict:
+    """The full `camlog predict` result as a JSON-serialisable dict (the --json output)."""
+    frames = read_inputs(paths)
+    if not frames:
+        raise CLIError("no frames")
+    sp = specialist([model_input(f.rgb) for f in frames], ckpts)
+    classes, clip, per = sp["classes"], sp["clip"], sp["per_frame"]
+    fc = formula_check(frames) if check else None
+    order = np.argsort(-clip)
+    best, conf = classes[order[0]], float(clip[order[0]])
+    abstained = threshold is not None and conf < threshold
+    rows = []
+    for i in order[:max(1, top)]:
+        cid = classes[i]
+        vendor, label = _curve_info(cid)
+        ruled = None
+        if fc is not None and cid != NOT_LOG:
+            ruled = fc["ruled_out"].get(cid, 0)
+        rows.append({"curve": cid, "vendor": vendor, "label": label, "p": round(float(clip[i]), 4),
+                     "per_frame": [round(float(x), 4) for x in per[:, i]], "ruled_out_frames": ruled})
+    return {"prediction": UNDETERMINED if abstained else best, "top_class": best, "confidence": round(conf, 4),
+            "abstained": bool(abstained), "abstain_threshold": threshold, "threshold_source": threshold_source,
+            "frames": [f.name for f in frames], "checkpoints": [str(c) for c in ckpts],
+            "top": rows, "probs": {c: round(float(p), 4) for c, p in zip(classes, clip, strict=True)},
+            "formula_check": fc}
+
+
+def _table(head: list[str], rows: list[list[str]]) -> list[str]:
+    """Left-aligned plain-text columns (no dependency on a table library)."""
+    widths = [max(len(h), *(len(r[j]) for r in rows)) for j, h in enumerate(head)]
+    return ["  ".join(c.ljust(w) for c, w in zip(r, widths, strict=True)).rstrip() for r in [head, *rows]]
+
+
+def render_predict(res: dict) -> str:
+    """Human-readable table for `camlog predict`."""
+    n, k = len(res["frames"]), len(res["checkpoints"])
+    lines = [f"{n} frame(s), specialist ensemble of {k} checkpoint(s)"]
+    best = res["top_class"]
+    label = _curve_info(best)[1]
+    if res["abstained"]:
+        lines.append(f"Prediction: {UNDETERMINED}  (best guess {best}, p = {res['confidence']:.3f} "
+                     f"< abstain threshold {res['abstain_threshold']:.3f})")
+    else:
+        lines.append(f"Prediction: {best}  ({label}), p = {res['confidence']:.3f}")
+    if res["threshold_source"]:
+        lines.append(f"Abstain threshold from {res['threshold_source']}")
+    fc = res["formula_check"]
+    head = ["rank", "curve", "vendor", "p(clip)", "per frame"] + (["formula check"] if fc else [])
+    table = []
+    for r, row in enumerate(res["top"], 1):
+        cells = [str(r), row["curve"], row["vendor"] or "-", f"{row['p']:.3f}",
+                 " ".join(f"{x:.2f}" for x in row["per_frame"])]
+        if fc:
+            rf = row["ruled_out_frames"]
+            cells.append("n/a" if rf is None else "pass" if rf == 0 else f"ruled out ({rf}/{fc['n_frames']})")
+        table.append(cells)
+    lines.append("")
+    lines.extend(_table(head, table))
+    if fc:
+        lines.append("")
+        if fc["ruled_out"]:
+            ro = ", ".join(f"{c} ({m}/{fc['n_frames']})" for c, m in fc["ruled_out"].items())
+            lines.append(f"Ruled out by the published formulas (frames): {ro}")
+        else:
+            lines.append("No curve is ruled out by the published formulas (passing proves nothing).")
+    lines.append("Note: the specialist is trained on synthetic renders only and is often wrong on real footage "
+                 "(see docs/findings_test.md); treat its ranking as a hint.")
+    return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- curves
+
+
+def curve_rows() -> list[dict]:
+    """Every curve with a formula: vendor and the 10-bit code values of black, 18 % grey and 90 % white."""
+    from cameralogbench import curves
+
+    from camlog.measure import CURVE_IDS
+
+    rows = []
+    for cid in CURVE_IDS:
+        vendor, label = _curve_info(cid)
+        e = curves.expected_code_values(cid)
+        rows.append({"curve": cid, "vendor": vendor, "name": label, **e["cv10"], "ei": e.get("ei"),
+                     "formula_status": e.get("confidence")})
+    return rows
+
+
+def render_curves(rows: list[dict]) -> str:
+    """Human-readable table for `camlog curves`."""
+    head = ["curve", "vendor", "name", "black", "grey18", "white90", "formula"]
+    table = [[r["curve"], r["vendor"], r["name"] + (f" (EI {r['ei']})" if r["ei"] else ""), str(r["black"]),
+              str(r["grey18"]), str(r["white90"]), str(r["formula_status"])] for r in rows]
+    out = _table(head, table)
+    out.append("")
+    out.append("10-bit code values (0-1023) of zero light, 18 % grey and 90 % white at nominal exposure, from the "
+               "vendors' published formulas (cameralogbench.curves).")
+    return "\n".join(out)
+
+
+# --------------------------------------------------------------------------- entry point
+
+
+def _alias(module: str) -> Callable[[list[str]], int]:
+    """Run `python -m camlog.<module>` in-process (imported lazily: the agent CLI needs the benchmark runner)."""
+    def run(argv: list[str]) -> int:
+        import importlib
+
+        rc = importlib.import_module(f"camlog.{module}").main(argv)
+        return int(rc or 0)
+    return run
+
+
+ALIASES: dict[str, tuple[str, Callable[[list[str]], int]]] = {
+    "agent": ("run the tool-calling LLM agents (camlog.agent_cli)", _alias("agent_cli")),
+    "analyse": ("bootstrap analysis of recorded runs (camlog.analysis)", _alias("analysis")),
+    "train": ("train / evaluate the specialist on synthetic renders (camlog.train)", _alias("train")),
+}
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="camlog", description=__doc__.split("\n\n")[0],
+                                 epilog="Run `camlog <command> --help` for a command's options.")
+    sub = ap.add_subparsers(dest="command", metavar="command", required=True)
+
+    p = sub.add_parser("predict", help="likely Log curve of a few frames or a video (no LLM)",
+                       description="Specialist probabilities + formula-based evidence for one clip. All frames "
+                                   "are treated as one clip from the same camera.")
+    p.add_argument("frames", nargs="+", metavar="FRAME", help="image files (PNG/JPEG/WebP/TIFF) or a video file")
+    p.add_argument("--ckpt", action="extend", nargs="+", metavar="PATH",
+                   help=f"specialist checkpoint(s); several = seed ensemble. Default: ${CKPT_ENV}, else "
+                        f"~/.cache/camlog/{DEFAULT_CKPT_NAME}.pt")
+    p.add_argument("--top", type=int, default=5, metavar="K", help="rows to show (default 5)")
+    p.add_argument("--json", action="store_true", help="machine-readable output")
+    p.add_argument("--abstain-threshold", type=parse_threshold, default="auto", metavar="T",
+                   help="answer 'undetermined' when the top probability is below T. 'auto' (default) = the "
+                        "threshold calibrated on real_dev in docs/stats/selective_test.md if present, else never; "
+                        "'none' = never abstain")
+    p.add_argument("--no-check", action="store_true", help="skip the formula check (candidate_check)")
+
+    c = sub.add_parser("curves", help="supported curves with their black / grey / white code values")
+    c.add_argument("--json", action="store_true", help="machine-readable output")
+
+    for name, (help_text, _) in ALIASES.items():
+        sub.add_parser(name, help=help_text, add_help=False)
+    return ap
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Console entry point (`camlog`). Returns the exit status."""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    try:
+        if argv and argv[0] in ALIASES:        # pass everything through untouched, including --help
+            return ALIASES[argv[0]][1](argv[1:])
+        a = build_parser().parse_args(argv)
+        if a.command == "curves":
+            rows = curve_rows()
+            print(json.dumps(rows, indent=1) if a.json else render_curves(rows))
+            return 0
+        if a.top < 1:
+            raise CLIError("--top must be at least 1")
+        threshold, source = a.abstain_threshold, None
+        if threshold == "auto":
+            threshold, source = default_abstain_threshold()
+        elif threshold is not None:
+            source = "--abstain-threshold"
+        res = predict(a.frames, resolve_checkpoints(a.ckpt), a.top, threshold, source, check=not a.no_check)
+        print(json.dumps(res, indent=1, allow_nan=False) if a.json else render_predict(res))
+        return 0
+    except CLIError as ex:
+        print(f"camlog: error: {ex}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

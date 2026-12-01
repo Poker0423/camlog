@@ -10,10 +10,15 @@ requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
 dependencies = ["numpy>=1.26", "opencv-python-headless>=4.9,<5", "mcp>=1.2,<2"]
 
+[project.scripts]
+camlog = "camlog.cli:main"
+
 [tool.setuptools.packages.find]
 include = ["camlog*"]
 
 [project.optional-dependencies]
+# the specialist (camlog predict / train): PyTorch + torchvision for the ResNet-18 branch
+model = ["torch>=2.2", "torchvision>=0.17"]
 dev = ["pytest>=8", "pytest-timeout>=2.3", "pytest-cov>=5", "ruff>=0.6"]
 
 [tool.ruff]

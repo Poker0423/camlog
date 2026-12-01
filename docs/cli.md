@@ -1,0 +1,95 @@
+# `camlog` command line
+
+`camlog` suggests which Log curve a camera recorded, using a few frames or a video. It makes no LLM calls and
+runs on a CPU in a few seconds.
+
+```bash
+pip install 'camlog[model]'        # [model] adds PyTorch, which the specialist needs
+camlog predict p25.webp p50.webp p75.webp --ckpt camera_both.pt
+camlog predict clip.mov            # uses the frames at 25 / 50 / 75 % of the clip
+camlog curves                      # supported curves with their code values for black, 18 % grey and 90 % white
+camlog train | analyse | agent ... # run the module CLIs camlog.train / camlog.analysis / camlog.agent_cli
+```
+
+`python -m camlog ...` works the same as `camlog ...`.
+
+## `camlog predict`
+
+All the inputs are treated as one clip from one camera. The output combines two independent checks:
+
+- **Specialist probabilities.** The specialist is a classifier trained only on synthetic renders of the vendors'
+  formulas. A clip's probability is the softmax of the mean per-frame log-probability, the same rule as
+  `camlog.train`. If you pass several checkpoints (`--ckpt a.pt b.pt c.pt`), they act as a seed ensemble: the
+  CLI averages the per-checkpoint clip probabilities, the same rule as `camlog.selective`. The table shows the
+  top `--top K` classes, with each class's probability for every frame.
+- **Formula check** (`camlog.measure.candidate_check`). Each frame is decoded with each published curve. A curve
+  is *ruled out* if decoding puts the frame's shadows below that curve's black level, or gives negative or
+  imaginary light. The table reports how many frames rule each curve out. A curve that passes is only *not
+  excluded*; passing does not show it is the right curve. `--no-check` skips this step.
+
+`--json` prints the same result as JSON. Its keys are `prediction`, `top_class`, `confidence`, `abstained`,
+`abstain_threshold`, `threshold_source`, `frames`, `checkpoints`, `top`, `probs` and `formula_check`.
+`tests/test_cli.py` checks this schema.
+
+Example on a real dev clip (`frames/real/R002/p{25,50,75}.webp` of CameraLogBench, gold label ARRI LogC3), with
+`runs/model/camera_both/ckpt.pt`:
+
+```text
+3 frame(s), specialist ensemble of 1 checkpoint(s)
+Prediction: undetermined  (best guess fuji_flog2, p = 0.408 < abstain threshold 0.438)
+Abstain threshold from docs/stats/selective_test.json: max softmax, 80% dev coverage
+
+rank  curve       vendor    p(clip)  per frame       formula check
+1     fuji_flog2  Fujifilm  0.408    0.50 0.44 0.29  pass
+2     apple_log2  Apple     0.194    0.20 0.18 0.18  pass
+3     sony_slog3  Sony      0.171    0.13 0.17 0.21  pass
+4     arri_logc3  ARRI      0.092    0.06 0.08 0.15  pass
+5     dji_dlog    DJI       0.051    0.03 0.05 0.08  pass
+
+Ruled out by the published formulas (frames): red_log3g10 (3/3)
+```
+
+On this clip the specialist is wrong (it ranks the gold curve fourth), and the reject option correctly abstains.
+That is typical. The specialist's accuracy on real footage is low (see [findings_test.md](findings_test.md)),
+so treat its ranking as a hint, not an answer.
+
+### Abstaining
+
+`--abstain-threshold T` makes the CLI answer `undetermined` whenever the top probability is below `T`. The
+default, `auto`, reads the max-softmax threshold for 80 % dev coverage from `docs/stats/selective_test.json`.
+That file is the machine-readable twin of [selective_test.md](stats/selective_test.md), and the threshold was
+calibrated on real_dev in task 01. If the report is missing, as in an installed wheel, `auto` never abstains.
+`none` turns abstention off. Caveats:
+
+- The threshold was calibrated for the three-seed ensemble (`camera_both`, `_s1`, `_s2`). With one checkpoint
+  or other checkpoints, it is only an approximation.
+- On test, the threshold answers fewer questions than its target (see
+  [findings_selective.md](findings_selective.md)).
+
+### Inputs
+
+- **Images**: PNG, JPEG, WebP or TIFF, at 8 or 16 bits, grey or colour; an alpha channel is dropped. The
+  specialist sees 8-bit values. For 16-bit files the CLI keeps the high byte, which is how the benchmark frames and
+  the training renders were quantised. The formula check reads the full 16 bits. Float images are clipped to
+  0..1.
+- **Video** (`.mp4 .mov .m4v .mkv .avi .mxf .webm .mts .m2ts`): OpenCV decodes the frames at 25 / 50 / 75 % of
+  the clip, which are the benchmark's frame positions. OpenCV decodes to 8 bits, so 10-bit sources lose
+  precision.
+- Every frame is resized to the model's 384x216 input with area averaging, the same way as in training and
+  evaluation.
+
+CPU inference runs in float32. The recorded evaluations (`runs/model/*/preds_*.jsonl`) ran on the GPU under
+bfloat16 autocast, so their probabilities differ slightly from the CLI's.
+
+### Checkpoints
+
+The CLI looks for checkpoints in this order:
+
+1. `--ckpt PATH [PATH ...]`
+2. `$CAMLOG_CKPT` (separate several paths with `:` for an ensemble)
+3. `~/.cache/camlog/camera_both.pt` (or `$XDG_CACHE_HOME/camlog/camera_both.pt`)
+
+If none of these exists, the error message lists all three options. The weights are not published yet (the
+`WEIGHTS_URL` constant in `camlog/cli.py` is a TODO). Until then, train them with `camlog train` (see the
+`camlog.train` docstring). Checkpoints are loaded with `torch.load(weights_only=True)`, so opening a checkpoint
+cannot execute code.
