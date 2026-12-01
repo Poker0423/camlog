@@ -1,0 +1,7 @@
+{
+ "source": "splits/ (python -m camlog.split, seed 20261201)",
+ "sha256": {
+  "real_dev.jsonl": "bb774541149cc64ec952efd17583bf9c21d888ea1372b14e8903d7735390d12d",
+  "real_test.jsonl": "67b5d33d58d002955c0e59ae715a55ecfabae572ed47e446408eb445b0705ef1"
+ }
+}
