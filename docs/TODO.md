@@ -245,3 +245,15 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   answers exactly on real_dev, reencode and real_chart except 1 real_chart clip of seed 2, and differs on 0-2 of
   the 600 synth_scene clips per seed (near-ties under bf16). The calibration uses the recomputed logits, so this
   does not affect it, but it bounds how exactly a GPU re-evaluation reproduces `preds_*.jsonl`.
+- [ ] Codec augmentation (task 21): every JPEG / H.264 level costs the specialist accuracy on real_dev and
+  synth_scene (`docs/findings_robustness.md`), and the renderer has no codec. Train a variant with random JPEG /
+  H.264 round trips of the renders (dev-only evaluation, e.g. a `codec` realism arm) and rerun
+  `scripts/robustness.py`. First isolate which part of the codec matters (4:4:4 vs 4:2:0 chroma, full vs limited
+  range, quality), which is a CPU-cheap sweep with `camlog.degrade`.
+- [ ] Robustness follow-ups (task 21): combined degradations (grade + resize + re-encode), noise in scene light
+  before the curve instead of in code values, and the same sweep for the formula baseline and the branch ablations
+  (`camera_hist`, `camera_image`) to see which branch makes the specialist codec-sensitive. Seeds 1 and 3 are the
+  most fragile under noise and compression; worth checking if that persists in a 5-seed ensemble.
+- [ ] Robustness reproduction (task 21): the clean condition of `scripts/robustness.py evaluate` reproduces 3836 of
+  3840 recorded clip answers; the 4 differences are synth_scene near-ties under bf16, like the calibration item
+  above.

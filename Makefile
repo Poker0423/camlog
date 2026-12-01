@@ -36,7 +36,7 @@ EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl
             real_chart=$(A)/real_chart.jsonl reencode=$(A)/reencode.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
-.PHONY: help setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables eval agent-results agent-dev agent-test analysis figures \
+.PHONY: help setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness eval agent-results agent-dev agent-test analysis figures \
         report-tables reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
 
 help:  ## list the targets
@@ -121,6 +121,13 @@ ablation-tables:  ## docs/tables/{seed_spread,data_scaling,calibration}.md + doc
 	$(PYTHON) scripts/data_scaling.py --runs $(RUNS)
 	$(PYTHON) -m camlog.calibration logits --runs $(RUNS) --data-root $(DATA_ROOT) --device $(DEVICE) --sets $(EVAL_DEV)
 	$(PYTHON) -m camlog.calibration report --runs $(RUNS)
+
+# The 5 seed checkpoints under delivery degradations (JPEG, H.264, downscaling, noise, exposure, contrast curve) on
+# real_dev and the synthetic sets; the test slice is never read. evaluate needs ffmpeg with libx264.
+robustness:  ## docs/tables/robustness.md + docs/stats + docs/figures (GPU if >= 12 GB free, else CPU; ~10 min on a 5090)
+	@[ -f $(RUNS)/robustness/results.json ] || $(PYTHON) scripts/robustness.py evaluate --runs $(RUNS) \
+	    --data-root $(DATA_ROOT) --splits $(SPLITS) --out $(RUNS)/robustness/results.json
+	$(PYTHON) scripts/robustness.py report --results $(RUNS)/robustness/results.json
 
 # The frozen specialists on the held-out test slice. This is the one-time final evaluation of the report: run it to
 # reproduce, never to tune (tuning uses real_dev only).

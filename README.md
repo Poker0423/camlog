@@ -132,7 +132,8 @@ More figures: [paired differences](docs/figures/paired_differences.png),
 Write-ups: [docs/findings_test.md](docs/findings_test.md) (main findings and caveats) and
 [docs/findings_selective.md](docs/findings_selective.md) (can the specialist know when it does not know?),
 [docs/findings_ablations.md](docs/findings_ablations.md) (specialist: 5-seed spread, data scaling, temperature
-scaling fitted on dev), and [docs/error_analysis.md](docs/error_analysis.md) (how the agents fail: failure-mode
+scaling fitted on dev), [docs/findings_robustness.md](docs/findings_robustness.md) (specialist under JPEG / H.264,
+downscaling, noise, exposure and contrast changes; dev and synthetic sets), and [docs/error_analysis.md](docs/error_analysis.md) (how the agents fail: failure-mode
 counts, a 12-case gallery from the traces, ideas for fixes).
 
 ## Reproduce
@@ -187,7 +188,7 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
 - [Model card](docs/MODEL_CARD.md) of the specialist · [Upstream drafts](docs/upstream/README.md) (OpenCV 5 EXR
   patch, `tools` tier PR; not submitted)
 - Findings: [test slice](docs/findings_test.md) · [selective prediction](docs/findings_selective.md) ·
-  [specialist ablations](docs/findings_ablations.md)
+  [specialist ablations](docs/findings_ablations.md) · [robustness to delivery degradations](docs/findings_robustness.md)
 - [Demo script and media](docs/demo/SCRIPT.md) · [Open items](docs/TODO.md) · [Review notes](docs/review_notes.md)
   (strengths and ranked weaknesses) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
