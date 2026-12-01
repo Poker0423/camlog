@@ -6,45 +6,49 @@ in a fresh clone with a fresh venv and empty pip and Hugging Face caches, withou
 variables (`CAMLOG_DATA_ROOT` and friends were unset). Every friction point was fixed in the repository. A second
 fresh clone, made after the fixes, was then taken through the same path.
 
-**Result: yes.** Both fresh clones passed `make reproduce-small` with documented commands only. The second clone
-used the corrected commands and a dataset copy that the first clone had downloaded with the documented script.
+**Result: yes.** The second clone went from `git clone` to a passing `make reproduce-small` with documented
+commands only, on a copy of CameraLogBench freshly downloaded by the documented script. It also rebuilt the docs
+tables and figures byte for byte. The first clone passed `reproduce-small` too, but hit five friction points on
+the way (and the second clone one more); all six are fixed below.
 
 Machine: Xeon Gold 6530 (128 logical CPUs; no CPU limit was set, `WORKERS=8`), Linux, Python 3.12.3 from the
-system. The GPU was not used. Timings are wall-clock times from `time`, from single runs, and depend on the
-network and the CPU.
+system. The GPU was not used. Times are wall-clock times from `time`, from single runs; they depend on the
+network and the CPU. Logs: `runs/repro_audit_20261201/{clone1,clone2}/` (next to the other experiment outputs,
+not shipped).
 
 ## Steps and timings
 
-Clone 1 is the repository before the fixes (commit `7bdc775`). Clone 2 includes them.
+Clone 1 is the repository before the fixes (commit `7bdc775`); clone 2 includes them. A dash means the step was
+not timed in that clone.
 
 | step | command | clone 1 | clone 2 |
 |---|---|---|---|
-| clone + venv | `git clone`, `python -m venv .venv` | 3 s | 3 s |
-| install | `make setup` (clone 1: PyPI's default PyTorch) / `make setup TORCH_INDEX=https://download.pytorch.org/whl/cpu` (clone 2) | 3 min 13 s, venv 6.1 GB, OpenCV downloaded twice | 1 min 21 s, venv 1.6 GB |
-| tests | `make test` | 296 passed, 3 deselected, 16 s | 298 passed, 3 deselected, 15 s |
+| clone + venv | `git clone`, `python -m venv .venv` | 3 s | - |
+| install | clone 1: `make setup` (PyPI's default PyTorch); clone 2: `make setup TORCH_INDEX=https://download.pytorch.org/whl/cpu` | 3 min 13 s, venv 6.1 GB, OpenCV installed twice | 1 min 21 s, venv 1.6 GB |
+| tests | `make test` | 296 passed, 3 deselected, 16 s | 299 passed, 3 deselected, 14 s |
 | lint | `make lint` | pass | pass |
-| dataset | clone 1: `scripts/download_data.py --data-root data/CameraLogBench` (what `make data-bench` now runs) / clone 2: `make data-bench DATA_ROOT=<clone 1's copy>` | DOWNLOAD_TIME | VERIFY_TIME |
-| split | `make split` | PASS (sha256 of both files) | (inside reproduce-small) |
-| small slice | `make reproduce-small` (no checkpoint) | PASS, 9 s | NOCKPT2 |
-| small slice + specialist | `make reproduce-small CKPT=…/camera_both/ckpt.pt` | PASS, 39 s, agreement 1.000 | CKPT2 |
-| predict | `camlog predict frames/real/R002/p{25,50,75}.webp --ckpt …` | 5 s, output identical to the example in `docs/cli.md` | |
-| demo | `camlog demo` | page served (HTTP 200) within 30 s; formula-only mode without a checkpoint | |
-| docs tables | `make agent-results analysis figures report-tables` | 17 s; `docs/stats/*.{md,json}` and the four PNGs in `docs/figures/` byte-identical | |
+| dataset | clone 1: `python scripts/download_data.py --data-root data/CameraLogBench` (what `make data-bench` now runs); clone 2: `make data-bench DATA_ROOT=<clone 1's copy>` | 10 min 16 s: 1997 files, sizes match the Hugging Face listing | 5 s: same check, nothing to download |
+| small slice | `make reproduce-small` (no checkpoint) | PASS, 9 s (existing dataset copy) | PASS, 9 s (fresh copy) |
+| small slice + specialist | `make reproduce-small CKPT=…/camera_both/ckpt.pt` | PASS, 39 s, agreement 1.000 | PASS, 39 s, agreement 1.000 |
+| predict | `camlog predict …/frames/real/R002/p{25,50,75}.webp --ckpt …` | worked (not logged) | 5 s, table identical to the example in `docs/cli.md` |
+| demo | `camlog demo` | page served (not logged) | page served (HTTP 200) 3 s after start; formula-only mode without a checkpoint |
+| docs tables | `make agent-results analysis figures report-tables` | 17 s, identical (after a manual `make split`) | failed on the missing split (problem 6); after the fix 17 s, identical |
 
 Notes on the rows:
 
 - **Checkpoint.** The recorded checkpoints are not published yet, so a real newcomer can run only the first
-  `reproduce-small` row. The audit used the recorded `camera_both` checkpoint, read from the experiment folder, to
-  check the specialist row as well; it passed with every answer identical (specialist inference 25.9 s on the
-  CPU in bf16).
+  `reproduce-small` row. The audit used the recorded `camera_both` checkpoint, read from the experiment folder,
+  to check the specialist row as well. Every answer was identical to the recorded GPU evaluation.
 - **predict.** On dev clip R002 (gold ARRI LogC3) the CLI abstains with best guess `fuji_flog2`, p = 0.408 against
-  the threshold 0.438, the same table as in `docs/cli.md`. With all three seeds (`--json`) it also abstains
-  (confidence 0.433). Without a checkpoint it exits with code 2 and a message naming the three ways to supply
-  one.
-- **Docs tables.** The analysis needs the formula baseline on real_test and the specialist predictions, which are
-  not in the repository (see Problem 4). The audit copied the recorded files into the clone's `runs/` and
-  rebuilt the tables from them; nothing was rerun on the test slice.
-- The 3 deselected tests are the `data` / `gpu` ones, which the default run skips by design.
+  the threshold 0.438. With all three seeds (`--json`) it abstains too (confidence 0.433). Without a checkpoint
+  it exits with code 2 and a message naming the three ways to supply one.
+- **Docs tables.** "Identical" means byte-identical: `docs/stats/{test,selective_test}.{md,json}`, the four PNGs
+  in `docs/figures/`, and the official scorer's CSV against the recorded `runs/test/test_report_opus_med.csv`.
+  The analysis needs the formula baseline on real_test and the specialist predictions, which are not in the
+  repository (problem 4). The audit copied the recorded files into the clone's `runs/`; nothing was rerun on the
+  test slice.
+- The test count grew from 296 to 299 because of the three tests added for the fixes. The 3 deselected tests are
+  the `data` / `gpu` ones, which the default run skips by design.
 
 ## Problems found and fixes
 
@@ -70,6 +74,11 @@ Notes on the rows:
    newcomer does not have. *Fix:* the command now uses the three CC0 example frames shipped in
    `camlog/demo/examples/`; `make test` was added to the quick start, and the redundant `PYTHON=python` dropped.
 
+6. **`make report-tables` failed on a fresh clone** (found in clone 2): it scores `SPLITS/real_test.jsonl`,
+   which only `make split` writes; `reproduce-small` writes its split under `SMALL`. *Fix:* a file rule builds
+   (and checks) the split when `report-tables` or `baseline` needs it. Test:
+   `tests/test_reproduce.py::test_report_tables_builds_a_missing_split_first`.
+
 Not fixed here (in `docs/TODO.md`):
 
 - Without published weights, a newcomer can check only the split and the formula baseline, and `camlog predict`
@@ -94,5 +103,5 @@ make reproduce-small                              # + CKPT=path/to/camera_both/c
 ```
 
 The scratch folder of this audit (both clones, venvs, caches and the downloaded dataset) was deleted afterwards.
-The logs behind the numbers above (install, tests, download, `reproduce-small` with its `check.json`, tables) were
-kept in `runs/repro_audit_20261201/` next to the other experiment outputs (not shipped).
+The logs behind the numbers above (install, tests, download, `reproduce-small` with its `check.json`, predict,
+demo, tables) are in `runs/repro_audit_20261201/`.

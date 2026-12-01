@@ -29,7 +29,9 @@ The first version. Nothing has been tagged or published yet.
 - **Recorded agent results** without the benchmark's labels; the label-revealing parts are encrypted
   (`camlog.results`, `results/agent/`).
 - **Reproduction**: `make reproduce-small` (CPU check against `tests/expected/`), `make reproduce` (everything
-  except paid agent calls), and a verified data download at pinned revisions (`docs/REPRODUCE.md`).
+  except paid agent calls), and a verified data download at pinned revisions (`docs/REPRODUCE.md`). A
+  fresh-clone audit (`docs/repro_audit.md`) added `make data-bench` (benchmark only), `make setup TORCH_INDEX=...`
+  (CPU PyTorch) and clear errors for missing analysis inputs.
 - **CPU Docker image** with a non-root user (`Dockerfile`, `docs/DOCKER.md`).
 - **CI/CD**: ruff, package build, pytest with coverage on Python 3.10 and 3.12, a Docker smoke test, a release
   workflow (GitHub Release + GHCR image; PyPI off), and Dependabot (`docs/CI.md`).
