@@ -1,0 +1,367 @@
+"""Render GitHub Actions jobs and the Dockerfile as bash, for ``scripts/ci_local.sh``.
+
+The CI only runs on GitHub, so ``ci_local.sh`` replays it on a workstation. To replay the *same* commands and pins
+rather than a hand-kept copy that drifts, this module reads ``.github/workflows/*.yml`` and the ``Dockerfile`` and
+prints bash scripts:
+
+- ``job``: one workflow job (one matrix entry). Every ``run:`` step is emitted verbatim (``${{ matrix.* }}``,
+  ``${{ env.* }}`` and the few ``github.*`` values a local run has are substituted); every ``uses:`` step becomes a
+  call ``ci_uses <action> <with-JSON>`` that ``ci_local.sh`` implements (checkout, setup-python, the Docker build)
+  or refuses. A construct this renderer does not understand is an error, never silently dropped.
+- ``dockerfile``: the build as a script that replays each instruction in a directory instead of an image:
+  container paths (``/opt``, ``/app``, ...) are rewritten under ``$CI_IMG``, ``RUN`` lines run with ``/bin/sh -c``
+  like Docker's shell form, ``COPY`` reads the build context that ``context`` produced. Only what needs a real
+  image is replaced: ``apt-get`` (the packages must exist on the host) and user creation (checked statically).
+- ``context``: copies the files Docker would send as build context (``.dockerignore`` applied, moby semantics).
+- ``matrix``: the matrix entries of a job, one ``key=value,...`` line each.
+
+Usage:
+    python scripts/ci_local_render.py job .github/workflows/ci.yml lint
+    python scripts/ci_local_render.py job .github/workflows/ci.yml test --matrix 1
+    python scripts/ci_local_render.py dockerfile Dockerfile --tag camlog:ci
+    python scripts/ci_local_render.py context . /tmp/ctx
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shlex
+import shutil
+import sys
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+EXPR = re.compile(r"\$\{\{\s*(.*?)\s*\}\}")
+# the actions ci_local.sh can stand in for; anything else makes the job unrenderable (and the test fail)
+SUPPORTED_ACTIONS = ("actions/checkout", "actions/setup-python", "actions/upload-artifact",
+                     "docker/setup-buildx-action", "docker/build-push-action")
+
+
+class RenderError(ValueError):
+    """The workflow or Dockerfile uses a construct the local replay cannot reproduce faithfully."""
+
+
+def _load_yaml(path: Path) -> dict:
+    import yaml  # only needed for workflows; the Dockerfile and context commands are standard library only
+
+    return yaml.safe_load(path.read_text())
+
+
+def matrix_entries(job: dict) -> list[dict[str, str]]:
+    """The job's matrix as a list of entries (``include`` lists only; ``[{}]`` without a matrix)."""
+    matrix = job.get("strategy", {}).get("matrix")
+    if not matrix:
+        return [{}]
+    if set(matrix) != {"include"}:
+        raise RenderError(f"only `matrix: include:` lists are supported, got keys {sorted(matrix)}")
+    return [{k: str(v) for k, v in entry.items()} for entry in matrix["include"]]
+
+
+def _resolver(env: dict[str, str], matrix: dict[str, str], github: dict[str, str]) -> Callable[[str], str]:
+    """A function that substitutes the ``${{ ... }}`` expressions of a string, or raises ``RenderError``."""
+
+    def lookup(ref: str) -> str:
+        scope, _, key = ref.partition(".")
+        table = {"env": env, "matrix": matrix, "github": github}.get(scope)
+        if table is None or key not in table:
+            raise RenderError(f"expression `{ref}` has no local value")
+        return table[key]
+
+    def one(m: re.Match[str]) -> str:
+        # `a || b`: the first non-empty alternative, as in GitHub's expression language
+        for alt in m.group(1).split("||"):
+            alt = alt.strip()
+            if not re.fullmatch(r"[\w.-]+", alt):
+                raise RenderError(f"expression `{m.group(1)}` is too complex to replay locally")
+            value = lookup(alt)
+            if value:
+                return value
+        return ""
+
+    return lambda text: EXPR.sub(one, text)
+
+
+def render_job(workflow_path: Path, job_name: str, matrix_index: int = 0,
+               github: dict[str, str] | None = None) -> str:
+    """Bash for one job of a workflow (see the module docstring); ``github`` = values of ``github.*`` lookups."""
+    workflow = _load_yaml(workflow_path)
+    if job_name not in workflow["jobs"]:
+        raise RenderError(f"{workflow_path.name} has no job {job_name!r}")
+    job = workflow["jobs"][job_name]
+    entries = matrix_entries(job)
+    if not 0 <= matrix_index < len(entries):
+        raise RenderError(f"job {job_name} has {len(entries)} matrix entries, not index {matrix_index}")
+    matrix = entries[matrix_index]
+    github = github or {}
+    env: dict[str, str] = {}
+    out = [f"# {workflow_path.name} job `{job_name}`" + (f" matrix {matrix}" if matrix else ""),
+           "# generated by scripts/ci_local_render.py: do not edit"]
+    for scope in (workflow.get("env", {}), job.get("env", {})):
+        for key, value in scope.items():
+            env[key] = _resolver(env, matrix, github)(str(value))
+            out.append(f"export {key}={shlex.quote(env[key])}")
+    for n, step in enumerate(job.get("steps", []), 1):
+        unknown = set(step) - {"name", "id", "uses", "with", "run", "env"}
+        if unknown:
+            raise RenderError(f"step {n} of {job_name} uses unsupported keys {sorted(unknown)}")
+        resolve = _resolver(env, matrix, github)
+        if "uses" in step:
+            action = step["uses"].split("@")[0]
+            if action not in SUPPORTED_ACTIONS:
+                raise RenderError(f"step {n} of {job_name}: action {action} has no local stand-in")
+            inputs = {}
+            for key, value in step.get("with", {}).items():
+                try:
+                    inputs[key] = resolve(value) if isinstance(value, str) else value
+                except RenderError:
+                    # e.g. `cache-from: ...` or a `steps.*.outputs` reference: kept as written; a stand-in
+                    # that needs such an input refuses it
+                    inputs[key] = value
+            label = step.get("name", action)
+            out.append(f"ci_step {n} {shlex.quote(label)}")
+            out.append(f"ci_uses {shlex.quote(action)} {shlex.quote(json.dumps(inputs))}")
+        else:
+            label = step.get("name", step["run"].strip().splitlines()[0])
+            step_env = " ".join(f"{k}={shlex.quote(resolve(str(v)))}" for k, v in step.get("env", {}).items())
+            out.append(f"ci_step {n} {shlex.quote(label)}")
+            out.append(f"{step_env + ' ' if step_env else ''}ci_run {shlex.quote(resolve(step['run']))}")
+    return "\n".join(out) + "\n"
+
+
+# ----------------------------------------------------------------------------------------------- Dockerfile
+
+
+@dataclass
+class Instruction:
+    """One Dockerfile instruction, continuation lines joined."""
+
+    word: str
+    args: str
+
+
+def dockerfile_instructions(text: str) -> list[Instruction]:
+    """The instructions of a Dockerfile; comment lines are dropped (also inside continued instructions)."""
+    lines = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
+    joined = re.sub(r"\\\n", " ", "\n".join(lines))
+    out = []
+    for ln in joined.splitlines():
+        if ln.strip():
+            word, _, rest = ln.strip().partition(" ")
+            out.append(Instruction(word.upper(), " ".join(rest.split())))
+    return out
+
+
+@dataclass
+class _Stage:
+    name: str
+    base: str
+    env: list[tuple[str, str]] = field(default_factory=list)
+
+
+def _container_roots(instructions: list[Instruction]) -> list[str]:
+    """Top-level container directories the build writes to (WORKDIR targets, venv / COPY destinations)."""
+    roots = {"opt"}
+    for ins in instructions:
+        if ins.word == "WORKDIR" and ins.args.startswith("/"):
+            roots.add(ins.args.strip("/").split("/")[0])
+    return sorted(roots)
+
+
+def render_dockerfile(text: str, tag: str) -> str:
+    """Bash that replays the Dockerfile's build under ``$CI_IMG`` and writes the image's run config.
+
+    ``ci_local.sh`` defines the ``ci_docker_*`` functions this calls. Each stage runs in a subshell, so its ENV
+    and ARG values do not leak into the next stage, as in Docker.
+    """
+    instructions = dockerfile_instructions(text)
+    roots = _container_roots(instructions)
+    root_re = re.compile(r"(?<![\w.$}/-])/(" + "|".join(map(re.escape, roots)) + r")(?=/|\b)")
+
+    def rooted(s: str) -> str:
+        return root_re.sub(lambda m: "${CI_IMG}/" + m.group(1), s)
+
+    global_args: dict[str, str] = {}
+    stages: list[_Stage] = []
+    out = [f"# Dockerfile build replay for {tag}", "# generated by scripts/ci_local_render.py: do not edit",
+           "set -euo pipefail"]
+    entrypoint = cmd = user = workdir = None
+    for ins in instructions:
+        if ins.word == "ARG" and not stages:
+            key, _, default = ins.args.partition("=")
+            global_args[key] = default
+            continue
+        if ins.word == "FROM":
+            words = ins.args.split()
+            base = re.sub(r"\$\{(\w+)\}", lambda m: global_args[m.group(1)], words[0])
+            name = words[2] if len(words) == 3 and words[1].upper() == "AS" else f"stage{len(stages)}"
+            if stages:
+                out.append(")")
+            stages.append(_Stage(name, base))
+            out += ["(", f"ci_docker_from {shlex.quote(base)} {shlex.quote(name)}", "cd \"$CI_IMG\""]
+            continue
+        if not stages:
+            raise RenderError(f"{ins.word} before the first FROM")
+        stage = stages[-1]
+        if ins.word == "ARG":
+            key, _, default = ins.args.partition("=")
+            out.append(f"export {key}={shlex.quote(default)}")
+        elif ins.word == "ENV":
+            pairs = re.findall(r"(\w+)=(\S+)", ins.args)
+            if not pairs or "\"" in ins.args or "'" in ins.args:
+                raise RenderError(f"ENV form not supported: {ins.args}")
+            for key, value in pairs:
+                stage.env.append((key, rooted(value)))
+                out.append(f'export {key}="{rooted(value)}"')
+        elif ins.word == "RUN":
+            if ins.args.startswith("["):
+                raise RenderError("exec-form RUN is not supported")
+            if "apt-get" in ins.args:
+                pkgs = re.search(r"apt-get install ([^&;]+)", ins.args)
+                names = [w for w in (pkgs.group(1).split() if pkgs else []) if not w.startswith("-")]
+                out.append(f"ci_docker_apt {' '.join(map(shlex.quote, names))}")
+            elif re.search(r"\b(useradd|groupadd)\b", ins.args):
+                out.append(f"ci_docker_skip {shlex.quote('user creation (checked statically): ' + ins.args)}")
+            else:
+                out.append(f"ci_docker_run {shlex.quote(rooted(ins.args))}")
+        elif ins.word == "WORKDIR":
+            workdir = rooted(ins.args)
+            out.append(f'mkdir -p "{workdir}" && cd "{workdir}"')
+        elif ins.word == "COPY":
+            words = shlex.split(ins.args)
+            src_from = [w for w in words if w.startswith("--from=")]
+            paths = [w for w in words if not w.startswith("--")]
+            if len(paths) < 2:
+                raise RenderError(f"COPY needs a source and a destination: {ins.args}")
+            if src_from:
+                # every stage replays into the same $CI_IMG, so copying a path to itself is a no-op
+                if any(src != paths[-1] for src in paths[:-1]):
+                    raise RenderError(f"COPY --from to a different path is not supported: {ins.args}")
+                out.append(f"ci_docker_skip {shlex.quote('same path in the replay: COPY ' + ins.args)}")
+            else:
+                # double quotes, so that bash expands the ${CI_IMG} of a rewritten absolute destination
+                out.append("ci_docker_copy " + " ".join(shlex.quote(p) for p in paths[:-1])
+                           + f' "{rooted(paths[-1])}"')
+        elif ins.word == "USER":
+            user = ins.args
+        elif ins.word == "ENTRYPOINT":
+            entrypoint = json.loads(ins.args)
+        elif ins.word == "CMD":
+            cmd = json.loads(ins.args)
+        elif ins.word in ("LABEL", "EXPOSE"):
+            continue
+        else:
+            raise RenderError(f"instruction {ins.word} is not supported")
+    if not stages:
+        raise RenderError("no FROM instruction")
+    out.append(")")
+    final = stages[-1]
+    out.append("ci_docker_image " + " ".join(shlex.quote(a) for a in (
+        tag, final.base, user or "0", workdir or "/", json.dumps(entrypoint or []), json.dumps(cmd or []),
+        json.dumps(final.env))))
+    return "\n".join(out) + "\n"
+
+
+# ----------------------------------------------------------------------------------------------- .dockerignore
+
+
+def _pattern_regex(pattern: str) -> re.Pattern[str]:
+    """A .dockerignore pattern as a regex (Go filepath.Match plus ``**``, as moby's patternmatcher does)."""
+    out, i = "", 0
+    while i < len(pattern):
+        c = pattern[i]
+        if pattern.startswith("**/", i):
+            out, i = out + "(?:.*/)?", i + 3
+        elif pattern.startswith("**", i):
+            out, i = out + ".*", i + 2
+        elif c == "*":
+            out, i = out + "[^/]*", i + 1
+        elif c == "?":
+            out, i = out + "[^/]", i + 1
+        elif c == "[":
+            j = pattern.index("]", i)
+            out, i = out + "[" + pattern[i + 1:j].replace("!", "^", 1) + "]", j + 1
+        else:
+            out, i = out + re.escape(c), i + 1
+    return re.compile(out + r"\Z")
+
+
+def dockerignore_rules(text: str) -> list[tuple[bool, re.Pattern[str]]]:
+    """(is_exception, regex) per non-comment line of a .dockerignore."""
+    rules = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        exception = line.startswith("!")
+        pat = line[1:].strip() if exception else line
+        pat = "/".join(p for p in pat.strip("/").split("/") if p not in ("", "."))
+        rules.append((exception, _pattern_regex(pat)))
+    return rules
+
+
+def is_ignored(rel: str, rules: list[tuple[bool, re.Pattern[str]]]) -> bool:
+    """Whether Docker leaves ``rel`` out of the build context: the last rule matching it or a parent decides."""
+    parts = rel.split("/")
+    candidates = ["/".join(parts[:k]) for k in range(1, len(parts) + 1)]
+    ignored = False
+    for exception, regex in rules:
+        if any(regex.match(c) for c in candidates):
+            ignored = not exception
+    return ignored
+
+
+def copy_context(src: Path, dest: Path) -> list[str]:
+    """Copy the build context of ``src`` (minus ``.dockerignore`` exclusions) to ``dest``; returns the files."""
+    ignore = src / ".dockerignore"
+    rules = dockerignore_rules(ignore.read_text()) if ignore.is_file() else []
+    copied = []
+    for path in sorted(src.rglob("*")):
+        rel = path.relative_to(src).as_posix()
+        if path.is_file() and not is_ignored(rel, rules):
+            (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, dest / rel)
+            copied.append(rel)
+    return copied
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Command-line entry point; prints the rendered script (or the matrix / copied files) to stdout."""
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    j = sub.add_parser("job", help="one workflow job as bash")
+    j.add_argument("workflow", type=Path)
+    j.add_argument("job")
+    j.add_argument("--matrix", type=int, default=0, help="index of the matrix entry (default 0)")
+    j.add_argument("--github", action="append", default=[], metavar="KEY=VALUE",
+                   help="value of a ${{ github.KEY }} expression (repeatable)")
+    m = sub.add_parser("matrix", help="matrix entries of a job, one per line")
+    m.add_argument("workflow", type=Path)
+    m.add_argument("job")
+    d = sub.add_parser("dockerfile", help="the Dockerfile build as bash")
+    d.add_argument("dockerfile", type=Path)
+    d.add_argument("--tag", required=True)
+    c = sub.add_parser("context", help="copy the Docker build context (.dockerignore applied)")
+    c.add_argument("src", type=Path)
+    c.add_argument("dest", type=Path)
+    a = ap.parse_args(argv)
+    try:
+        if a.cmd == "job":
+            github = dict(kv.split("=", 1) for kv in a.github)
+            sys.stdout.write(render_job(a.workflow, a.job, a.matrix, github))
+        elif a.cmd == "matrix":
+            for entry in matrix_entries(_load_yaml(a.workflow)["jobs"][a.job]):
+                print(",".join(f"{k}={v}" for k, v in entry.items()))
+        elif a.cmd == "dockerfile":
+            sys.stdout.write(render_dockerfile(a.dockerfile.read_text(), a.tag))
+        else:
+            print("\n".join(copy_context(a.src, a.dest)))
+    except RenderError as e:
+        print(f"ci_local_render: {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
