@@ -64,16 +64,19 @@ GitHub repository at the commit all numbers were computed with:
 ```bash
 git clone https://github.com/OWNER/camlog.git && cd camlog
 python -m venv .venv && . .venv/bin/activate
-make setup PYTHON=python        # camlog with all extras + cameralogbench at the pinned commit
+make setup                      # camlog with all extras + cameralogbench at the pinned commit
+make test                       # CPU test suite, no data needed (about 15 s)
 camlog curves                   # the 15 curves with their black / 18 % grey / 90 % white code values
-camlog predict p25.png p50.png p75.png --ckpt camera_both.pt   # or: camlog predict clip.mov
+camlog predict camlog/demo/examples/piazza_slog3_{1,2,3}.webp --ckpt camera_both.pt   # or: camlog predict clip.mov
 camlog demo                     # local web app on http://127.0.0.1:7860
 ```
 
-For a lighter install, use `pip install -e '.[model]'` plus the `cameralogbench` line from the `Makefile`'s
-`setup` target. **The trained weights are not published yet** (licence to be decided). Until then, `predict`
-needs a checkpoint you trained yourself (`make train`), and `camlog demo` without a checkpoint runs the formula
-check only. [docs/cli.md](docs/cli.md) has every option and an annotated example run.
+`make setup` pulls the default PyTorch wheels from PyPI (with CUDA, about 6 GB of venv). On a machine without
+an NVIDIA GPU, `make setup TORCH_INDEX=https://download.pytorch.org/whl/cpu` installs the CPU build instead, as
+CI does. For a lighter install, use `pip install -e '.[model]'` plus the `cameralogbench` line from the
+`Makefile`'s `setup` target. **The trained weights are not published yet** (licence to be decided). Until then,
+`predict` needs a checkpoint you trained yourself (`make train`), and `camlog demo` without a checkpoint runs the
+formula check only. [docs/cli.md](docs/cli.md) has every option and an annotated example run.
 
 Docker (CPU only, no Python install; [docs/DOCKER.md](docs/DOCKER.md)):
 
@@ -137,7 +140,9 @@ Write-ups: [docs/findings_test.md](docs/findings_test.md) (main findings and cav
   and the analysis regenerates `docs/stats/` byte for byte.
 - `make agent-test AGENT_OK=yes`: reruns the LLM agents. This uses subscription quota and is off by default.
 
-`make help` lists every target. `make data` downloads CameraLogBench at a pinned revision and verifies it.
+`make help` lists every target. `make data-bench` downloads CameraLogBench (about 3.3 GB) at a pinned revision
+and verifies it, which is all `reproduce-small` needs; `make data` adds the training HDRIs and crops.
+[docs/repro_audit.md](docs/repro_audit.md) follows these steps from a fresh clone, with timings.
 
 ## Project structure
 

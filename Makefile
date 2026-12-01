@@ -1,7 +1,9 @@
 # One-command reproduction of camlog's numbers. See docs/REPRODUCE.md for hardware, timings and expected numbers.
 #
 #   make setup                     install camlog (+ model, data, plots, results, demo, dev extras) and the official benchmark code
-#   make data                      download CameraLogBench + Poly Haven HDRIs, verify, cut training crops
+#                                  (TORCH_INDEX=https://download.pytorch.org/whl/cpu: CPU-only PyTorch, much smaller)
+#   make data-bench                download + verify CameraLogBench only (enough for reproduce-small and the tables)
+#   make data                      data-bench + Poly Haven HDRIs and training crops (needed to train)
 #   make reproduce                 everything except paid agent calls (agent results come from results/agent/)
 #   make reproduce-small CKPT=...  CPU check (< 15 min): formula baseline + specialist on real_dev vs tests/expected
 #                                  (without CKPT: split + formula baseline only)
@@ -21,6 +23,8 @@ FIGURES    ?= $(RUNS)/figures
 STATS      ?= $(RUNS)/stats
 # Commit of github.com/MediaStorm-Tech/MediaStormBench the recorded numbers were computed with.
 BENCH_REF  ?= baf2ab1fcbf7f78cb845ac20c30e55b6b1f30459
+# Optional PyTorch wheel index for `make setup`, e.g. https://download.pytorch.org/whl/cpu (empty: PyPI's default build)
+TORCH_INDEX ?=
 
 A      := $(DATA_ROOT)/annotations
 CROPS  := $(TRAIN_ROOT)/crops
@@ -31,15 +35,22 @@ EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl
             real_chart=$(A)/real_chart.jsonl reencode=$(A)/reencode.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
-.PHONY: help setup data split baseline train ablations eval agent-results agent-dev agent-test analysis figures \
+.PHONY: help setup data data-bench split baseline train ablations eval agent-results agent-dev agent-test analysis figures \
         report-tables reproduce reproduce-small env-info lint lint-ci test demo-media
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
+# One pip call, so that pip resolves cameralogbench's and camlog's requirements together (two calls downloaded
+# OpenCV 5 for cameralogbench, then replaced it with the 4.x that camlog pins). With TORCH_INDEX, PyTorch comes
+# from that index first; pip then keeps it because it satisfies camlog's `torch>=2.2`.
 setup:  ## pip install camlog with all extras + the official cameralogbench package (pinned commit)
-	$(PYTHON) -m pip install "cameralogbench @ git+https://github.com/MediaStorm-Tech/MediaStormBench.git@$(BENCH_REF)#subdirectory=CameraLogBench"
-	$(PYTHON) -m pip install -e ".[model,data,plots,results,demo,dev]"
+	$(if $(TORCH_INDEX),$(PYTHON) -m pip install --index-url $(TORCH_INDEX) torch torchvision)
+	$(PYTHON) -m pip install -e ".[model,data,plots,results,demo,dev]" \
+	    "cameralogbench @ git+https://github.com/MediaStorm-Tech/MediaStormBench.git@$(BENCH_REF)#subdirectory=CameraLogBench"
+
+data-bench:  ## download + verify CameraLogBench only (pinned revision, about 3.3 GB); enough for reproduce-small
+	$(PYTHON) scripts/download_data.py --data-root $(DATA_ROOT) --workers $(WORKERS)
 
 data:  ## download + verify CameraLogBench (pinned revision), fetch Poly Haven HDRIs, cut training crops
 	$(PYTHON) scripts/download_data.py --data-root $(DATA_ROOT) --hdri-root $(TRAIN_ROOT)/hdri --crops-root $(CROPS) \
@@ -135,7 +146,18 @@ agent-test:  ## [PAID, off by default] the frozen agent arms (Opus 5.5) on real_
 	    --traces $(RUNS)/test/traces_opus_med --out $(RUNS)/test/test__opus_med.jsonl
 
 # ---- analysis of the test slice: clip-bootstrap CIs, paired tests, selective prediction (CPU, seconds)
+# Inputs that are not in the repository: the formula baseline on real_test (`make baseline`, CPU) and the specialist
+# predictions (`make train eval`, GPU; the checkpoints are not published yet). Fail early with that hint instead of
+# a Python traceback.
+ANALYSIS_INPUTS := $(RUNS)/test/test__formula.jsonl \
+                   $(foreach r,$(SPECIALISTS),$(r)/preds_real_dev.jsonl $(r)/preds_real_test.jsonl)
+need-analysis-inputs = @missing=; for f in $(ANALYSIS_INPUTS); do [ -f "$$f" ] || missing="$$missing $$f"; done; \
+	if [ -n "$$missing" ]; then echo "missing inputs:$$missing"; \
+	echo "test__formula.jsonl comes from 'make baseline' (CPU), preds_real_*.jsonl from 'make train eval' (GPU)."; \
+	echo "See 'Rebuilding the docs tables' in docs/REPRODUCE.md."; exit 1; fi
+
 analysis: agent-results  ## statistics: per-clip bootstrap CIs, paired tests, selective prediction
+	$(need-analysis-inputs)
 	@mkdir -p $(RUNS)/analysis
 	$(PYTHON) -m camlog.analysis --split test --agent $(RUNS)/test/test__opus_med.jsonl \
 	    --formula $(RUNS)/test/test__formula.jsonl --specialist $(SPECIALISTS) --out $(RUNS)/analysis/test
@@ -143,6 +165,7 @@ analysis: agent-results  ## statistics: per-clip bootstrap CIs, paired tests, se
 	    --out $(RUNS)/analysis/selective_test
 
 figures:  ## report figures (needs matplotlib) -> FIGURES (make figures FIGURES=docs/figures to update the docs)
+	$(need-analysis-inputs)
 	@mkdir -p $(FIGURES)
 	$(PYTHON) -m camlog.figures $(RUNS)/analysis/test.json --out $(FIGURES)
 	$(PYTHON) -m camlog.selective --specialist $(SPECIALISTS) --agent $(RUNS)/test/test__opus_med.jsonl \

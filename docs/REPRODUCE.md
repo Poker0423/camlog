@@ -4,7 +4,7 @@ There are three levels:
 
 | level | command | needs | time (measured) |
 |---|---|---|---|
-| verify a small slice | `make reproduce-small CKPT=...` | CPU, the dataset; for the specialist part a recorded checkpoint (not published yet, see below) | 32 s on 4 cores, 64 s on 1 core |
+| verify a small slice | `make reproduce-small CKPT=...` | CPU, the dataset (`make data-bench`); for the specialist part a recorded checkpoint (not published yet, see below) | 32 s on 4 cores, 64 s on 1 core |
 | reproduce every number except the paid agent runs | `make reproduce` | an NVIDIA GPU, about 15 GB of disk for the data, RAM for the 5.3 GB crop array | about 1.5 h of training on an RTX 5090 plus a few minutes for the other steps, plus downloads (step table below) |
 | rerun the LLM agents | `make agent-dev` / `make agent-test` with `AGENT_OK=yes` | Claude Code / Codex subscriptions (uses quota) | hours, quota-bound |
 
@@ -17,15 +17,20 @@ committed `docs/` are not overwritten. Pass `FIGURES=docs/figures STATS=docs/sta
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
-make setup PYTHON=python      # camlog[model,data,plots,results,demo,dev] + cameralogbench at the pinned commit
-make data                     # CameraLogBench + Poly Haven HDRIs + training crops, verified
+make setup                    # camlog[model,data,plots,results,demo,dev] + cameralogbench at the pinned commit
+make test                     # CPU test suite, no data needed
+make data-bench               # CameraLogBench only (3.3 GB), verified: enough for reproduce-small and the tables
+make data                     # ... plus Poly Haven HDRIs + training crops (about 11 GB more): needed to train
 ```
 
 `make setup` installs the official benchmark package from
 `github.com/MediaStorm-Tech/MediaStormBench` at commit `baf2ab1` (`BENCH_REF` in the Makefile), the version all
-recorded numbers were computed with.
+recorded numbers were computed with. It needs Python 3.10+, `git` and network access to PyPI and GitHub. PyPI's
+default PyTorch wheels bring the CUDA libraries (the venv is about 6 GB). Without an NVIDIA GPU, use
+`make setup TORCH_INDEX=https://download.pytorch.org/whl/cpu` for the much smaller CPU build. That is enough for
+everything except `train` / `eval`.
 
-`make data` runs `scripts/download_data.py`:
+`make data-bench` and `make data` run `scripts/download_data.py`:
 
 - **CameraLogBench** comes from the Hugging Face dataset `mediatech-tech/MediaStormBench` at the pinned revision
   `234a7460` (`--revision` to override). The download is 1997 files, about 3.3 GB; the 276 GB of original videos
@@ -33,7 +38,7 @@ recorded numbers were computed with.
   per-folder file counts and that every frame named in the annotations exists, then prints the licence notice.
   CameraLogBench is **CC BY-NC 4.0**: non-commercial use only, with attribution, and it is never committed to
   this repository. `python scripts/download_data.py --data-root DIR --verify-only` checks an existing copy.
-- **Poly Haven HDRIs** (CC0) are fetched by `camlog.synth.sources`. The 27 assets that the benchmark's synthetic
+- **Poly Haven HDRIs** (CC0, `make data` only) are fetched by `camlog.synth.sources`. The 27 assets that the benchmark's synthetic
   scenes were built from are skipped, which left 973 panoramas (5.8 GB) when the recorded runs fetched them.
   The script then cuts them into 10630 training and 1032 validation crops (5.5 GB of float16 arrays).
   The training loader holds `train.npy` in RAM.
@@ -70,7 +75,9 @@ file, so your own `agent-test` output is kept.
 ## `make reproduce-small` (CPU, no GPU, no model quota)
 
 ```bash
-make reproduce-small DATA_ROOT=/path/to/CameraLogBench CKPT=/path/to/camera_both/ckpt.pt
+make data-bench               # once, if you have no copy of CameraLogBench yet (goes to data/CameraLogBench)
+make reproduce-small          # split + formula checks
+make reproduce-small DATA_ROOT=/path/to/CameraLogBench CKPT=/path/to/camera_both/ckpt.pt   # + specialist
 ```
 
 **The recorded checkpoints are not published yet.** They are not in the repository, and `WEIGHTS_URL` in
@@ -144,6 +151,25 @@ On other GPUs, other PyTorch/cuDNN versions, or with a different crop set, expec
 (different kernels and bf16 rounding). The three-seed spread on test (accuracy 0.158 / 0.166 / 0.185,
 `docs/stats/test.md`) gives a sense of how much a different run can move the numbers. The report uses the seed
 mean for that reason.
+
+## Rebuilding the docs tables
+
+`docs/stats/` and `docs/figures/` come from four targets, all CPU and about 20 s in total:
+
+```bash
+make agent-results analysis figures report-tables    # outputs go to RUNS/analysis, RUNS/figures, RUNS/stats
+```
+
+`report-tables` ends by saying whether `test.md` and `selective_test.md` are identical to `docs/stats/`. Apart
+from the shipped agent results (`results/agent/`, restored with your copy of the annotations), the analysis reads
+two inputs that are not in the repository:
+
+- `RUNS/test/test__formula.jsonl`, the formula baseline on real_test: `make baseline` (CPU, about 1 min);
+- `RUNS/model/<seed>/preds_real_{dev,test}.jsonl` for the three specialist seeds: `make train eval` (GPU).
+
+Without them, `analysis` and `figures` stop with the list of missing files. Until the checkpoints are published,
+someone without a GPU cannot rebuild the specialist rows (see `docs/TODO.md`). With retrained checkpoints from
+another GPU or software stack, expect `differs from docs/stats` (see Retraining).
 
 ## Agent results: recorded, not rerun
 
