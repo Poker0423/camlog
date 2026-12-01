@@ -94,28 +94,40 @@ jobs:
     name: image inputs changed?
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
     outputs:
       image: ${{ steps.filter.outputs.image }}
     steps:
+      # Full history, so the push's previous commit (or the PR base) is local: the diff needs no network fetch.
+      # (dorny/paths-filter failed here: on a push to this private repo it fetches the base commit, which needs the
+      # credentials that persist-credentials: false deliberately drops.)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
+          fetch-depth: 0
+      - name: Did any image input change?
         id: filter
-        with:
-          # everything the image is built from (Dockerfile COPY sources, .dockerignore) and this workflow
-          filters: |
-            image:
-              - Dockerfile
-              - .dockerignore
-              - pyproject.toml
-              - LICENSE
-              - 'camlog/**'
-              - 'docs/stats/selective_test.*'
-              - .github/workflows/ci.yml
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # everything the image is built from (Dockerfile COPY sources, .dockerignore) and this workflow;
+          # fnmatch globs, one per line (tests/test_ci.py checks that every Dockerfile COPY source is covered)
+          IMAGE_PATHS: |
+            Dockerfile
+            .dockerignore
+            pyproject.toml
+            LICENSE
+            camlog/**
+            docs/stats/selective_test.*
+            .github/workflows/ci.yml
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "no usable base commit ($BASE): treat the image as changed"; echo "image=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git diff --name-only "$BASE" HEAD | python3 -c '
+          import fnmatch, os, sys
+          pats = os.environ["IMAGE_PATHS"].split()
+          hit = [f for f in sys.stdin.read().split() if any(fnmatch.fnmatch(f, p) for p in pats)]
+          print("image inputs changed:", hit or "none")
+          open(os.environ["GITHUB_OUTPUT"], "a").write("image=%s\n" % ("true" if hit else "false"))'
 
   docker:
     name: CPU image smoke test

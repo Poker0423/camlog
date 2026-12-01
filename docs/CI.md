@@ -10,7 +10,7 @@ Two GitHub Actions workflows plus Dependabot. Only the built-in `GITHUB_TOKEN` i
 |-----|------|------|
 | `lint` | `ruff check camlog tests scripts` (ruff pinned), dead markdown links (`scripts/check_links.py`), `python -m build` + `twine check` | always |
 | `test` | `make setup` then `pytest -q --cov=camlog` on CPU, Python 3.10 and 3.12; the coverage table goes to the run summary | always |
-| `changes` | paths filter: did any input of the image change? | always |
+| `changes` | `git diff` against the previous commit / PR base: did any input of the image change? | always |
 | `docker` | builds the CPU image (not pushed), runs `camlog --help`, `camlog curves`, checks the non-root user | after `lint` + `test`, and only if `changes` says so (or on a manual run) |
 
 PyTorch comes from the CPU wheel index, so no CUDA libraries are downloaded. Python 3.12 uses the stack of the

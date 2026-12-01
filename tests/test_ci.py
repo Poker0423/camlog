@@ -126,7 +126,7 @@ def test_ci_docker_job_is_path_filtered_and_smoke_tests_the_cli():
     ci = _workflow("ci.yml")
     docker = ci["jobs"]["docker"]
     assert "needs.changes.outputs.image" in docker["if"]
-    filters = yaml.safe_load(ci["jobs"]["changes"]["steps"][-1]["with"]["filters"])["image"]
+    filters = ci["jobs"]["changes"]["steps"][-1]["env"]["IMAGE_PATHS"].split()
     watched = _dockerfile_copy_sources() + ["Dockerfile", ".dockerignore", "pyproject.toml"]
     for src in watched:
         probe = src.rstrip("/") + ("/x.py" if (ROOT / src).is_dir() else "")
