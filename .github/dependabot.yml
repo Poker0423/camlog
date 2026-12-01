@@ -1,0 +1,21 @@
+# Monthly, grouped updates (one PR per ecosystem) to keep the noise and the Actions minutes low.
+# Not covered: the pins inside the workflows' `run:` steps (ruff, PyTorch) and the Dockerfile ARGs; bump those by hand.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      python:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]

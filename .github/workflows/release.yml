@@ -1,0 +1,155 @@
+# On a version tag (v0.1.0, ...): build sdist + wheel, attach them to a GitHub Release, and push the CPU image to
+# ghcr.io/<owner>/camlog. Only the built-in GITHUB_TOKEN is used; there are no other secrets.
+#
+# Cut a release: set `version` in pyproject.toml, merge to main, then `git tag v<version> && git push origin
+# v<version>`. The dist job refuses a tag that differs from the package version.
+# tests/test_ci.py checks this file (no secrets, PyPI job disabled, actions pinned).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+# never cancel a half-published release
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  dist:
+    name: sdist + wheel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Tag matches the package version
+        id: version
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match pyproject.toml version $version"
+            exit 1
+          fi
+          # PEP 440 alpha / beta / release candidate / dev versions
+          case "$version" in *a[0-9]*|*b[0-9]*|*rc[0-9]*|*dev[0-9]*) pre=true ;; *) pre=false ;; esac
+          echo "prerelease=$pre" >> "$GITHUB_OUTPUT"
+      - run: python -m pip install build twine
+      - run: python -m build && python -m twine check dist/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  github-release:
+    name: GitHub Release
+    needs: dist
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Create the release with the distributions attached
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ needs.dist.outputs.prerelease }}
+        run: |
+          flags=()
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "camlog $GITHUB_REF_NAME" \
+            --generate-notes --verify-tag "${flags[@]}"
+
+  image:
+    name: CPU image to GHCR
+    needs: dist
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Image name (GHCR needs a lower-case owner)
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/camlog" >> "$GITHUB_OUTPUT"
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302  # v6.2.0
+        id: meta
+        with:
+          images: ${{ steps.name.outputs.image }}
+          # 0.1.0, 0.1 and latest; a pre-release (0.2.0rc1) gets only its own version tag
+          tags: |
+            type=pep440,pattern={{version}}
+            type=pep440,pattern={{major}}.{{minor}}
+          flavor: |
+            latest=${{ needs.dist.outputs.prerelease == 'false' }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: camlog:release
+          cache-from: type=gha,scope=camlog-cpu
+      - name: Smoke test before pushing
+        run: |
+          docker run --rm camlog:release --help
+          docker run --rm camlog:release curves
+      - name: Push (same layers, from the builder cache)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=camlog-cpu
+
+  # PyPI via trusted publishing (OIDC, no API token). DISABLED: it runs only when the repository variable
+  # PUBLISH_TO_PYPI is `true` (Settings > Secrets and variables > Actions > Variables; a plain variable, not a
+  # secret). Set it only after
+  #   1. on pypi.org, adding a trusted publisher for this repository, workflow `release.yml`, environment `pypi`
+  #      (check first that the project name `camlog` is free there);
+  #   2. creating a GitHub environment named `pypi` (Settings > Environments; add required reviewers if wanted);
+  #   3. making `pip install camlog` work on its own: cameralogbench is not on PyPI and is not declared in
+  #      pyproject.toml (docs/TODO.md); PyPI rejects direct git dependencies, so it must be published or vendored.
+  pypi:
+    name: PyPI (only if PUBLISH_TO_PYPI is true)
+    if: vars.PUBLISH_TO_PYPI == 'true'
+    needs: [dist, github-release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: pypi
+      url: https://pypi.org/p/camlog
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
