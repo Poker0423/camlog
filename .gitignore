@@ -7,7 +7,7 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
-# data, checkpoints and run outputs live outside the repo (/mnt/qiankun/camlog/{data,runs,data_train})
+# data, checkpoints and run outputs are never committed (DATA_ROOT, TRAIN_ROOT, RUNS in the Makefile)
 data/
 data_train/
 runs/

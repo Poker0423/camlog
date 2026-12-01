@@ -1,0 +1,37 @@
+diff --git a/CameraLogBench/pyproject.toml b/CameraLogBench/pyproject.toml
+index 495cb70..8326513 100644
+--- a/CameraLogBench/pyproject.toml
++++ b/CameraLogBench/pyproject.toml
+@@ -12,7 +12,8 @@ authors = [{ name = "MediaStorm" }]
+ requires-python = ">=3.10"
+ dependencies = [
+     "numpy>=1.26",
+-    "opencv-python-headless>=4.9",
++    # <5: the opencv-python-headless 5.0 / 5.1 wheels are built without OpenEXR, which synth/ needs
++    "opencv-python-headless>=4.9,<5",
+     "imageio-ffmpeg>=0.5",
+ ]
+ 
+diff --git a/CameraLogBench/requirements.txt b/CameraLogBench/requirements.txt
+index 4058a90..75719ab 100644
+--- a/CameraLogBench/requirements.txt
++++ b/CameraLogBench/requirements.txt
+@@ -1,4 +1,4 @@
+ numpy>=1.26
+-opencv-python-headless>=4.9
++opencv-python-headless>=4.9,<5  # the 5.0 / 5.1 wheels are built without OpenEXR
+ imageio-ffmpeg>=0.5
+ pytest>=8
+diff --git a/CameraLogBench/tests/test_synth.py b/CameraLogBench/tests/test_synth.py
+index 06c2b76..e1526c8 100644
+--- a/CameraLogBench/tests/test_synth.py
++++ b/CameraLogBench/tests/test_synth.py
+@@ -256,6 +256,8 @@ def test_prep_equirect_view_direction(yaw, u_frac):
+     assert abs(cx - 32) <= 2 and abs(cy - 18) <= 2
+ 
+ 
++@pytest.mark.skipif(not cv2.haveImageWriter(".exr"),
++                    reason="this OpenCV build has no OpenEXR codec (e.g. the opencv-python-headless 5.x wheels)")
+ def test_prep_one_normalises_to_key(tmp_path):
+     from cameralogbench.synth.generate import load_linear_rgb
+     from cameralogbench.synth.prep_linear import KEY, log_average, prep_one

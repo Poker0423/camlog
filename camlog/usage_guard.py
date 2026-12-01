@@ -14,6 +14,13 @@ If usage cannot be read, Claude calls wait (fail safe) and Codex calls proceed (
 
 CAMLOG_GUARD_OFF_UNTIL=<unix time>: until then the Claude caps are lifted to 99 % (the user allowed it for a
 window); a window that is really exhausted is still waited out instead of failing every call.
+
+Paths (environment variables; the defaults are the development machine's and only apply where they exist):
+  CAMLOG_USAGE_PY     the usage reader script (a module with the usage functions, loaded by file path)
+  CAMLOG_USAGE_CACHE  JSON cache of the last reading, shared by all workers (default: logs/usage_cache.json
+                      under the machine's camlog root)
+  CAMLOG_STATUS       the progress log that pauses are appended to (default: STATUS.md under that root)
+  CAMLOG_USAGE_TTL    seconds a cached reading stays valid (default 180)
 """
 from __future__ import annotations
 

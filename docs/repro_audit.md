@@ -85,7 +85,7 @@ Not fixed here (in `docs/TODO.md`):
   refuses to run (the demo falls back to the formula check). The TODO proposes the same fallback for `predict`.
 - Rebuilding the specialist rows of `docs/stats/` needs GPU training until the checkpoints, or their label-free
   predictions, are published.
-- `sync.sh` at the repository root is a personal deploy helper that a newcomer cannot use.
+- `sync.sh` at the repository root is a personal deploy helper that a newcomer cannot use (removed in task 13).
 
 Harmless messages a newcomer will see: Hugging Face warns about unauthenticated requests during the download
 (an `HF_TOKEN` is optional; the download worked without one), and `make split` ends with

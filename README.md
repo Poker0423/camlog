@@ -40,7 +40,7 @@ Held-out real test slice: 265 Log clips and 58 graded not-Log clips. It was neve
    [+0.070, +0.181] (p = 0.0001).
 2. **A classifier trained only on synthetic renders transfers to real footage.** The specialist (mean of 3
    seeds) reaches 0.170 [0.133, 0.211], against 0.087 [0.053, 0.121] for the training-free formula baseline
-   (paired +0.083 [+0.031, +0.135]). It finds graded non-Log footage with 0.971 recall. Its accuracy equals
+   (paired +0.083 [+0.031, +0.135]). It finds graded not-Log footage with 0.971 recall. Its accuracy equals
    Opus with measurement tools (+0.004 [-0.056, +0.062]), but it runs on a CPU in seconds and makes no LLM call.
 3. **The LLM does better than the tool it is given.** Opus with the specialist beats the exact checkpoint it
    was offered by +0.072 [+0.038, +0.108]. When the two disagree, the LLM is right on 47 calls, the specialist on
@@ -165,7 +165,7 @@ camlog/
   summary.py              markdown summary of the dev-slice runs
   demo/                   gradio web app and three CC0 example clips
 tests/                    CPU-only pytest suite (no dataset, no GPU by default); expected numbers in tests/expected/
-scripts/                  data download, demo recording, the unattended training / agent queues that produced the runs
+scripts/                  data download, demo recording, release checks; legacy/ = the queues that produced the runs
 results/agent/            recorded LLM-agent outputs (labels removed)
 docs/                     architecture, CLI, Docker, CI, reproduction, findings, stats tables, figures, demo media
 Makefile, Dockerfile      one-command setup / reproduction, CPU image
@@ -177,6 +177,8 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
 - [Architecture](docs/architecture.md): system diagram, module map, design decisions, extension points, known
   limitations
 - [CLI](docs/cli.md) · [Docker](docs/DOCKER.md) · [CI/CD](docs/CI.md) · [Reproduction](docs/REPRODUCE.md)
+- [Model card](docs/MODEL_CARD.md) of the specialist · [Upstream drafts](docs/upstream/README.md) (OpenCV 5 EXR
+  patch, `tools` tier PR; not submitted)
 - Findings: [test slice](docs/findings_test.md) · [selective prediction](docs/findings_selective.md)
 - [Demo script and media](docs/demo/SCRIPT.md) · [Open items](docs/TODO.md) · [Changelog](CHANGELOG.md) ·
   [Contributing](CONTRIBUTING.md)

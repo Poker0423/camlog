@@ -37,3 +37,19 @@ The first version. Nothing has been tagged or published yet.
   workflow (GitHub Release + GHCR image; PyPI off), and Dependabot (`docs/CI.md`).
 - **Tests**: a CPU-only default suite with no dataset, GPU or network, plus `data` / `gpu` markers.
 - **Docs**: README, architecture document, contributing guide, this changelog, and `CITATION.cff`.
+- **Release polish**: a Hugging Face-style model card for the specialist whose tables are generated from the
+  recorded statistics (`docs/MODEL_CARD.md`, `scripts/model_card.py`), `camlog.__version__` and
+  `camlog --version`, and release checks for dead markdown links and for machine paths, e-mail addresses and
+  credentials (`scripts/check_links.py`, `scripts/check_hygiene.py`, `make check-docs`, `tests/test_release.py`).
+- **Upstream drafts** (not submitted): a patch and issue text for the OpenCV 5 EXR test failure of the benchmark
+  code, and a PR description for its reserved `tools` tier (`docs/upstream/`).
+
+### Changed
+
+- The unattended queue scripts that produced the recorded runs moved to `scripts/legacy/` (with a note on what
+  each produced); their machine paths became overridable defaults.
+
+### Removed
+
+- `scripts/serve_qwen.sh` (no recorded result used the open-weight server), `scripts/codex_probe.sh` (a one-off
+  probe) and the personal deploy helper `sync.sh`. All three remain in the git history.

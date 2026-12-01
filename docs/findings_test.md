@@ -8,7 +8,7 @@ Opus, over 3 seeds for the specialist); 95 % CIs from 10 000 clip-bootstrap resa
    → measurement tools 0.166 [0.128, 0.206] → tools + specialist 0.230 [0.185, 0.279]. Every step is
    significant in a paired test (+0.062, p = 0.002; +0.064, p = 0.027; view→expert +0.126, p < 0.001).
 2. **A classifier trained only on synthetic renders transfers to real footage.** Specialist (3 seeds)
-   0.170 [0.133, 0.211] vs the formula baseline 0.087 (+0.083, p = 0.001), and it detects graded non-Log footage at
+   0.170 [0.133, 0.211] vs the formula baseline 0.087 (+0.083, p = 0.001), and it detects graded not-Log footage at
    0.97 recall. It matches Opus with measurement tools (+0.004, p = 0.9) at a tiny fraction of the cost, on CPU.
 3. **The LLM adds value over the tool it is given.** Opus + specialist beats the exact checkpoint it was offered by
    +0.072 (p < 0.001; 33 clips better vs 5 worse). It follows the specialist 69 % of the time; when they disagree the
@@ -27,5 +27,5 @@ Opus, over 3 seeds for the specialist); 95 % CIs from 10 000 clip-bootstrap resa
    report the seed mean; single-seed comparisons are not reliable.
 
 Caveats: Claude results run through the Claude Code CLI backend (frames via an MCP `view_frame` tool), not the
-paper's raw API path; both rotations share the same frames, so CIs resample clips, not calls. Sol (GPT-6.2)
-results will be added when its dev runs finish (dev slice only).
+paper's raw API path; both rotations share the same frames, so CIs resample clips, not calls. GPT-6.2 Sol has
+only a partial run on the dev slice (it stopped at the subscription's usage cap; `results/README.md`).

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Session-3 GPU queue (no model quota): seed repeats of the best arm and a longer run, evaluated on every
 # real-footage set we may tune on (dev slice) plus the benchmark's photographed charts and re-encodes.
-ROOT=/mnt/qiankun/camlog
+ROOT=${CAMLOG_ROOT:-/mnt/qiankun/camlog}
 ST=$ROOT/STATUS.md
 unset VIRTUAL_ENV; . $ROOT/.venv/bin/activate
 cd $ROOT
