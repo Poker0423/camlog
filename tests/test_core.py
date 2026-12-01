@@ -5,8 +5,8 @@ import cv2
 import numpy as np
 import pytest
 import torch
-
 from cameralogbench import curves
+
 from camlog import measure, split
 from camlog.synth import render
 
@@ -98,7 +98,10 @@ def test_split_is_stratified_disjoint_and_keeps_negatives_with_their_source(tmp_
     ann = tmp_path / "real.jsonl"
     ann.write_text("".join(json.dumps(i) + "\n" for i in items))
     split.main(["--annotations", str(ann), "--out-dir", str(tmp_path)])
-    load = lambda n: [json.loads(l) for l in (tmp_path / n).read_text().splitlines()]
+
+    def load(name: str) -> list[dict]:
+        return [json.loads(line) for line in (tmp_path / name).read_text().splitlines()]
+
     dev, test = load("real_dev.jsonl"), load("real_test.jsonl")
     dev_clips, test_clips = {i["clip_id"] for i in dev}, {i["clip_id"] for i in test}
     assert not dev_clips & test_clips and len(dev) + len(test) == len(items)

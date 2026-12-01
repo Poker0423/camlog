@@ -2,7 +2,8 @@
 
 Two steps, both resumable:
 
-    python -m camlog.synth.sources fetch --out data_train/hdri --exclude-annotations data/CameraLogBench/annotations/synth_scene.jsonl
+    python -m camlog.synth.sources fetch --out data_train/hdri \\
+        --exclude-annotations data/CameraLogBench/annotations/synth_scene.jsonl
     python -m camlog.synth.sources crops --hdri data_train/hdri --out data_train/crops
 
 ``fetch`` downloads the 2k .hdr panoramas (linear Rec.709), skipping every asset the benchmark's own
@@ -62,10 +63,12 @@ def fetch(a: argparse.Namespace) -> None:
     assets = sorted(json.loads(_get(f"{API}/assets?t=hdris")))
     excluded = set()
     for ann in a.exclude_annotations or []:
-        used = {(json.loads(l).get("meta") or {}).get("scene_source", "") for l in open(ann, encoding="utf-8") if l.strip()}
+        used = {(json.loads(line).get("meta") or {}).get("scene_source", "")
+                for line in open(ann, encoding="utf-8") if line.strip()}
         excluded |= {x for x in assets if any(x in u for u in used)}
     todo = [x for x in assets if x not in excluded][: a.max or None]
-    print(f"{len(assets)} HDRIs listed, {len(excluded)} used by the benchmark and skipped, fetching {len(todo)}", flush=True)
+    print(f"{len(assets)} HDRIs listed, {len(excluded)} used by the benchmark and skipped, fetching {len(todo)}",
+          flush=True)
     rows, failed = [], []
     with ThreadPoolExecutor(a.workers) as ex:
         futs = {ex.submit(_fetch_one, x, out): x for x in todo}

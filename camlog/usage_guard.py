@@ -105,7 +105,8 @@ def wait_for_budget(backend: str, model: str, force: bool = False) -> None:
             return
         reason, resume = b
         if announced != reason:
-            note(f"USAGE pause {backend}/{model}: {reason}; next check {time.strftime('%m-%d %H:%M', time.localtime(resume))}")
+            nxt = time.strftime('%m-%d %H:%M', time.localtime(resume))
+            note(f"USAGE pause {backend}/{model}: {reason}; next check {nxt}")
             announced = reason
         time.sleep(max(60, min(resume - time.time(), 1800)))
         force = True

@@ -35,7 +35,8 @@ def batch(crops: np.ndarray, n: int, rng: np.random.Generator, device) -> torch.
 def eval_synth(net: Net, crops: np.ndarray, arm: str, device, seed: int = 1234) -> dict:
     """Accuracy on held-out panoramas rendered with a fixed seed: every val crop once per class."""
     ren, g = Renderer(device, arm), torch.Generator(device=device).manual_seed(seed)
-    hit = np.zeros(len(CLASSES)); tot = np.zeros(len(CLASSES))
+    hit = np.zeros(len(CLASSES))
+    tot = np.zeros(len(CLASSES))
     for i in range(0, len(crops), 64):
         x = torch.from_numpy(crops[i:i + 64]).to(device).permute(0, 3, 1, 2).float()
         for c in range(len(CLASSES)):
@@ -43,15 +44,17 @@ def eval_synth(net: Net, crops: np.ndarray, arm: str, device, seed: int = 1234) 
             q = ren(x, cls, g)
             with torch.autocast("cuda", dtype=torch.bfloat16):
                 pred = net(q).argmax(1)
-            hit[c] += (pred == cls).sum().item(); tot[c] += len(x)
-    return {"acc": float(hit.sum() / tot.sum()), "per_class": {CLASSES[c]: round(hit[c] / tot[c], 3) for c in range(len(CLASSES))}}
+            hit[c] += (pred == cls).sum().item()
+            tot[c] += len(x)
+    return {"acc": float(hit.sum() / tot.sum()),
+            "per_class": {CLASSES[c]: round(hit[c] / tot[c], 3) for c in range(len(CLASSES))}}
 
 
 @torch.no_grad()
 def predict_items(net: Net, annotations: str, data_root: str, device) -> list[dict]:
     """One row per clip of the `curve` task: gold, class probabilities, top-2."""
     rows = []
-    items = [json.loads(l) for l in open(annotations, encoding="utf-8") if l.strip()]
+    items = [json.loads(line) for line in open(annotations, encoding="utf-8") if line.strip()]
     for it in items:
         if it["task"] != "curve":
             continue
@@ -80,7 +83,7 @@ def summarise(rows: list[dict]) -> dict:
         out["acc"] = round(float(np.mean(ok)), 4)
         out["top2"] = round(float(np.mean([any(t in r["accept"] for t in r["top2"]) for r in log])), 4)
         per = {}
-        for r, o in zip(log, ok):
+        for r, o in zip(log, ok, strict=False):
             per.setdefault(r["gold"], []).append(o)
         out["macro_acc"] = round(float(np.mean([np.mean(v) for v in per.values()])), 4)
         out["per_class"] = {k: f"{sum(v)}/{len(v)}" for k, v in sorted(per.items())}
@@ -106,8 +109,10 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
 
     device = torch.device("cuda")
-    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    torch.manual_seed(a.seed); rng = np.random.default_rng(a.seed)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    torch.manual_seed(a.seed)
+    rng = np.random.default_rng(a.seed)
     net = Net(len(CLASSES), a.branches).to(device).to(memory_format=torch.channels_last)
     val = np.load(Path(a.crops) / "val.npy")
     log = {"args": vars(a), "classes": CLASSES, "curve": []}
@@ -120,7 +125,8 @@ def main(argv=None) -> int:
         ren = Renderer(device, a.arm)
         opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=1e-4)
         warm = 500
-        sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / a.steps))))
+        sched = torch.optim.lr_scheduler.LambdaLR(
+            opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / a.steps))))
         g = torch.Generator(device=device).manual_seed(a.seed)
         t0, run_loss, run_acc = time.time(), 0.0, 0.0
         for step in range(1, a.steps + 1):
@@ -131,15 +137,20 @@ def main(argv=None) -> int:
             with torch.autocast("cuda", dtype=torch.bfloat16):
                 logits = net(q)
             loss = F.cross_entropy(logits.float(), cls, label_smoothing=0.05)
-            opt.zero_grad(set_to_none=True); loss.backward(); opt.step(); sched.step()
-            run_loss += loss.item(); run_acc += (logits.argmax(1) == cls).float().mean().item()
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            opt.step()
+            sched.step()
+            run_loss += loss.item()
+            run_acc += (logits.argmax(1) == cls).float().mean().item()
             if step % 500 == 0 or step == a.steps:
                 net.eval()
                 row = {"step": step, "loss": round(run_loss / 500, 4), "train_acc": round(run_acc / 500, 4),
                        "min": round((time.time() - t0) / 60, 1)}
                 if step % 2500 == 0 or step == a.steps:
                     row["val_acc"] = round(eval_synth(net, val, a.arm, device)["acc"], 4)
-                log["curve"].append(row); print(json.dumps(row), flush=True)
+                log["curve"].append(row)
+                print(json.dumps(row), flush=True)
                 run_loss = run_acc = 0.0
         torch.save({"model": net.state_dict(), "classes": CLASSES, "branches": a.branches, "arm": a.arm,
                     "steps": a.steps}, out / "ckpt.pt")

@@ -23,7 +23,7 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=20261201)
     a = ap.parse_args(argv)
 
-    items = [json.loads(l) for l in open(a.annotations, encoding="utf-8") if l.strip()]
+    items = [json.loads(line) for line in open(a.annotations, encoding="utf-8") if line.strip()]
     by_clip = collections.defaultdict(list)
     for it in items:
         by_clip[it["clip_id"]].append(it)
@@ -41,7 +41,7 @@ def main(argv=None) -> int:
     for cid, cur in sorted(curve_of.items()):
         by_curve[cur].append(cid)
     dev = set()
-    for cur, cids in sorted(by_curve.items()):
+    for _cur, cids in sorted(by_curve.items()):
         rng.shuffle(cids)
         dev.update(cids[:max(1, round(len(cids) * a.dev_fraction))])
     for cid, src in graded_from.items():
