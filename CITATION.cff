@@ -1,0 +1,55 @@
+cff-version: 1.2.0
+message: "If you use camlog, please cite it as below, and also cite the CameraLogBench benchmark (see references)."
+type: software
+title: "camlog: identifying a camera's Log curve with a synthetic-only specialist and tool-calling LLM agents"
+abstract: >-
+  camlog identifies which Log encoding a camera recorded from three frames of a clip, on CameraLogBench. It
+  compares a classifier trained only on synthetic renders of the vendors' published formulas with tool-calling
+  LLM agents that measure the frames, and evaluates both with clip-bootstrap confidence intervals on held-out
+  real footage.
+authors:
+  - name: "camlog contributors"
+version: 0.1.0
+license: Apache-2.0
+keywords:
+  - log curve
+  - camera
+  - color science
+  - benchmark
+  - LLM agents
+  - tool use
+  - synthetic data
+references:
+  - type: article
+    title: "MediaStormBench-CameraLog: Can Multimodal Models Identify a Camera's Log Curve?"
+    authors:
+      - family-names: Ma
+        given-names: Ming
+      - family-names: Hu
+        given-names: Wenhao
+      - family-names: Wang
+        given-names: Qichao
+      - family-names: Wang
+        given-names: Yuhao
+      - family-names: Zhao
+        given-names: Junpeng
+      - family-names: Wang
+        given-names: Qiyi
+      - family-names: Zhang
+        given-names: Fangrui
+      - family-names: Lai
+        given-names: Zhiqian
+      - family-names: Guan
+        given-names: Shanxin
+      - family-names: Pei
+        given-names: Haoyi
+      - family-names: Chen
+        given-names: Hongan
+      - family-names: Gong
+        given-names: Rui
+    year: 2026
+    journal: "arXiv preprint"
+    identifiers:
+      - type: doi
+        value: 10.48550/arXiv.2611.32172
+    url: "https://arxiv.org/abs/2611.32172"

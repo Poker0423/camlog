@@ -94,6 +94,24 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
   [![Docker image](https://img.shields.io/badge/ghcr.io-OWNER%2Fcamlog-blue?logo=docker)](https://github.com/OWNER/camlog/pkgs/container/camlog)
   ```
+
+  Task 11: the Python and licence badges are live in `README.md`. The CI, Release, coverage (Codecov) and Docker
+  badges are in an HTML comment under them, with `OWNER`. Uncomment them and replace `OWNER` when the repo is
+  public; the Codecov badge also needs the coverage upload from the CI item above. `OWNER` also appears in the
+  `git clone` lines of `README.md` and `CONTRIBUTING.md`.
+- [ ] README (task 11): `docs/report.md` and `docs/tables/` (task 09) did not exist yet, so the README links the
+  findings documents and copies its results table from `docs/stats/test.md`. Once the report exists, add a
+  "Technical report" link at the top and under Documentation. If `docs/tables/` replaces `docs/stats/` as the
+  source, point `tests/test_readme.py` at it.
+- [ ] README (task 11): `CITATION.cff` lists the authors as `camlog contributors` (validated with
+  `cffconvert --validate`, schema 1.2.0). Replace it with the author's name (and ORCID, if wanted) before the repo
+  goes public, and add `repository-code` once the GitHub URL is final.
+- [ ] README (task 11): `pyproject.toml` still has no `readme = "README.md"`. Adding it is not enough on its own:
+  the Docker build runs `pip install -e /app` with only `pyproject.toml`, `LICENSE` and `camlog/` copied, and
+  `.dockerignore` excludes `README.md`. Setuptools would then fail on the missing readme. Add `README.md` to the
+  Dockerfile `COPY` and the `.dockerignore` allowlist in the same change. PyPI also does not resolve the
+  README's relative image links, so use absolute raw URLs for the PyPI long description (or keep them as they
+  are and accept missing images there).
 - [ ] Demo (task 10): `scripts/record_demo.py` needs Playwright's Chromium. The task card asked for a
   matplotlib-rendered walkthrough as a fallback if the browser download failed; it did not fail here, so no
   fallback was written (it would have been untested code). Add one only if a target machine cannot run Chromium.
