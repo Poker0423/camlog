@@ -130,9 +130,10 @@ More figures: [paired differences](docs/figures/paired_differences.png),
 [confusions](docs/figures/confusions.png), [risk-coverage](docs/figures/risk_coverage.png).
 
 Write-ups: [docs/findings_test.md](docs/findings_test.md) (main findings and caveats) and
-[docs/findings_selective.md](docs/findings_selective.md) (can the specialist know when it does not know?), and
-[docs/error_analysis.md](docs/error_analysis.md) (how the agents fail: failure-mode counts, a 12-case gallery from
-the traces, ideas for fixes).
+[docs/findings_selective.md](docs/findings_selective.md) (can the specialist know when it does not know?),
+[docs/findings_ablations.md](docs/findings_ablations.md) (specialist: 5-seed spread, data scaling, temperature
+scaling fitted on dev), and [docs/error_analysis.md](docs/error_analysis.md) (how the agents fail: failure-mode
+counts, a 12-case gallery from the traces, ideas for fixes).
 
 ## Reproduce
 
@@ -164,6 +165,7 @@ camlog/
   split.py                seeded real_dev / real_test split
   analysis.py             clip-bootstrap CIs, paired tests, error analysis
   selective.py            reject option, risk-coverage, conformal prediction sets
+  calibration.py          temperature scaling fitted on real_dev, ECE and reliability diagrams
   figures.py              report figures (PNG + SVG)
   results.py              ships agent outputs without benchmark labels (labelled parts encrypted)
   reproduce.py            `make reproduce-small` checks
@@ -184,7 +186,8 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
 - [CLI](docs/cli.md) · [Docker](docs/DOCKER.md) · [CI/CD](docs/CI.md) · [Reproduction](docs/REPRODUCE.md)
 - [Model card](docs/MODEL_CARD.md) of the specialist · [Upstream drafts](docs/upstream/README.md) (OpenCV 5 EXR
   patch, `tools` tier PR; not submitted)
-- Findings: [test slice](docs/findings_test.md) · [selective prediction](docs/findings_selective.md)
+- Findings: [test slice](docs/findings_test.md) · [selective prediction](docs/findings_selective.md) ·
+  [specialist ablations](docs/findings_ablations.md)
 - [Demo script and media](docs/demo/SCRIPT.md) · [Open items](docs/TODO.md) · [Review notes](docs/review_notes.md)
   (strengths and ranked weaknesses) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 

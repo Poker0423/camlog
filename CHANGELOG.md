@@ -22,6 +22,10 @@ The first version. Nothing has been tagged or published yet.
   (`docs/stats/`).
 - **Selective prediction** for the specialist: reject option calibrated on dev, risk-coverage, the
   `curve_absent` probe, and split conformal sets (`camlog.selective`, `docs/findings_selective.md`).
+- **Specialist ablations** (`docs/findings_ablations.md`, `make ablation-tables`): the spread over five training
+  seeds (`scripts/seed_spread.py`), data scaling at 25 % / 50 % of the training panoramas on the dev slice
+  (`camlog.train --crop-fraction`, `scripts/data_scaling.py`), and temperature scaling fitted on real_dev with
+  ECE and reliability diagrams (`camlog.calibration`). None of them evaluates anything new on the test slice.
 - **`camlog` command line** without any LLM: `predict` (specialist ranking, formula check, abstention), `curves`,
   `demo`, plus the module CLIs (`docs/cli.md`).
 - **Web demo** (`camlog demo`, gradio) with three CC0 example clips, and automatically recorded demo media

@@ -26,8 +26,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CARD = ROOT / "docs" / "MODEL_CARD.md"
 STATS = ROOT / "docs" / "stats"
-SEEDS = ("camera_both", "camera_both_s1", "camera_both_s2")
-SEED_OF = {"camera_both": 0, "camera_both_s1": 1, "camera_both_s2": 2}  # --seed of each run (scripts/legacy/)
+# the five seed runs of the frozen config; seeds 0-2 are the headline ensemble, 3 and 4 were added for the spread
+SEEDS = ("camera_both", "camera_both_s1", "camera_both_s2", "camera_both_s3", "camera_both_s4")
+SEED_OF = {run: k for k, run in enumerate(SEEDS)}  # --seed of each run (scripts/legacy/)
 
 TEST_ROWS = [  # (system in test.json, label)
     ("specialist:camera_both", "Specialist, seed 0 (`camera_both`)"),
@@ -127,7 +128,9 @@ def render_other(metrics: dict[str, dict]) -> str:
     accs = " / ".join(f"{metrics[s]['synth_val']['camera']['acc']:.3f}" for s in seeds)
     lines += ["", f"Synthetic validation (held-out panoramas, `camera` arm, fixed render seed): {accs} for seeds "
               f"{' / '.join(str(SEED_OF[s]) for s in seeds)}. `metrics.json` does not record the number of renders, "
-              "so no CI; the spread over seeds is the uncertainty to read."]
+              "so no CI; the spread over seeds is the uncertainty to read.", "",
+              f"Mean, sd and min-max over the {len(seeds)} seeds on every set, `real_test` included: "
+              "[docs/tables/seed_spread.md](tables/seed_spread.md) (`scripts/seed_spread.py`)."]
     return "\n".join(lines) + "\n"
 
 
@@ -146,7 +149,7 @@ def _dominant_note(metrics: dict[str, dict], seeds: list[str], key: str) -> str:
 
 
 def load_metrics(runs: Path) -> dict[str, dict] | None:
-    """{run: metrics.json} of the three seeds, or None if any is missing."""
+    """{run: metrics.json} of the five seeds, or None if any is missing."""
     files = {s: runs / "model" / s / "metrics.json" for s in SEEDS}
     if not all(f.is_file() for f in files.values()):
         return None

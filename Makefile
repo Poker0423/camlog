@@ -29,13 +29,14 @@ TORCH_INDEX ?=
 A      := $(DATA_ROOT)/annotations
 CROPS  := $(TRAIN_ROOT)/crops
 SEEDS  := camera_both camera_both_s1 camera_both_s2
+EXTRA_SEEDS := camera_both_s3 camera_both_s4  # trained later, for the seed spread only
 ABLATIONS := formula_both exposure_both camera_hist camera_image camera_both_long
 AGENT_RESULTS := test/test__opus_med agent/dev__opus agent/dev__opus_med agent/dev__sol_med
 EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl \
             real_chart=$(A)/real_chart.jsonl reencode=$(A)/reencode.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
-.PHONY: help setup data data-bench split baseline train ablations eval agent-results agent-dev agent-test analysis figures \
+.PHONY: help setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables eval agent-results agent-dev agent-test analysis figures \
         report-tables reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
 
 help:  ## list the targets
@@ -89,7 +90,7 @@ baseline: $(SPLITS)/real_test.jsonl  ## training-free formula baseline on every 
 # specialist: synthetic renders only, 20k steps, evaluated on the dev slice and the benchmark's synthetic/chart sets.
 # A run whose ckpt.pt exists is not retrained.
 seed_of = $(if $(filter camera_both,$(1)),0,$(patsubst camera_both_s%,%,$(1)))
-$(foreach r,$(SEEDS),$(RUNS)/model/$(r)/ckpt.pt): $(RUNS)/model/%/ckpt.pt:
+$(foreach r,$(SEEDS) $(EXTRA_SEEDS),$(RUNS)/model/$(r)/ckpt.pt): $(RUNS)/model/%/ckpt.pt:
 	$(PYTHON) -m camlog.train --crops $(CROPS) --arm camera --branches both --seed $(call seed_of,$*) --steps 20000 \
 	    --device $(DEVICE) --out $(RUNS)/model/$* --eval $(EVAL_DEV) --data-root $(DATA_ROOT)
 
@@ -104,6 +105,22 @@ ablations:  ## dev-only ablations: training arm, branches, longer run (GPU, ~30-
 	  $(PYTHON) -m camlog.train --crops $(CROPS) $$args --device $(DEVICE) --out $(RUNS)/model/$$r \
 	      --eval $(EVAL_DEV) --data-root $(DATA_ROOT); \
 	done
+
+seeds-extra: $(foreach r,$(EXTRA_SEEDS),$(RUNS)/model/$(r)/ckpt.pt)  ## seeds 3 and 4 of the frozen config, for the seed spread (GPU)
+
+scaling:  ## dev-only data scaling: 25 % / 50 % of the training panoramas, seed 0, same steps (GPU, ~30 min each)
+	@set -e; for f in 25 50; do \
+	  [ -f $(RUNS)/model/scale_$$f/ckpt.pt ] && continue; \
+	  $(PYTHON) -m camlog.train --crops $(CROPS) --arm camera --branches both --seed 0 --steps 20000 \
+	      --crop-fraction 0.$$f --device $(DEVICE) --out $(RUNS)/model/scale_$$f --eval $(EVAL_DEV) --data-root $(DATA_ROOT); \
+	done
+
+# Seed spread, data scaling and temperature scaling (fitted on real_dev; the test slice is never read).
+ablation-tables:  ## docs/tables/{seed_spread,data_scaling,calibration}.md + docs/stats + docs/figures (calibration logits: GPU or CPU)
+	$(PYTHON) scripts/seed_spread.py --runs $(RUNS)
+	$(PYTHON) scripts/data_scaling.py --runs $(RUNS)
+	$(PYTHON) -m camlog.calibration logits --runs $(RUNS) --data-root $(DATA_ROOT) --device $(DEVICE) --sets $(EVAL_DEV)
+	$(PYTHON) -m camlog.calibration report --runs $(RUNS)
 
 # The frozen specialists on the held-out test slice. This is the one-time final evaluation of the report: run it to
 # reproduce, never to tune (tuning uses real_dev only).

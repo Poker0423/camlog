@@ -120,3 +120,35 @@ def test_main_trains_two_cpu_steps_saves_a_checkpoint_and_evaluates(tmp_path, ti
     assert m2["eval_args"]["eval_only"] is True and m2["eval_args"]["seed"] == 5
     assert m2["real_dev"]["n_log"] == 1
     assert LOG_CLASSES[0] in m["synth_val"]["formula"]["per_class"]
+
+
+def test_crop_subset_is_by_panorama_deterministic_and_nested():
+    sources = [f"pano{k // 3}" for k in range(60)]                               # 20 panoramas x 3 crops
+    quarter, half = train.crop_subset(sources, 0.25), train.crop_subset(sources, 0.5)
+    assert len({sources[i] for i in quarter}) == 5 and len({sources[i] for i in half}) == 10
+    assert len(quarter) == 15 and len(half) == 30                                # whole panoramas only
+    assert set(quarter) <= set(half)                                             # nested
+    assert np.array_equal(quarter, train.crop_subset(list(sources), 0.25))      # no hidden randomness
+    assert np.array_equal(train.crop_subset(sources, 1.0), np.arange(60))
+    assert len(train.crop_subset(sources, 0.001)) == 3                          # at least one panorama
+    with pytest.raises(ValueError):
+        train.crop_subset(sources, 0)
+
+
+def test_main_crop_fraction_trains_on_the_subset_and_records_it(tmp_path):
+    crops = tmp_path / "crops"
+    crops.mkdir()
+    np.save(crops / "train.npy", random_crops(8))
+    np.save(crops / "val.npy", random_crops(2, seed=1))
+    (crops / "train_sources.json").write_text(json.dumps([f"p{k // 2}" for k in range(8)]))
+    out = tmp_path / "run"
+    args = ["--crops", str(crops), "--out", str(out), "--arm", "formula", "--branches", "hist", "--device", "cpu",
+            "--steps", "1", "--batch", "4", "--crop-fraction", "0.5"]
+    assert train.main(args) == 0
+    m = json.loads((out / "metrics.json").read_text())
+    assert m["args"]["crop_fraction"] == 0.5
+    assert m["crop_subset"] == {"n_crops": 4, "n_panoramas": 2, "of_crops": 8, "of_panoramas": 4}
+
+    (crops / "train_sources.json").write_text(json.dumps(["p0"] * 7))
+    with pytest.raises(SystemExit):
+        train.main(args)

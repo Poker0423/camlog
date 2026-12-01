@@ -67,7 +67,11 @@ including its real_dev evaluation (`rc=0 elapsed=1710s` in
 | `report-tables` | official scorer report of the agent arms; copies the analysis tables to `STATS` and says whether they match `docs/stats/` | CPU | (included above) | `STATS` |
 
 `ablations` (not part of `reproduce`) retrains the dev-only ablations: `formula_both`, `exposure_both`,
-`camera_hist`, `camera_image` and `camera_both_long`. Each takes 30–60 min of GPU time.
+`camera_hist`, `camera_image` and `camera_both_long`. Each takes 30–60 min of GPU time. Likewise, `seeds-extra`
+trains seeds 3 and 4 of the frozen config, `scaling` trains it on 25 % and 50 % of the training panoramas (about
+30 min each), and `ablation-tables` writes the seed-spread, data-scaling and calibration tables and figures of
+[findings_ablations.md](findings_ablations.md) into `docs/` from those runs. The calibration needs the checkpoints
+and the dev / synthetic sets, never the test slice.
 
 A run directory that already has `ckpt.pt` is not retrained. `agent-results` never overwrites an existing results
 file, so your own `agent-test` output is kept.
