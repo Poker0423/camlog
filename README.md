@@ -30,31 +30,31 @@ so you can see the mistake. Full 82 s video: [docs/demo/demo.mp4](docs/demo/demo
 
 ![Accuracy on the 265 Log clips of the held-out real test slice, with 95 % bootstrap CIs](docs/figures/accuracy_ci.png)
 
-Held-out real test slice: 265 Log clips and 58 graded not-Log clips. It was never used for tuning. Brackets are
-95 % clip-bootstrap CIs (10 000 resamples) and differences are paired on the same clips; p-values are
-Holm-adjusted over all 9 paired tests. Source: [docs/stats/test.md](docs/stats/test.md).
+Held-out real test slice: 265<!-- num:test_n_log --> Log clips and 58<!-- num:test_n_notlog --> graded not-Log clips. It was never used for tuning. Brackets are
+95 % clip-bootstrap CIs (10 000<!-- num:test_bootstrap --> resamples) and differences are paired on the same clips; p-values are
+Holm-adjusted over all 9<!-- num:test_n_pairs --> paired tests. Source: [docs/stats/test.md](docs/stats/test.md).
 
 1. **Measurement tools help an LLM, and the specialist offered as a tool helps most.** Claude Opus 5.5's Log
-   accuracy goes from 0.104 with frames only, to 0.166 with measurement tools, to 0.230 [0.185, 0.279] when the
-   specialist is one of the tools. The paired gain from frames only to tools + specialist is +0.126
-   [+0.070, +0.181] (Holm p = 0.0009); the step from tools to tools + specialist alone (+0.064) is not significant
-   after the correction (Holm p = 0.081).
+   accuracy goes from 0.104<!-- num:acc_opus_view --> with frames only, to 0.166<!-- num:acc_opus_full --> with measurement tools, to 0.230 [0.185, 0.279]<!-- num:acc_opus_expert --> when the
+   specialist is one of the tools. The paired gain from frames only to tools + specialist is
+   +0.126 [+0.070, +0.181]<!-- num:pair_expert_view --> (Holm p = 0.0009<!-- num:pair_expert_view_holm -->); the step from tools to tools + specialist alone (+0.064<!-- num:pair_expert_full -->) is not significant
+   after the correction (Holm p = 0.081<!-- num:pair_expert_full_holm -->).
 2. **A classifier trained only on synthetic renders transfers to real footage.** The specialist (mean of 3
-   seeds) reaches 0.170 [0.133, 0.211], against 0.087 [0.053, 0.121] for the training-free formula baseline
-   (paired +0.083 [+0.031, +0.135]). It finds graded not-Log footage with 0.971 recall. Its accuracy equals
-   Opus with measurement tools (+0.004 [-0.056, +0.062]), but it runs on a CPU in seconds and makes no LLM call.
+   seeds) reaches 0.170 [0.133, 0.211]<!-- num:acc_specialist -->, against 0.087 [0.053, 0.121]<!-- num:acc_formula --> for the training-free formula baseline
+   (paired +0.083 [+0.031, +0.135]<!-- num:pair_specialist_formula -->). It finds graded not-Log footage with 0.971<!-- num:notlog_recall_specialist --> recall. Its accuracy equals
+   Opus with measurement tools (+0.004 [-0.056, +0.062]<!-- num:pair_specialist_full -->), but it runs on a CPU in seconds and makes no LLM call.
 3. **The LLM does better than the tool it is given.** Opus with the specialist beats the exact checkpoint it
-   was offered by +0.072 [+0.038, +0.108]. When the two disagree, the LLM is right on 47 calls, the specialist on
-   9, and both are wrong on 106.
+   was offered by +0.072 [+0.038, +0.108]<!-- num:pair_expert_seed0 -->. When the two disagree, the LLM is right on 47<!-- num:expert_disagree_llm_right --> calls, the specialist on
+   9<!-- num:expert_disagree_specialist_right -->, and both are wrong on 106<!-- num:expert_disagree_both_wrong -->.
 4. **Opus never says "I don't know".** When the true curve is removed from the options (the benchmark's
-   `curve_absent` probe), no Opus arm answers `undetermined`, in 0 of 530 calls per arm. Without the specialist,
-   Opus falls back on a prior and answers S-Log3 for 45 % (frames only) and 51 % (tools) of Log clips. The
-   specialist with a reject option calibrated on dev scores 0.117 [0.083, 0.159] on the benchmark's dual metric
+   `curve_absent` probe), no Opus arm answers `undetermined`, in 0 of 530<!-- num:absent_calls_opus_view --> calls per arm. Without the specialist,
+   Opus falls back on a prior and answers S-Log3 for 45 %<!-- num:top_share_opus_view --> (frames only) and 51 %<!-- num:top_share_opus_full --> (tools) of Log clips. The
+   specialist with a reject option calibrated on dev scores 0.117 [0.083, 0.159]<!-- num:msp80_raw_dual --> on the benchmark's dual metric
    (right on the normal question *and* abstains on its probe twin), where Opus scores 0 by construction. That
    gain is real but small ([docs/findings_selective.md](docs/findings_selective.md)).
 
 The honest bottom line: the task is hard, and the best system is right on fewer than a quarter of Log clips
-(chance is 1/16). The three specialist seeds score between 0.158 and 0.185, so the README and the docs compare
+(chance is 1/16). The three specialist seeds score between 0.158<!-- num:acc_seed0 --> and 0.185<!-- num:acc_seed2 -->, so the README and the docs compare
 only seed means.
 
 ## Quick start
@@ -190,12 +190,12 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
 
 ## Limitations
 
-- The absolute accuracy is low: 0.230 for the best system on Log clips.
+- The absolute accuracy is low: 0.230<!-- num:acc_opus_expert --> for the best system on Log clips.
 - The Claude results ran through the Claude Code CLI (frames passed by an MCP tool), not the paper's raw API
   path. Each arm ran once. GPT-6.2 Sol has only a partial dev run.
-- The dev slice is small (84 clips), so dev-calibrated thresholds are noisy. The max-softmax threshold answers
-  0.721 of test questions against an 80 % target.
-- The specialist never sees real footage in training. Its per-curve recall ranges from 0.01 (S-Log3) to 0.47
+- The dev slice is small (84<!-- num:sel_n_dev --> clips), so dev-calibrated thresholds are noisy. The max-softmax threshold answers
+  0.721<!-- num:msp80_test_coverage --> of test questions against an 80 % target.
+- The specialist never sees real footage in training. Its per-curve recall ranges from 0.01<!-- num:recall_specialist_slog3 --> (S-Log3) to 0.47<!-- num:recall_specialist_clog3 -->
   (C-Log3).
 - More in [docs/architecture.md](docs/architecture.md#known-limitations) and
   [docs/findings_test.md](docs/findings_test.md).

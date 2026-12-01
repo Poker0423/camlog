@@ -140,7 +140,7 @@ Synthetic validation (held-out panoramas, `camera` arm, fixed render seed): 0.44
 - **Low absolute accuracy.** The best single number, the 3-seed mean on real test Log clips, is below 0.2. The
   synthetic validation accuracy is much higher than the real one: the renderer's camera model does not cover
   everything real cameras and grading do.
-- **Uneven across curves.** Per-curve recall on the test slice ranges from 0.01 (S-Log3) to 0.47 (C-Log3) for
+- **Uneven across curves.** Per-curve recall on the test slice ranges from 0.01<!-- num:recall_specialist_slog3 --> (S-Log3) to 0.47<!-- num:recall_specialist_clog3 --> (C-Log3) for
   the seed mean ([docs/stats/test.md](stats/test.md#recall-per-gold-curve)); it confuses F-Log2 C with N-Log and
   D-Log with BMD Film Gen5. Several curves have fewer than 20 test clips, so per-curve numbers are descriptive.
 - **Biased towards a few answers.** Its most frequent answers are RED Log3G10, N-Log and `not_log`
@@ -148,7 +148,7 @@ Synthetic validation (held-out panoramas, `camera` arm, fixed render seed): 0.44
 - **Calls some Log clips not-Log.** It detects graded not-Log footage well, at the cost of calling a share of
   Log clips `not_log` (see the table above).
 - **Weak confidence signal.** Its max softmax ranks right answers only a little above wrong ones, and the reject
-  threshold calibrated on the 84 dev clips answers fewer test clips than its 80 % target
+  threshold calibrated on the 84<!-- num:sel_n_dev --> dev clips answers fewer test clips than its 80 % target
   ([docs/findings_selective.md](findings_selective.md)).
 - **Precision matters.** The recorded numbers use bfloat16 autocast; `camlog predict` runs in float32 on the CPU,
   which changes a few answers ([docs/REPRODUCE.md](REPRODUCE.md#numerical-precision-matters-for-the-specialist)).

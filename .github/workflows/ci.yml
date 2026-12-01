@@ -42,6 +42,10 @@ jobs:
       # ruff is pinned so a new release's rules cannot turn main red without a code change; bump it deliberately.
       - run: python -m pip install "ruff==0.17.6" build twine
       - run: ruff check --output-format=github camlog tests scripts
+      # Standard library only, so it runs here and a dead link fails as its own named step. pytest runs the same
+      # check (tests/test_release.py); the prose numbers are checked there too (tests/test_docs_numbers.py).
+      - name: Markdown links (relative paths and anchors, every tracked .md)
+        run: python scripts/check_links.py
       - name: Build sdist + wheel
         # not --strict yet: pyproject.toml has no `readme` (twine warns about the missing long_description)
         run: python -m build && python -m twine check dist/*
