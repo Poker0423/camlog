@@ -9,3 +9,9 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   quantify the knee error explicitly. Do not just loosen the tolerance.
 - [ ] `torch` (and `cameralogbench`) are imported by `camlog.synth`, `camlog.train` and the tests but are not
   declared in `pyproject.toml` dependencies.
+- [ ] `matplotlib` is imported by `camlog.figures` and by the figure step of `camlog.selective` (lazy import, so
+  the tests do not need it) but is not declared in `pyproject.toml`; add an optional `plots` group.
+- [ ] Selective prediction (task 01): the specialist has only 3 seeds, so vote entropy takes three values and the
+  80 % / 90 % reject thresholds collapse to the same level. More seeds would give a usable disagreement score.
+  The dev-calibrated max-softmax threshold under-covers on test (0.72 vs 0.80 target, see
+  `docs/findings_selective.md`); a larger calibration split would tighten it.
