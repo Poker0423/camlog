@@ -32,7 +32,7 @@ EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
 .PHONY: help setup data split baseline train ablations eval agent-results agent-dev agent-test analysis figures \
-        report-tables reproduce reproduce-small env-info lint test
+        report-tables reproduce reproduce-small env-info lint lint-ci test
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -192,6 +192,9 @@ env-info:  ## print the hardware / software stack (attach it when comparing timi
 
 lint:  ## ruff
 	$(PYTHON) -m ruff check camlog tests scripts
+
+lint-ci:  ## check the GitHub Actions workflows with actionlint (`pip install actionlint-py shellcheck-py`)
+	actionlint
 
 test:  ## default CPU test suite (no data, no GPU)
 	$(PYTHON) -m pytest -q

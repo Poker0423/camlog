@@ -1,0 +1,22 @@
+name: Feature request
+description: A new curve, tool, command or experiment
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you are trying to do and why camlog does not support it today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: >-
+        What you would like to happen. For a new Log curve, link the vendor's published formula or white paper.
+  - type: textarea
+    id: evaluation
+    attributes:
+      label: How to evaluate it
+      description: Which split or synthetic check would show it works (the official test slice is not used for tuning).

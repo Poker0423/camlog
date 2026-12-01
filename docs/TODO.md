@@ -39,9 +39,10 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   `svg.hashsalt` and `metadata={"Date": None}` in `camlog.figures` / `camlog.selective`.
 - [ ] Poly Haven's asset list grows, so `camlog.synth.sources fetch` returns a different training set later.
   Ship the 973 asset ids used (`data_train/hdri/sources.jsonl`, CC0 metadata) and add `fetch --assets-from`.
-- [ ] Docker (task 06): the image has never been built here (no Docker daemon); task 07's CI must build it and
-  run `docker run --rm camlog --help` and `camlog curves`. `tests/test_docker.py` checks only the static
-  consistency (COPY paths, `.dockerignore`, pins, extras, `BENCH_REF`).
+- [ ] Docker (task 06): the image has never been built here (no Docker daemon). Since task 07, the `docker` job of
+  `.github/workflows/ci.yml` builds it and runs `--help` and `curves`. Check the first run on GitHub and tick
+  this off once it is green. `tests/test_docker.py` checks only the static consistency (COPY paths,
+  `.dockerignore`, pins, extras, `BENCH_REF`).
 - [ ] Docker (task 06 → task 10): once the demo exists, build with `CAMLOG_EXTRAS=model,demo` (make it the
   `Dockerfile` default), `EXPOSE` the demo port, and add the `docker run -p` line to `docs/DOCKER.md`.
 - [ ] Docker: once the weights are published, consider a `camlog fetch-weights`-style download (or a documented
@@ -50,3 +51,21 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   their sha256 values are in `tests/expected/specialist_dev.json`) as a release asset. Then set `WEIGHTS_URL` in
   `camlog/cli.py` and document the download in `docs/REPRODUCE.md`. Until then, an outsider's `make
   reproduce-small` checks only the split and the formula baseline.
+- [ ] CI (task 07): the workflows were checked with actionlint 1.7.12 + shellcheck and `tests/test_ci.py`, but
+  have never run on GitHub (no runner here). After the first push, check: the `test` matrix installs (CPU PyTorch
+  2.14.1 on 3.10, 2.15.0 on 3.12), `make setup` reaches github.com for `cameralogbench`, the `docker` job is
+  skipped on a docs-only push, and the run summary shows the coverage table.
+- [ ] CI (task 07): switch `twine check` to `--strict` in `ci.yml` and `release.yml` once `pyproject.toml` has
+  `readme = "README.md"` (today twine warns about the missing long_description).
+- [ ] CI (task 07): no coverage badge yet. Codecov and similar services need a token for a private repo; once the
+  repo is public, upload `coverage.xml` from the 3.12 job, or generate a badge from the run summary.
+- [ ] README badges (task 07 → README task). Replace `OWNER` with the GitHub owner. Workflow badges of a private
+  repo render only for people with access, so add them when the repo goes public:
+
+  ```markdown
+  [![CI](https://github.com/OWNER/camlog/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/OWNER/camlog/actions/workflows/ci.yml)
+  [![Release](https://github.com/OWNER/camlog/actions/workflows/release.yml/badge.svg)](https://github.com/OWNER/camlog/actions/workflows/release.yml)
+  [![Python 3.10 | 3.12](https://img.shields.io/badge/python-3.10%20%7C%203.12-blue)](pyproject.toml)
+  [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+  [![Docker image](https://img.shields.io/badge/ghcr.io-OWNER%2Fcamlog-blue?logo=docker)](https://github.com/OWNER/camlog/pkgs/container/camlog)
+  ```

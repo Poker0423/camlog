@@ -1,0 +1,29 @@
+name: Bug report
+description: camlog crashes, gives a wrong answer, or does not install
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran, what you expected, and what you got (full traceback if any).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: >-
+        Smallest steps or input that show the problem. Please do not attach CameraLogBench frames (CC BY-NC 4.0);
+        name the clip id instead.
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: Output of `make env-info` and `pip show camlog`, or the Docker image tag.
+      render: text
+    validations:
+      required: true
