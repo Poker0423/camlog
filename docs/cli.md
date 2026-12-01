@@ -11,7 +11,8 @@ camlog curves                      # supported curves with their code values for
 camlog train | analyse | agent ... # run the module CLIs camlog.train / camlog.analysis / camlog.agent_cli
 ```
 
-`python -m camlog ...` works the same as `camlog ...`.
+`python -m camlog ...` works the same as `camlog ...`. To run the CLI without installing it, use the CPU Docker
+image: `docker build -t camlog .`, then `docker run --rm camlog --help` ([DOCKER.md](DOCKER.md)).
 
 ## `camlog predict`
 
