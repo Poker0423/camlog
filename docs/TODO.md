@@ -37,3 +37,8 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   the task-04 branch (228 passed, 90.05 % coverage, fail-under 70). Fix in the loop: strip quotes only when they
   wrap the whole value, or write the card's marker filter in single quotes. Since `addopts` already applies
   `-m 'not data and not gpu'`, the filter can also just be left out.
+  Done in the task-04 fix round 2 as a workaround: the `check:` lines of `devloop/tasks/04_tests.md` and
+  `07_ci.md` (07 also ended in `"`) now use single quotes for the outer quoting. The commands are unchanged
+  otherwise, and both pass through `parse_card` + `/bin/sh` (04: 228 passed, 90.05 %; 07: `ok`). The running
+  loop parsed card 04 when the task started, so this run's gate rounds still see the broken string. The parser
+  itself (`devloop.py`, not edited) still needs the real fix.
