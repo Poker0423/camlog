@@ -1,0 +1,111 @@
+# Where the numbers quoted in the prose docs come from (checked by tests/test_docs_numbers.py).
+#
+# In README.md, docs/MODEL_CARD.md and docs/findings_*.md, a quoted number is followed by `<!-- num:<key> -->`.
+# Each key maps to `<file in docs/stats>#<path>`: the path walks the JSON with `/`, `@len` counts entries, and a
+# paired test (`pairs/<a - b>`, `probe_vs_normal_paired/<rule>`) stands for `[diff, lo, hi]`. Lists
+# `[estimate, low, high]` can be quoted with or without their CI. Add a key here when you quote a new number;
+# the test fails on unused keys.
+
+# ---- docs/stats/test.json (python -m camlog.analysis): the held-out real test slice
+test_n_log: test.json#n_log
+test_n_notlog: test.json#n_notlog
+test_bootstrap: test.json#B
+test_n_pairs: test.json#pairs/@len
+
+acc_formula: test.json#systems/formula:formula/log_acc
+acc_specialist: test.json#systems/specialist:seeds/log_acc
+acc_seed0: test.json#systems/specialist:camera_both/log_acc
+acc_seed1: test.json#systems/specialist:camera_both_s1/log_acc
+acc_seed2: test.json#systems/specialist:camera_both_s2/log_acc
+acc_opus_view: test.json#systems/opus:view/log_acc
+acc_opus_full: test.json#systems/opus:full/log_acc
+acc_opus_expert: test.json#systems/opus:expert/log_acc
+
+notlog_recall_specialist: test.json#systems/specialist:seeds/notlog_recall
+notlog_recall_opus_view: test.json#systems/opus:view/notlog_recall
+notlog_recall_opus_full: test.json#systems/opus:full/notlog_recall
+recall_specialist_slog3: test.json#systems/specialist:seeds/per_curve/sony_slog3
+recall_specialist_clog3: test.json#systems/specialist:seeds/per_curve/canon_clog3
+
+top_share_opus_view: test.json#systems/opus:view/bias/top_share
+top_share_opus_full: test.json#systems/opus:full/bias/top_share
+top_share_opus_expert: test.json#systems/opus:expert/bias/top_share
+entropy_opus_view: test.json#systems/opus:view/bias/entropy_bits
+entropy_opus_full: test.json#systems/opus:full/bias/entropy_bits
+entropy_opus_expert: test.json#systems/opus:expert/bias/entropy_bits
+
+absent_calls_opus_view: test.json#systems/opus:view/absent/n
+
+expert_agrees_specialist: test.json#systems/opus:expert/vs_specialist/agree_rate
+expert_disagree_llm_right: test.json#systems/opus:expert/vs_specialist/disagree_expert_right
+expert_disagree_specialist_right: test.json#systems/opus:expert/vs_specialist/disagree_specialist_right
+expert_disagree_both_wrong: test.json#systems/opus:expert/vs_specialist/disagree_both_wrong
+
+pair_full_view: test.json#pairs/opus:full - opus:view
+pair_full_view_p: test.json#pairs/opus:full - opus:view/p
+pair_full_view_holm: test.json#pairs/opus:full - opus:view/p_holm
+pair_expert_full: test.json#pairs/opus:expert - opus:full
+pair_expert_full_p: test.json#pairs/opus:expert - opus:full/p
+pair_expert_full_holm: test.json#pairs/opus:expert - opus:full/p_holm
+pair_expert_view: test.json#pairs/opus:expert - opus:view
+pair_expert_view_p: test.json#pairs/opus:expert - opus:view/p
+pair_expert_view_holm: test.json#pairs/opus:expert - opus:view/p_holm
+pair_expert_seed0: test.json#pairs/opus:expert - specialist:camera_both
+pair_expert_seed0_p: test.json#pairs/opus:expert - specialist:camera_both/p
+pair_expert_seed0_holm: test.json#pairs/opus:expert - specialist:camera_both/p_holm
+pair_expert_seed0_better: test.json#pairs/opus:expert - specialist:camera_both/a_only
+pair_expert_seed0_worse: test.json#pairs/opus:expert - specialist:camera_both/b_only
+pair_specialist_formula: test.json#pairs/specialist:seeds - formula:formula
+pair_specialist_formula_p: test.json#pairs/specialist:seeds - formula:formula/p
+pair_specialist_formula_holm: test.json#pairs/specialist:seeds - formula:formula/p_holm
+pair_specialist_full: test.json#pairs/specialist:seeds - opus:full
+pair_specialist_full_p: test.json#pairs/specialist:seeds - opus:full/p
+pair_specialist_view: test.json#pairs/specialist:seeds - opus:view
+pair_specialist_view_p: test.json#pairs/specialist:seeds - opus:view/p
+pair_specialist_view_holm: test.json#pairs/specialist:seeds - opus:view/p_holm
+
+# ---- docs/stats/selective_test.json (python -m camlog.selective): reject option and conformal sets
+sel_bootstrap: selective_test.json#B
+sel_n_dev: selective_test.json#n_dev
+sel_n_dev_log: selective_test.json#n_dev_log
+sel_acc_ensemble: selective_test.json#full_coverage/acc_ensemble
+sel_acc_seed_mean: selective_test.json#full_coverage/acc_seed_mean
+sel_gold_prob_median: selective_test.json#full_coverage/gold_prob_median
+sel_gold_prob_below_005: selective_test.json#full_coverage/gold_prob_below_0_05
+
+aurc_msp: selective_test.json#risk_coverage/msp/aurc
+aurc_random: selective_test.json#risk_coverage/msp/aurc_random
+aurc_oracle: selective_test.json#risk_coverage/msp/aurc_oracle
+aurc_gain_msp: selective_test.json#risk_coverage/msp/aurc_minus_random
+aurc_gain_margin: selective_test.json#risk_coverage/margin/aurc_minus_random
+aurc_gain_vote_entropy: selective_test.json#risk_coverage/neg_vote_entropy/aurc_minus_random
+aurc_gain_mutual_info: selective_test.json#risk_coverage/neg_mutual_info/aurc_minus_random
+sel_acc_at_20: selective_test.json#risk_coverage/msp/sel_acc_at_coverage/0.2
+sel_acc_at_50: selective_test.json#risk_coverage/msp/sel_acc_at_coverage/0.5
+
+msp80_threshold: selective_test.json#selective/msp/0.8/threshold
+msp80_dev_coverage: selective_test.json#selective/msp/0.8/dev_coverage
+msp80_test_coverage: selective_test.json#selective/msp/0.8/test_coverage_all
+msp80_test_coverage_log: selective_test.json#selective/msp/0.8/test_coverage_log
+msp80_selective_acc: selective_test.json#selective/msp/0.8/test_sel_acc_log
+msp80_renorm_abstain: selective_test.json#selective/msp/0.8/renorm_abstain
+msp80_renorm_abstain_vs_normal: selective_test.json#selective/msp/0.8/probe_vs_normal_paired/renorm
+msp80_raw_abstain: selective_test.json#selective/msp/0.8/raw_abstain
+msp80_raw_abstain_vs_normal: selective_test.json#selective/msp/0.8/probe_vs_normal_paired/raw
+msp80_raw_abstain_given_correct: selective_test.json#selective/msp/0.8/raw_abstain_given_correct
+msp80_raw_dual: selective_test.json#selective/msp/0.8/raw_dual
+msp90_raw_abstain: selective_test.json#selective/msp/0.9/raw_abstain
+msp90_raw_abstain_vs_normal: selective_test.json#selective/msp/0.9/probe_vs_normal_paired/raw
+probe_auroc_msp_renorm: selective_test.json#probe_detection_auroc/msp/renorm
+probe_auroc_msp_raw: selective_test.json#probe_detection_auroc/msp/raw
+
+lac10_coverage: selective_test.json#conformal/lac/0.1/coverage
+lac10_size: selective_test.json#conformal/lac/0.1/mean_size
+lac10_qhat: selective_test.json#conformal/lac/0.1/qhat
+lac10_beta: selective_test.json#conformal/lac/0.1/beta_coverage_interval
+lac20_coverage: selective_test.json#conformal/lac/0.2/coverage
+lac20_size: selective_test.json#conformal/lac/0.2/mean_size
+aps10_coverage: selective_test.json#conformal/aps/0.1/coverage
+aps10_size: selective_test.json#conformal/aps/0.1/mean_size
+aps20_coverage: selective_test.json#conformal/aps/0.2/coverage
+aps20_size: selective_test.json#conformal/aps/0.2/mean_size

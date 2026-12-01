@@ -53,6 +53,10 @@ The first version. Nothing has been tagged or published yet.
   before the weights are published.
 - Holm-Bonferroni adjusted p-values for every paired test (`camlog.analysis.holm`, a `p (Holm)` column in
   `docs/stats/test.md` and the model card). All other numbers are unchanged.
+- Drift guard for prose numbers: every number quoted in the README, the model card and the findings carries a
+  `<!-- num:key -->` marker, `docs/numbers.yml` maps the key to its value in `docs/stats/*.json`, and
+  `tests/test_docs_numbers.py` fails when they disagree. The markdown link check is also a named step of the CI
+  `lint` job.
 
 ### Changed
 

@@ -103,6 +103,12 @@ def test_ci_caches_pip():
     assert len({s["with"]["cache-dependency-path"] for s in setups}) == len(setups)
 
 
+def test_ci_lint_job_checks_markdown_links():
+    runs = [s.get("run", "") for s in _workflow("ci.yml")["jobs"]["lint"]["steps"]]
+    assert "python scripts/check_links.py" in runs
+    assert (ROOT / "scripts" / "check_links.py").is_file()
+
+
 def test_ci_python_matrix_and_torch_pins_match_dockerfile():
     test = _workflow("ci.yml")["jobs"]["test"]
     matrix = test["strategy"]["matrix"]["include"]
