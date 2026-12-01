@@ -366,3 +366,48 @@ def test_reproduce_small_without_checkpoint_still_checks_split_and_formula(tmp_p
     ckpt.write_bytes(b"")
     out = run(ckpt)
     assert "PY -m camlog.reproduce specialist" in out and "skipped" not in out
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
+def test_analysis_names_its_missing_inputs_instead_of_a_traceback(tmp_path):
+    """Found in the fresh-clone audit: without the baseline / specialist runs, `make analysis` used to end in a
+    FileNotFoundError traceback. Now it lists the missing files and the targets that create them."""
+    def run() -> subprocess.CompletedProcess:
+        return subprocess.run(["make", "-s", "-C", str(REPO), "analysis", "figures", "PYTHON=echo PY",
+                               f"RUNS={tmp_path}"], capture_output=True, text=True)
+    res = run()
+    assert res.returncode != 0 and "PY -m camlog.analysis" not in res.stdout
+    assert "missing inputs:" in res.stdout and "make baseline" in res.stdout and "make train eval" in res.stdout
+    inputs = [tmp_path / "test/test__formula.jsonl"] + [tmp_path / f"model/{r}/preds_real_{s}.jsonl"
+                                                      for r in ("camera_both", "camera_both_s1", "camera_both_s2")
+                                                      for s in ("dev", "test")]
+    for f in inputs:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("")
+    res = run()
+    assert res.returncode == 0 and "missing" not in res.stdout and "PY -m camlog.analysis" in res.stdout
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
+def test_setup_resolves_in_one_pip_call_and_data_bench_skips_the_hdris():
+    def dry(*args: str) -> list[str]:
+        out = subprocess.run(["make", "-n", "-C", str(REPO), *args], capture_output=True, text=True, check=True)
+        return [c for c in out.stdout.replace("\\\n", " ").splitlines() if "pip install" in c or "download" in c]
+    setup = dry("setup")
+    assert len(setup) == 1 and "-e" in setup[0] and "cameralogbench @ git+" in setup[0]
+    cpu = dry("setup", "TORCH_INDEX=https://download.pytorch.org/whl/cpu")
+    assert len(cpu) == 2 and "--index-url https://download.pytorch.org/whl/cpu torch torchvision" in cpu[0]
+    (bench,) = dry("data-bench")
+    assert "scripts/download_data.py" in bench and "--hdri-root" not in bench
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="make not installed")
+def test_report_tables_builds_a_missing_split_first(tmp_path):
+    """Found in the fresh-clone audit: after `make reproduce-small` (whose split goes to SMALL), report-tables
+    failed on the missing SPLITS/real_test.jsonl."""
+    def dry() -> str:
+        return subprocess.run(["make", "-n", "-C", str(REPO), "report-tables", f"SPLITS={tmp_path}"],
+                              capture_output=True, text=True, check=True).stdout
+    assert "camlog.split" in dry()
+    (tmp_path / "real_test.jsonl").write_text("")
+    assert "camlog.split" not in dry()

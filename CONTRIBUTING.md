@@ -8,16 +8,16 @@ conventions of the code and the docs.
 ```bash
 git clone https://github.com/OWNER/camlog.git && cd camlog
 python -m venv .venv && . .venv/bin/activate
-make setup PYTHON=python      # camlog[model,data,plots,results,demo,dev] (editable) + cameralogbench at BENCH_REF
+make setup                    # camlog[model,data,plots,results,demo,dev] (editable) + cameralogbench at BENCH_REF
 ```
 
 `make setup` installs the official benchmark package from its GitHub repository at the commit pinned by
 `BENCH_REF` in the `Makefile`. All recorded numbers were computed with that commit, so do not bump it casually.
-On a machine without CUDA, install the CPU build of PyTorch first (as `.github/workflows/ci.yml` does), and
-`make setup` will reuse it.
+On a machine without CUDA, `make setup TORCH_INDEX=https://download.pytorch.org/whl/cpu` installs the CPU build
+of PyTorch first (as `.github/workflows/ci.yml` does), and pip keeps it.
 
 You need neither the dataset nor a GPU for the default test suite. To work on data-dependent code, download
-CameraLogBench with `make data` (CC BY-NC 4.0: never commit any of it) and point `CAMLOG_DATA_ROOT` at it.
+CameraLogBench with `make data-bench` (CC BY-NC 4.0: never commit any of it) and point `CAMLOG_DATA_ROOT` at it.
 
 ## The gate
 
