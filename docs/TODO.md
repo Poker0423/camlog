@@ -6,7 +6,18 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   `torch.rand` without a seed, and samples landing on Nikon N-Log's segment knee (linear ≈ 0.328) exceed the
   0.01 code-value tolerance (worst seen: 0.051 in 200 seeds). Same rate before and after task 00_lint_baseline.
   Options: seed the test and add a dense LUT knot at each curve's breakpoint (`camlog/synth/render.py`), or
-  quantify the knee error explicitly. Do not just loosen the tolerance.
+  quantify the knee error explicitly. Do not just loosen the tolerance. Task 08 quantified it with
+  `scripts/lut_error.py` (`runs/analysis/lut_error.json`, 20 M-point grid). The worst error is 0.070 code values
+  at the N-Log knee and 2.07 at N-Log's cube-root point (linear ≈ -0.0075, reached only by noise below black). Both
+  are under the 4.01-code-value 8-bit step.
+- [ ] `camlog.agent_cli.key_of` (the resume key) does not hash the arm's tool list or the access text. Changing an
+  arm's tools and resuming the same output file therefore mixes tool sets silently. Hash the tool names of the arm
+  (or bump the `"cc1"` salt when tools change). Found in task 08.
+- [ ] `camlog.analysis.load_agent` names systems `model:arm` and drops the backend prefix of `tier`
+  (`cc_` / `cx_` / `os_`). Records of one model and arm from two backends would be pooled into one system. Found in
+  task 08.
+- [ ] `docs/architecture.md` (task 08): the two mermaid diagrams use only basic `flowchart TD` / `sequenceDiagram`
+  syntax but were not rendered here (no mermaid CLI). Check that they render on GitHub after the first push.
 - [ ] `cameralogbench` is imported everywhere (measure, synth, the CLI) but is not declared in `pyproject.toml`
   (it is not on PyPI; declare it as a git/path dependency or vendor the formulas), so `pip install camlog`
   alone does not yet give a working CLI. Task 03 declared `torch`/`torchvision` as the optional `model` group;
