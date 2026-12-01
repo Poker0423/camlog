@@ -26,6 +26,9 @@ The first version. Nothing has been tagged or published yet.
   seeds (`scripts/seed_spread.py`), data scaling at 25 % / 50 % of the training panoramas on the dev slice
   (`camlog.train --crop-fraction`, `scripts/data_scaling.py`), and temperature scaling fitted on real_dev with
   ECE and reliability diagrams (`camlog.calibration`). None of them evaluates anything new on the test slice.
+- **Robustness to delivery degradations** (`docs/findings_robustness.md`, `make robustness`): the five seed
+  checkpoints under JPEG / H.264 re-encoding, downscaling, noise, exposure shifts and a display contrast curve,
+  one knob at a time, on real_dev and the synthetic sets (`camlog.degrade`, `scripts/robustness.py`).
 - **`camlog` command line** without any LLM: `predict` (specialist ranking, formula check, abstention), `curves`,
   `demo`, plus the module CLIs (`docs/cli.md`).
 - **Web demo** (`camlog demo`, gradio) with three CC0 example clips, and automatically recorded demo media

@@ -71,7 +71,9 @@ including its real_dev evaluation (`rc=0 elapsed=1710s` in
 trains seeds 3 and 4 of the frozen config, `scaling` trains it on 25 % and 50 % of the training panoramas (about
 30 min each), and `ablation-tables` writes the seed-spread, data-scaling and calibration tables and figures of
 [findings_ablations.md](findings_ablations.md) into `docs/` from those runs. The calibration needs the checkpoints
-and the dev / synthetic sets, never the test slice.
+and the dev / synthetic sets, never the test slice. `robustness` (GPU if 12 GB are free, else CPU, about 10 min on
+an RTX 5090; needs `ffmpeg` with libx264) runs the five seed checkpoints under delivery degradations on real_dev
+and the synthetic sets and writes the table and figure of [findings_robustness.md](findings_robustness.md).
 
 A run directory that already has `ckpt.pt` is not retrained. `agent-results` never overwrites an existing results
 file, so your own `agent-test` output is kept.
