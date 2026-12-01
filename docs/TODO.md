@@ -2,14 +2,12 @@
 
 Out-of-scope findings noted by task sessions (fix in a dedicated task).
 
-- [ ] `tests/test_core.py::test_renderer_lut_matches_formula` is flaky (about 1 % of runs): it draws
-  `torch.rand` without a seed, and samples landing on Nikon N-Log's segment knee (linear ≈ 0.328) exceed the
-  0.01 code-value tolerance (worst seen: 0.051 in 200 seeds). Same rate before and after task 00_lint_baseline.
-  Options: seed the test and add a dense LUT knot at each curve's breakpoint (`camlog/synth/render.py`), or
-  quantify the knee error explicitly. Do not just loosen the tolerance. Task 08 quantified it with
-  `scripts/lut_error.py` (`runs/analysis/lut_error.json`, 20 M-point grid). The worst error is 0.070 code values
-  at the N-Log knee and 2.07 at N-Log's cube-root point (linear ≈ -0.0075, reached only by noise below black). Both
-  are under the 4.01-code-value 8-bit step.
+- [ ] Renderer LUT at segment knees (task 04 made the test deterministic and quantified the error): Nikon
+  N-Log's formula jumps by 0.23 code values at linear 0.328, and the lookup table interpolates across that jump
+  over one table cell, so the rendered code is off by up to 0.07 code values within about 1e-3 of the knee
+  (`tests/test_render.py::test_lut_error_at_a_segment_knee_is_bounded_by_the_formulas_own_jump`). That is
+  below 0.02 of an 8-bit step, but a dense LUT knot on each side of every breakpoint in
+  `camlog/synth/render.py` would remove it.
 - [ ] `camlog.agent_cli.key_of` (the resume key) does not hash the arm's tool list or the access text. Changing an
   arm's tools and resuming the same output file therefore mixes tool sets silently. Hash the tool names of the arm
   (or bump the `"cc1"` salt when tools change). Found in task 08.
@@ -37,6 +35,20 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   (e.g. by zeroing ruled-out curves and renormalising). Whether that helps should be measured on real_dev first.
 - [ ] `camlog.train --eval-only` still loads its checkpoint with `torch.load(weights_only=False)`; since task 03,
   `camlog.model.load_checkpoint` uses `weights_only=True`, and the train path could do the same.
+- [ ] Test coverage gaps after task 04 (default CPU suite at 90 % line coverage): `camlog.synth.sources` `fetch`
+  (network download) and `crops` (multiprocessing pool over a directory of HDRIs) are untested, only their
+  pure helpers `_view` / `_crops_one` are; `camlog/__main__.py` is untested.
+- [ ] Dev loop (outside this repo): the task-card front-matter parser does `v.strip().strip('"')`, which also
+  removes the closing quote of a `check:` command ending in `"` (task 04's `... -m "not data and not gpu"`), so
+  the gate ran an unterminated string and `/bin/sh` failed before pytest started. The intended command passes on
+  the task-04 branch (228 passed, 90.05 % coverage, fail-under 70). Fix in the loop: strip quotes only when they
+  wrap the whole value, or write the card's marker filter in single quotes. Since `addopts` already applies
+  `-m 'not data and not gpu'`, the filter can also just be left out.
+  Done in the task-04 fix round 2 as a workaround: the `check:` lines of `devloop/tasks/04_tests.md` and
+  `07_ci.md` (07 also ended in `"`) now use single quotes for the outer quoting. The commands are unchanged
+  otherwise, and both pass through `parse_card` + `/bin/sh` (04: 228 passed, 90.05 %; 07: `ok`). The running
+  loop parsed card 04 when the task started, so this run's gate rounds still see the broken string. The parser
+  itself (`devloop.py`, not edited) still needs the real fix.
 - [ ] Reproduction (task 05): `camlog predict` runs the specialist in float32 on the CPU, but the evaluated
   numbers come from bfloat16 autocast. On real_dev, float32 changes 4 of 84 answers of `camera_both_s1` (Log acc
   0.138 vs 0.185), while CPU bf16 autocast reproduces all recorded answers (`docs/REPRODUCE.md`). Consider bf16

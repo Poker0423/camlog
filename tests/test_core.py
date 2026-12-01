@@ -58,13 +58,24 @@ def test_view_png_is_capped(tmp_path):
     assert max(img.shape[:2]) == measure.VIEW_LONG_SIDE
 
 
-def test_renderer_lut_matches_formula():
+def near_knee(cid: str, lin: np.ndarray, margin: float = 1e-3) -> np.ndarray:
+    """Values within `margin` of a segment knee the official package excludes from round trips."""
+    mask = np.zeros(lin.shape, dtype=bool)
+    for lo, hi in curves.round_trip_exclusions(cid):
+        mask |= (lin >= lo - margin) & (lin <= hi + margin)
+    return mask
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_renderer_lut_matches_formula(seed):
+    """Under 0.01 code value everywhere except right at a published discontinuity (see test_render for that)."""
     r = render.Renderer("cpu", "formula")
-    lin = torch.rand(len(render.LOG_CLASSES), 3, 8, 8) * 4
+    lin = torch.rand(len(render.LOG_CLASSES), 3, 8, 8, generator=torch.Generator().manual_seed(seed)) * 4
     got = r.encode(lin, torch.arange(len(render.LOG_CLASSES))).numpy()
     for i, cid in enumerate(render.LOG_CLASSES):
-        ref = np.asarray(curves.encode(cid, lin[i].numpy().astype(np.float64)))
-        assert np.abs(ref - got[i]).max() * 1023 < 0.01, cid               # under 0.01 code value
+        x = lin[i].numpy().astype(np.float64)
+        err = np.abs(np.asarray(curves.encode(cid, x)) - got[i]) * 1023
+        assert err[~near_knee(cid, x)].max() < 0.01, cid
 
 
 @pytest.mark.parametrize("arm", render.ARMS)
