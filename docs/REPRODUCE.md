@@ -17,7 +17,7 @@ committed `docs/` are not overwritten. Pass `FIGURES=docs/figures STATS=docs/sta
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
-make setup PYTHON=python      # camlog[model,data,plots,results,dev] + cameralogbench at the pinned commit
+make setup PYTHON=python      # camlog[model,data,plots,results,demo,dev] + cameralogbench at the pinned commit
 make data                     # CameraLogBench + Poly Haven HDRIs + training crops, verified
 ```
 

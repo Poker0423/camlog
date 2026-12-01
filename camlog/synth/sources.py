@@ -85,11 +85,11 @@ def fetch(a: argparse.Namespace) -> None:
     print(f"done: {len(rows)} files, {len(failed)} failed {failed[:5]}", flush=True)
 
 
-def _view(pano: np.ndarray, yaw: float, pitch: float, hfov: float) -> np.ndarray:
-    """Pinhole view (H x W) of an equirectangular panorama; angles in radians."""
+def _view(pano: np.ndarray, yaw: float, pitch: float, hfov: float, h: int = H, w: int = W) -> np.ndarray:
+    """Pinhole view (h x w, default the training size H x W) of an equirectangular panorama; angles in radians."""
     ph, pw = pano.shape[:2]
-    f = (W / 2) / math.tan(hfov / 2)
-    xs, ys = np.meshgrid(np.arange(W) - (W - 1) / 2, np.arange(H) - (H - 1) / 2)
+    f = (w / 2) / math.tan(hfov / 2)
+    xs, ys = np.meshgrid(np.arange(w) - (w - 1) / 2, np.arange(h) - (h - 1) / 2)
     d = np.stack([xs, -ys, np.full_like(xs, f, dtype=np.float64)], -1)
     d /= np.linalg.norm(d, axis=-1, keepdims=True)
     cp, sp = math.cos(pitch), math.sin(pitch)

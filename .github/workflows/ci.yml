@@ -137,5 +137,7 @@ jobs:
           cache-to: type=gha,scope=camlog-cpu,mode=max
       - run: docker run --rm camlog:ci --help
       - run: docker run --rm camlog:ci curves
+      - name: The demo extra is installed (camlog demo can start)
+        run: docker run --rm --entrypoint python camlog:ci -c "import camlog.demo.app"
       - name: Runs as the non-root user
         run: test "$(docker run --rm --entrypoint id camlog:ci -u)" = 1000

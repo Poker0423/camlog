@@ -1,6 +1,6 @@
 # One-command reproduction of camlog's numbers. See docs/REPRODUCE.md for hardware, timings and expected numbers.
 #
-#   make setup                     install camlog (+ model, data, plots, results, dev extras) and the official benchmark code
+#   make setup                     install camlog (+ model, data, plots, results, demo, dev extras) and the official benchmark code
 #   make data                      download CameraLogBench + Poly Haven HDRIs, verify, cut training crops
 #   make reproduce                 everything except paid agent calls (agent results come from results/agent/)
 #   make reproduce-small CKPT=...  CPU check (< 15 min): formula baseline + specialist on real_dev vs tests/expected
@@ -32,14 +32,14 @@ EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
 .PHONY: help setup data split baseline train ablations eval agent-results agent-dev agent-test analysis figures \
-        report-tables reproduce reproduce-small env-info lint lint-ci test
+        report-tables reproduce reproduce-small env-info lint lint-ci test demo-media
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
 setup:  ## pip install camlog with all extras + the official cameralogbench package (pinned commit)
 	$(PYTHON) -m pip install "cameralogbench @ git+https://github.com/MediaStorm-Tech/MediaStormBench.git@$(BENCH_REF)#subdirectory=CameraLogBench"
-	$(PYTHON) -m pip install -e ".[model,data,plots,results,dev]"
+	$(PYTHON) -m pip install -e ".[model,data,plots,results,demo,dev]"
 
 data:  ## download + verify CameraLogBench (pinned revision), fetch Poly Haven HDRIs, cut training crops
 	$(PYTHON) scripts/download_data.py --data-root $(DATA_ROOT) --hdri-root $(TRAIN_ROOT)/hdri --crops-root $(CROPS) \
@@ -198,3 +198,8 @@ lint-ci:  ## check the GitHub Actions workflows with actionlint (`pip install ac
 
 test:  ## default CPU test suite (no data, no GPU)
 	$(PYTHON) -m pytest -q
+
+# docs/demo media: pip install -e ".[model,demo,record]" && playwright install chromium (ffmpeg on PATH)
+demo-media:  ## re-record docs/demo (demo.mp4, demo.gif, terminal.gif) with the three specialist checkpoints
+	$(PYTHON) scripts/record_demo.py --ckpt $(foreach r,$(SPECIALISTS),$(r)/ckpt.pt)
+	$(PYTHON) scripts/record_terminal.py --ckpt $(foreach r,$(SPECIALISTS),$(r)/ckpt.pt)
