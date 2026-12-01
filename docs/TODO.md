@@ -31,3 +31,9 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] Test coverage gaps after task 04 (default CPU suite at 90 % line coverage): `camlog.synth.sources` `fetch`
   (network download) and `crops` (multiprocessing pool over a directory of HDRIs) are untested, only their
   pure helpers `_view` / `_crops_one` are; `camlog/__main__.py` is untested.
+- [ ] Dev loop (outside this repo): the task-card front-matter parser does `v.strip().strip('"')`, which also
+  removes the closing quote of a `check:` command ending in `"` (task 04's `... -m "not data and not gpu"`), so
+  the gate ran an unterminated string and `/bin/sh` failed before pytest started. The intended command passes on
+  the task-04 branch (228 passed, 90.05 % coverage, fail-under 70). Fix in the loop: strip quotes only when they
+  wrap the whole value, or write the card's marker filter in single quotes. Since `addopts` already applies
+  `-m 'not data and not gpu'`, the filter can also just be left out.
