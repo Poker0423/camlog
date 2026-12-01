@@ -33,6 +33,8 @@ import numpy as np
 os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR", "1")
 import cv2  # noqa: E402  (the env var must be set before OpenCV is imported)
 
+from camlog import __version__  # noqa: E402
+
 # TODO(weights): set once the specialist weights are published on Hugging Face. Nothing is uploaded from here.
 WEIGHTS_URL: str | None = None
 DEFAULT_CKPT_NAME = "camera_both"
@@ -406,6 +408,7 @@ ALIASES: dict[str, tuple[str, Callable[[list[str]], int]]] = {
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="camlog", description=__doc__.split("\n\n")[0],
                                  epilog="Run `camlog <command> --help` for a command's options.")
+    ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = ap.add_subparsers(dest="command", metavar="command", required=True)
 
     p = sub.add_parser("predict", help="likely Log curve of a few frames or a video (no LLM)",

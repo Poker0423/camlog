@@ -1,7 +1,8 @@
 """A function-calling agent loop over any OpenAI-compatible /chat/completions endpoint (vLLM, OpenAI, ...).
 
-Used for the open-weight local model, and the same loop is what the benchmark's reserved ``tools`` tier needs.
-The frames are attached inline exactly as in the official ``zero_shot`` tier; the measurement tools of
+Meant for open-weight models behind an OpenAI-compatible server; no recorded result uses it yet. The same loop is
+what the benchmark's reserved ``tools`` tier needs (draft: docs/upstream/tools_tier_pr.md).
+The frames are attached inline as in the official ``zero_shot`` tier; the measurement tools of
 ``camlog.measure`` are offered as functions and executed in-process (they only ever see the frames of the
 current question, addressed by number). Arms: view (no tools = the official zero_shot prompt), measure, full,
 expert -- the same tool sets as ``camlog.mcp_server``.

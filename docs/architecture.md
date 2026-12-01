@@ -133,8 +133,8 @@ has 4 test clips) is descriptive only.
 The benchmark ships test data only, so `camlog.split` holds out a dev slice: 20 % of clips per gold curve (seed
 20261201); a graded not-Log negative follows the clip it was graded from. This gives 84 dev and 323 test clips
 (`splits/split_summary.json`). Everything was tuned on `real_dev`; the test slice was run once with
-the frozen system (`scripts/test_final.sh`). `selective.py` calibrates thresholds and conformal quantiles on dev
-only, re-calibrating per bootstrap resample. `reproduce check` verifies a rebuilt split is byte-identical.
+the frozen system (`scripts/legacy/test_final.sh`). `selective.py` calibrates thresholds and conformal quantiles on
+dev only, re-calibrating per bootstrap resample. `reproduce check` verifies a rebuilt split is byte-identical.
 
 ### Usage guard for subscription backends
 

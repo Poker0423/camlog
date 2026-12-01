@@ -1,7 +1,7 @@
 #!/bin/bash
 # Unattended: specialist-model ablations (synthetic-only training), each evaluated on our dev slice of the
 # real footage and on the benchmark's synthetic scenes. Rerunnable: a finished run is skipped.
-ROOT=/mnt/qiankun/camlog
+ROOT=${CAMLOG_ROOT:-/mnt/qiankun/camlog}
 ST=$ROOT/STATUS.md
 unset VIRTUAL_ENV; . $ROOT/.venv/bin/activate
 cd $ROOT; mkdir -p logs runs/model

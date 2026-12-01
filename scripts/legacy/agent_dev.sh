@@ -1,9 +1,9 @@
 #!/bin/bash
 # Unattended: agent arms on the development slice of the real footage, then score. Rerunnable (resumes).
-ROOT=/mnt/qiankun/camlog
+ROOT=${CAMLOG_ROOT:-/mnt/qiankun/camlog}
 ST=$ROOT/STATUS.md
 unset VIRTUAL_ENV; . $ROOT/.venv/bin/activate
-export CAMLOG_CLAUDE=/mnt/qiankun/robodojo/home/miniconda3/envs/cli/bin/claude
+export CAMLOG_CLAUDE=${CAMLOG_CLAUDE:-/mnt/qiankun/robodojo/home/miniconda3/envs/cli/bin/claude}
 cd $ROOT; mkdir -p logs runs/agent
 note() { echo "- $(date '+%m-%d %H:%M') $*" >> "$ST"; }
 run() { # <model> <tag> <arms...>

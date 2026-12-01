@@ -36,7 +36,7 @@ EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
 .PHONY: help setup data data-bench split baseline train ablations eval agent-results agent-dev agent-test analysis figures \
-        report-tables reproduce reproduce-small env-info lint lint-ci test demo-media
+        report-tables reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -226,6 +226,14 @@ lint-ci:  ## check the GitHub Actions workflows with actionlint (`pip install ac
 
 test:  ## default CPU test suite (no data, no GPU)
 	$(PYTHON) -m pytest -q
+
+check-docs:  ## release checks: dead markdown links, machine paths / e-mails / credentials, model-card tables
+	$(PYTHON) scripts/check_links.py
+	$(PYTHON) scripts/check_hygiene.py
+	$(PYTHON) scripts/model_card.py --runs $(RUNS) --check
+
+model-card:  ## rewrite the tables of docs/MODEL_CARD.md from docs/stats and RUNS/model/*/metrics.json
+	$(PYTHON) scripts/model_card.py --runs $(RUNS)
 
 # docs/demo media: pip install -e ".[model,demo,record]" && playwright install chromium (ffmpeg on PATH)
 demo-media:  ## re-record docs/demo (demo.mp4, demo.gif, terminal.gif) with the three specialist checkpoints

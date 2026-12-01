@@ -1,10 +1,10 @@
 #!/bin/bash
 # Final evaluation on the held-out test slice (323 clips). Everything here was frozen on the dev slice:
 # specialist = camera_both (+ its seeds for spread), agent arms view / full / expert, Opus medium, prompts v5.
-ROOT=/mnt/qiankun/camlog
+ROOT=${CAMLOG_ROOT:-/mnt/qiankun/camlog}
 ST=$ROOT/STATUS.md
 unset VIRTUAL_ENV; . $ROOT/.venv/bin/activate
-export HOME=/root CAMLOG_CLI_PATH=/mnt/qiankun/robodojo/home/miniconda3/envs/cli/bin
+export HOME=/root CAMLOG_CLI_PATH=${CAMLOG_CLI_PATH:-/mnt/qiankun/robodojo/home/miniconda3/envs/cli/bin}
 export CAMLOG_CLAUDE=$CAMLOG_CLI_PATH/claude CAMLOG_CKPT=$ROOT/runs/model/camera_both/ckpt.pt
 [ -f $ROOT/guard_off_until ] && export CAMLOG_GUARD_OFF_UNTIL=$(cat $ROOT/guard_off_until)
 cd $ROOT; mkdir -p runs/test logs

@@ -1,10 +1,10 @@
 #!/bin/bash
 # Unattended follow-up: when the model queue and the agent queue are both done, run the agent with the
 # trained specialist as an extra tool on the dev slice, then write the summary. Rerunnable (resumes).
-ROOT=/mnt/qiankun/camlog
+ROOT=${CAMLOG_ROOT:-/mnt/qiankun/camlog}
 ST=$ROOT/STATUS.md
 unset VIRTUAL_ENV; . $ROOT/.venv/bin/activate
-export CAMLOG_CLAUDE=/mnt/qiankun/robodojo/home/miniconda3/envs/cli/bin/claude
+export CAMLOG_CLAUDE=${CAMLOG_CLAUDE:-/mnt/qiankun/robodojo/home/miniconda3/envs/cli/bin/claude}
 cd $ROOT
 note() { echo "- $(date '+%m-%d %H:%M') $*" >> "$ST"; }
 until grep -q "DONE model queue" "$ST" && grep -q "DONE agent dev queue" "$ST"; do sleep 60; done

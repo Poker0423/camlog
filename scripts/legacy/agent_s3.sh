@@ -3,10 +3,10 @@
 #   bash agent_s3.sh codex    ChatGPT (gpt-6.2-sol): full, expert, view arms, one option order
 #   bash agent_s3.sh claude   Opus: full, expert, view (two option orders)
 # One frontier model per vendor is enough for the tools-vs-no-tools comparison (2026-11-30 decision).
-ROOT=/mnt/qiankun/camlog
+ROOT=${CAMLOG_ROOT:-/mnt/qiankun/camlog}
 ST=$ROOT/STATUS.md
 unset VIRTUAL_ENV; . $ROOT/.venv/bin/activate
-export HOME=/root CAMLOG_CLI_PATH=/mnt/qiankun/robodojo/home/miniconda3/envs/cli/bin
+export HOME=/root CAMLOG_CLI_PATH=${CAMLOG_CLI_PATH:-/mnt/qiankun/robodojo/home/miniconda3/envs/cli/bin}
 export CAMLOG_CLAUDE=$CAMLOG_CLI_PATH/claude CAMLOG_CODEX=$CAMLOG_CLI_PATH/codex
 export CAMLOG_CKPT=$ROOT/runs/model/camera_both/ckpt.pt
 [ -f $ROOT/guard_off_until ] && export CAMLOG_GUARD_OFF_UNTIL=$(cat $ROOT/guard_off_until)

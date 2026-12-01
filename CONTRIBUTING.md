@@ -29,7 +29,10 @@ pytest -q                         # default suite: CPU only, no dataset, no GPU,
 pytest -q --cov=camlog            # same, with coverage (fails below the fail_under in pyproject.toml)
 ```
 
-`make lint` and `make test` run the first two. If you touch `.github/workflows/`, also run `make lint-ci`
+`make lint` and `make test` run the first two. `make check-docs` runs the release checks on their own: dead
+markdown links (`scripts/check_links.py`; `--external` also requests the web links), machine paths / e-mail
+addresses / credentials (`scripts/check_hygiene.py`), and the model-card tables (`scripts/model_card.py --check`).
+`tests/test_release.py` runs the same checks inside `pytest`. If you touch `.github/workflows/`, also run `make lint-ci`
 (actionlint + shellcheck). If you touch the `Dockerfile` or `.dockerignore`, `tests/test_docker.py` checks that
 they stay consistent with the repository. The image itself is built in CI.
 
