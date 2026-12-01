@@ -44,10 +44,22 @@ The first version. Nothing has been tagged or published yet.
 - **Upstream drafts** (not submitted): a patch and issue text for the OpenCV 5 EXR test failure of the benchmark
   code, and a PR description for its reserved `tools` tier (`docs/upstream/`).
 
+- **Hiring-manager review** (`docs/review_notes.md`): first impression, strengths and the ten most important
+  weaknesses, with the fixes below and the rest in `docs/TODO.md`.
+- `camlog predict --formula-only`: the formula check without a checkpoint or PyTorch, so the command works
+  before the weights are published.
+- Holm-Bonferroni adjusted p-values for every paired test (`camlog.analysis.holm`, a `p (Holm)` column in
+  `docs/stats/test.md` and the model card). All other numbers are unchanged.
+
 ### Changed
 
 - The unattended queue scripts that produced the recorded runs moved to `scripts/legacy/` (with a note on what
   each produced); their machine paths became overridable defaults.
+- The findings and the README now state that the tools → tools + specialist step for Opus (+0.064) is not
+  significant after the Holm adjustment; the frames-only → tools + specialist gain (+0.126) is.
+- `camlog.train --eval-only` loads the checkpoint with `weights_only=True` and its own branch layout, and keeps
+  the training `args`, the loss `curve` and the evaluation sets it does not re-run in `metrics.json` (this pass's
+  arguments go to `eval_args`).
 
 ### Removed
 

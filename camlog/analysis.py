@@ -98,6 +98,22 @@ def paired(a: np.ndarray, b: np.ndarray, B: int, rng: np.random.Generator) -> di
                 a_only=int(((a > b) & ok).sum()), b_only=int(((b > a) & ok).sum()))
 
 
+def holm(pvals: list[float]) -> list[float]:
+    """Holm-Bonferroni adjusted p-values, in the input order.
+
+    The report runs several paired tests on the same clips; a raw p < 0.05 in one of nine tests is weak
+    evidence. Holm's step-down adjustment controls the family-wise error rate over all of them without
+    assuming independence (Holm 1979), and is uniformly more powerful than plain Bonferroni.
+    """
+    m = len(pvals)
+    order = sorted(range(m), key=lambda i: pvals[i])
+    out, running = [0.0] * m, 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (m - rank) * pvals[i]))
+        out[i] = running
+    return out
+
+
 # ---------------------------------------------------------------- error analysis
 def confusion(calls: list[dict]) -> Counter:
     return Counter((c["gold"], c["pred"] or "ERR") for c in calls)
@@ -188,6 +204,8 @@ def analyse(curve: dict[str, list[dict]], absent: dict[str, list[dict]], B: int,
     for a, b in pairs:
         if a in scores and b in scores:
             res["pairs"][f"{a} - {b}"] = paired(scores[a]["correct"], scores[b]["correct"], B, rng)
+    for d, p_adj in zip(res["pairs"].values(), holm([d["p"] for d in res["pairs"].values()]), strict=True):
+        d["p_holm"] = p_adj
     spec = curve.get("specialist:camera_both")
     for name in curve:
         if name.endswith(":expert") and spec:
@@ -212,10 +230,12 @@ def render(res: dict, title: str) -> str:
                  f"{s['macro_recall']:.3f} | {pct(s['notlog_recall'])} | {pct(s['log_false_notlog'])} | "
                  f"{s['errors']} |")
     L += ["", "## Paired differences in Log accuracy (same clips)", "",
-          "| a - b | diff | 95 % CI | p | clips a better / b better |", "|---|---|---|---|---|"]
+          f"p = two-sided paired bootstrap p (floored at 1/{res['B']}); p (Holm) = Holm-Bonferroni adjusted over "
+          f"all {len(res['pairs'])} tests in this table.", "",
+          "| a - b | diff | 95 % CI | p | p (Holm) | clips a better / b better |", "|---|---|---|---|---|---|"]
     for k, d in res["pairs"].items():
         L.append(f"| {k} | {d['diff']:+.3f} | [{d['lo']:+.3f}, {d['hi']:+.3f}] | {d['p']:.4f} | "
-                 f"{d['a_only']} / {d['b_only']} |")
+                 f"{d['p_holm']:.4f} | {d['a_only']} / {d['b_only']} |")
     L += ["", "## Abstention probe (true curve removed; correct answer = undetermined)", "",
           "| system | abstain | chose not-Log | most common answers |", "|---|---|---|---|"]
     for n, s in S.items():

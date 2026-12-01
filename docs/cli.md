@@ -7,6 +7,7 @@ runs on a CPU in a few seconds.
 pip install 'camlog[model]'        # [model] adds PyTorch, which the specialist needs
 camlog predict p25.webp p50.webp p75.webp --ckpt camera_both.pt
 camlog predict clip.mov            # uses the frames at 25 / 50 / 75 % of the clip
+camlog predict clip.mov --formula-only   # no checkpoint or PyTorch needed: the formula check alone
 camlog curves                      # supported curves with their code values for black, 18 % grey and 90 % white
 camlog demo --ckpt camera_both.pt  # local web app (pip install 'camlog[model,demo]'), see below
 camlog train | analyse | agent ... # run the module CLIs camlog.train / camlog.analysis / camlog.agent_cli
@@ -95,6 +96,17 @@ If none of these exists, the error message lists all three options. The weights 
 `WEIGHTS_URL` constant in `camlog/cli.py` is a TODO). Until then, train them with `camlog train` (see the
 `camlog.train` docstring). Checkpoints are loaded with `torch.load(weights_only=True)`, so opening a checkpoint
 cannot execute code.
+
+### Without a checkpoint: `--formula-only`
+
+`camlog predict FRAME ... --formula-only` skips the specialist and runs only the formula check, so it needs
+neither a checkpoint nor PyTorch. The formula check can rule curves out but cannot rank the ones that pass, so
+the prediction is always `undetermined`; the output lists the ruled-out curves (with how many frames rule each
+out) and the curves that are not excluded. The `--json` keys are `mode` (`"formula_only"`), `prediction`,
+`frames`, `checkpoints` (empty), `not_excluded` and `formula_check`. `--formula-only` cannot be combined with
+`--ckpt` or `--no-check`. How much it says depends on the footage: on the two Log demo examples
+(`camlog/demo/examples/piazza_slog3_*`, `cafe_logc3_*`) it excludes nothing, while on the display-referred
+`pines_display_*` it rules out 14 of the 15 curves on at least one frame.
 
 ## `camlog demo`
 

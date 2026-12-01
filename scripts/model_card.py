@@ -88,11 +88,13 @@ def render_test(test: dict, selective: dict) -> str:
     for system, label in TEST_ROWS:
         s = test["systems"][system]
         lines.append(f"| {label} | " + " | ".join(ci(s[k]) for k, _ in TEST_COLS) + " |")
-    lines += ["", "Paired differences in Log accuracy on the same clips:", "",
-              "| a - b | difference | p | clips a better / b better |", "|---|---|---|---|"]
+    lines += ["", f"Paired differences in Log accuracy on the same clips (p (Holm): adjusted over all "
+              f"{len(test['pairs'])} paired tests of `docs/stats/test.md`):", "",
+              "| a - b | difference | p | p (Holm) | clips a better / b better |", "|---|---|---|---|---|"]
     for name in PAIRS:
         d = test["pairs"][name]
-        lines.append(f"| {name} | {signed_ci(d)} | {d['p']:.4f} | {d['a_only']} / {d['b_only']} |")
+        lines.append(f"| {name} | {signed_ci(d)} | {d['p']:.4f} | {d['p_holm']:.4f} | "
+                     f"{d['a_only']} / {d['b_only']} |")
     r = selective["selective"]["msp"]["0.8"]
     lines += ["", "Reject option (max softmax of the seed ensemble, threshold set on real_dev for 80 % coverage, "
               "`raw` rule; source: `docs/stats/selective_test.json`):", "",

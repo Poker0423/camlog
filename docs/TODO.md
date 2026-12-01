@@ -33,8 +33,9 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   `--abstain-threshold auto` currently never abstains outside a repo checkout.
 - [ ] CLI (task 03): `predict` reports the formula check next to the specialist ranking but does not combine them
   (e.g. by zeroing ruled-out curves and renormalising). Whether that helps should be measured on real_dev first.
-- [ ] `camlog.train --eval-only` still loads its checkpoint with `torch.load(weights_only=False)`; since task 03,
-  `camlog.model.load_checkpoint` uses `weights_only=True`, and the train path could do the same.
+- [x] `camlog.train --eval-only` still loads its checkpoint with `torch.load(weights_only=False)`; since task 03,
+  `camlog.model.load_checkpoint` uses `weights_only=True`, and the train path could do the same. (Done in task 14:
+  it uses `load_checkpoint`, so the branches also come from the checkpoint.)
 - [ ] Test coverage gaps after task 04 (default CPU suite at 90 % line coverage): `camlog.synth.sources` `fetch`
   (network download) and `crops` (multiprocessing pool over a directory of HDRIs) are untested, only their
   pure helpers `_view` / `_crops_one` are; `camlog/__main__.py` is untested.
@@ -53,9 +54,11 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   numbers come from bfloat16 autocast. On real_dev, float32 changes 4 of 84 answers of `camera_both_s1` (Log acc
   0.138 vs 0.185), while CPU bf16 autocast reproduces all recorded answers (`docs/REPRODUCE.md`). Consider bf16
   autocast in `cli.specialist`, but measure the CLI tests and speed first.
-- [ ] `camlog.train --eval-only` rewrites `metrics.json` from scratch: `args` then shows the eval-only defaults
+- [x] `camlog.train --eval-only` rewrites `metrics.json` from scratch: `args` then shows the eval-only defaults
   (e.g. `seed: 0` for `camera_both_s1` / `_s2`) and the training `curve` is emptied. Keep the training args and
   curve when re-evaluating. The real seeds (0, 1, 2) are in `scripts/legacy/train_queue.sh` / `train_s3.sh` and the Makefile.
+  (Done in task 14 for future passes: an existing `metrics.json` is merged and the pass's args go to `eval_args`.
+  The recorded `camera_both_s1` / `_s2` files were written before the fix and still show `seed: 0`.)
 - [ ] `camlog.summary` defaults its `--root` to the development machine's data directory (task 13: the `--root`
   flag exists, falling back to the cwd elsewhere); add it to `make report-tables` (dev-slice tables).
 - [ ] SVG figures are not byte-reproducible (matplotlib writes `dc:date` and random clip-path ids). Set
@@ -143,9 +146,11 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   an SSH wrapper in the home directory and unpacks it at a fixed host path). A newcomer cannot use it and it
   hard-codes a machine path. Move it out of the repository, or into `scripts/` with the target as an argument.
   (Done in task 13: deleted; it is in the git history if the development machine still needs it.)
-- [ ] Repro audit (task 12): `camlog predict` without a checkpoint stops with an error, while `camlog demo`
+- [x] Repro audit (task 12): `camlog predict` without a checkpoint stops with an error, while `camlog demo`
   falls back to the formula check alone. Until the weights are published, a newcomer's `predict` therefore does
-  nothing; the same fallback (or a `--formula-only` flag) would give them a working command.
+  nothing; the same fallback (or a `--formula-only` flag) would give them a working command. (Done in task 14:
+  `predict --formula-only`; the error message without a checkpoint points to it. It stays an explicit flag rather
+  than a silent fallback, so a script never gets a formula-only answer when it expected the specialist.)
 - [ ] Repro audit (task 12): rebuilding `docs/stats/` needs the specialist predictions `preds_real_{dev,test}.jsonl`
   of the three seeds, which only `make train eval` (GPU) produces. Shipping them without label fields, as
   `camlog.results export` does for the agent runs, would let a CPU-only newcomer rebuild every table. Check first
@@ -169,3 +174,24 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] Hygiene allowlist (task 13): `camlog/usage_guard.py` and `camlog/summary.py` keep development-machine paths as
   overridable defaults (allowed by `scripts/check_hygiene.py`). Defaults relative to a `CAMLOG_ROOT` variable
   would remove them from the package.
+
+- [ ] Hiring review (task 14, `docs/review_notes.md`): the Holm adjustment covers every paired test in one
+  report, so adding the Sol pairs (task 17: 6 more tests in `DEFAULT_PAIRS`) will raise every adjusted p of the
+  test report. Re-read the "significant" wording in the README, `docs/findings_test.md` and the report after
+  regenerating; prose must follow the `p (Holm)` column. Decide whether Opus and Sol form one family or two (one
+  is the conservative default the code implements).
+- [ ] Hiring review (task 14): `camlog/cli.py` (543 lines) mixes frame I/O, inference, the formula check and
+  text rendering. Move `read_inputs` / `specialist` / `analyse*` into a `camlog/predict.py` library module, leave
+  argument parsing and rendering in `cli.py`, and keep `camlog.demo` importing the library part. The existing
+  `tests/test_cli.py` covers the behaviour, so this is a pure refactor.
+- [ ] Hiring review (task 14): no run-to-run variance for the agents (one run per arm on test). A second Opus
+  run of the `expert` and `full` arms on real_dev only (84 clips x 2 orders x 2 arms, about 336 calls) would show
+  whether the +0.064 tools -> expert step is larger than the run-to-run noise. It needs LLM quota, so it is the
+  author's call.
+- [ ] Hiring review (task 14): the sim-to-real gap (synthetic val 0.44-0.50, real test 0.17) is shown but not
+  dissected. The arm ablations (`formula_both`, `exposure_both`, `camera_both`) and branch ablations
+  (`camera_hist`, `camera_image`) in `runs/model/` have real_dev and synth numbers in their `metrics.json`. A
+  script-generated dev-only table (tasks 09 / 15) would show which realism step closed how much of the gap.
+- [ ] Hiring review (task 14): the README is 233 lines. Once `docs/report.md` exists (task 09), move "What is
+  inside" and "Project structure" below the fold or into the report, so the first screen stays result, figure and
+  quick start.

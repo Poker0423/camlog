@@ -20,7 +20,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from camlog.model import Net, load_frame
+from camlog.model import Net, load_checkpoint, load_frame
 from camlog.synth.render import ARMS, CLASSES, LOG_CLASSES, Renderer
 
 
@@ -131,7 +131,16 @@ def main(argv=None) -> int:
     log = {"args": vars(a), "classes": CLASSES, "curve": []}
 
     if a.eval_only:
-        net.load_state_dict(torch.load(out / "ckpt.pt", map_location=device, weights_only=False)["model"])
+        # The network comes from the checkpoint (its branches, not --branches), loaded with weights_only=True.
+        net, ck_classes = load_checkpoint(out / "ckpt.pt", device)
+        if list(ck_classes) != CLASSES:
+            raise SystemExit(f"{out / 'ckpt.pt'}: its classes differ from camlog.synth.render.CLASSES")
+        net = net.to(memory_format=torch.channels_last)
+        # Re-evaluating must not erase how the model was trained: keep the recorded args, curve and any
+        # evaluation set that is not re-run, and record this pass's args separately.
+        if (out / "metrics.json").is_file():
+            log = {**json.loads((out / "metrics.json").read_text()), "classes": CLASSES}
+        log["eval_args"] = vars(a)
     else:
         train = np.load(Path(a.crops) / "train.npy")
         print(f"train crops {train.shape}, val crops {val.shape}, classes {len(CLASSES)}, arm {a.arm}", flush=True)

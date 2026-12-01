@@ -73,20 +73,24 @@ def differences(res: dict, out: Path) -> None:
     P = list(res["pairs"].items())[::-1]
     fig, ax = plt.subplots(figsize=(6.8, 0.42 * len(P) + 1.1), facecolor=SURFACE)
     _style(ax)
+    # Holm-adjusted p (camlog.analysis.holm) when the stats have it; older stats files only have the raw p.
+    holm = all("p_holm" in d for _, d in P)
     for i, (_k, d) in enumerate(P):
-        sig = d["lo"] > 0 or d["hi"] < 0
+        p, name = (d["p_holm"], "p_Holm") if holm else (d["p"], "p")
+        sig = p < 0.05 if holm else d["lo"] > 0 or d["hi"] < 0
         c = BLUE if sig else INK2
         ax.plot([d["lo"], d["hi"]], [i, i], color=c, linewidth=2, solid_capstyle="round")
         ax.plot(d["diff"], i, "o", color=c if sig else SURFACE, markersize=8, markeredgecolor=c,
                 markeredgewidth=2)
-        p_txt = "p<0.001" if d["p"] < 0.001 else f"p={d['p']:.3f}"
+        p_txt = f"{name}<0.001" if p < 0.001 else f"{name}={p:.3f}"
         ax.text(d["hi"] + 0.006, i, f"{d['diff']:+.3f}  " + p_txt, va="center", fontsize=8, color=INK)
     ax.axvline(0, color=INK, linewidth=1)
     names = [" − ".join(LABEL.get(x, x) for x in k.split(" - ")) for k, _ in P]
     ax.set_yticks(range(len(P)), names, color=INK, fontsize=8.5)
     hi = max(d["hi"] for _, d in P)
-    ax.set_xlim(min(-0.08, min(d["lo"] for _, d in P) - 0.01), hi + 0.1)
-    ax.set_xlabel("Paired difference in Log accuracy (95 % CI; filled = CI excludes 0)", color=INK2, fontsize=9)
+    ax.set_xlim(min(-0.08, min(d["lo"] for _, d in P) - 0.01), hi + (0.13 if holm else 0.1))
+    filled = "Holm-adjusted p < 0.05" if holm else "CI excludes 0"
+    ax.set_xlabel(f"Paired difference in Log accuracy (95 % CI; filled = {filled})", color=INK2, fontsize=9)
     ax.set_title("Which differences are real", color=INK, fontsize=11, loc="left")
     _save(fig, out, "paired_differences")
 

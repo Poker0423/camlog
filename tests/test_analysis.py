@@ -42,6 +42,17 @@ def test_paired_bootstrap_covers_the_true_difference_and_skips_missing_clips():
     assert d["diff"] == pytest.approx(np.nanmean(a - b))
 
 
+def test_holm_adjustment_matches_the_step_down_rule():
+    # sorted p: 0.01 * 4, 0.02 * 3, 0.03 * 2 (raised to the running max), 0.5 * 1; returned in input order
+    assert analysis.holm([0.5, 0.01, 0.03, 0.02]) == pytest.approx([0.5, 0.04, 0.06, 0.06])
+    assert analysis.holm([0.4, 0.6]) == [0.8, 0.8]                             # monotone and capped at 1
+    assert analysis.holm([0.9, 0.9]) == [1.0, 1.0] and analysis.holm([]) == []
+    p = np.random.default_rng(0).random(9).tolist()
+    adj = analysis.holm(p)
+    assert all(q >= r for q, r in zip(adj, p, strict=True))                    # never below the raw p
+    assert all(q <= min(1.0, 9 * r) for q, r in zip(adj, p, strict=True))     # never above Bonferroni
+
+
 def test_boot_ci_of_a_constant_is_degenerate():
     idx = np.random.default_rng(0).integers(0, 5, (100, 5))
     assert analysis.boot_ci(np.full(5, 0.4), idx) == pytest.approx((0.4, 0.4, 0.4))
@@ -151,7 +162,10 @@ def test_main_writes_json_and_markdown_reports(tmp_path, capsys):
     assert "vs_specialist" in res["systems"]["opus:expert"]
     assert res["pairs"]["opus:expert - opus:view"]["diff"] > 0
     assert "opus:view - formula:formula" in res["pairs"] and "sol:full - sol:view" not in res["pairs"]
+    pairs = list(res["pairs"].values())
+    assert [d["p_holm"] for d in pairs] == pytest.approx(analysis.holm([d["p"] for d in pairs]))
     md = out.with_suffix(".md").read_text()
+    assert "| p (Holm) |" in md
     for heading in ("## Accuracy on Log clips", "## Paired differences", "## Abstention probe",
                     "## Recall per gold curve", "vs the specialist it was offered"):
         assert heading in md
