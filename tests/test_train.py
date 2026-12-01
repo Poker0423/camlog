@@ -109,4 +109,14 @@ def test_main_trains_two_cpu_steps_saves_a_checkpoint_and_evaluates(tmp_path, ti
     (out / "metrics.json").unlink()
     assert train.main(args + ["--eval-only"]) == 0                              # reloads the checkpoint
     assert json.loads((out / "metrics.json").read_text())["curve"] == []
+
+    # With a recorded metrics.json, re-evaluating keeps how the model was trained and the sets it does not re-run.
+    # The network shape comes from the checkpoint, so a mismatching --branches default does not break loading.
+    m["synth_scene"] = {"n_log": 7}
+    (out / "metrics.json").write_text(json.dumps(m))
+    assert train.main(args + ["--eval-only", "--branches", "both", "--seed", "5"]) == 0
+    m2 = json.loads((out / "metrics.json").read_text())
+    assert m2["args"] == m["args"] and m2["curve"] == m["curve"] and m2["synth_scene"] == {"n_log": 7}
+    assert m2["eval_args"]["eval_only"] is True and m2["eval_args"]["seed"] == 5
+    assert m2["real_dev"]["n_log"] == 1
     assert LOG_CLASSES[0] in m["synth_val"]["formula"]["per_class"]

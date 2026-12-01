@@ -199,6 +199,28 @@ def test_no_checkpoint_explains_how_to_get_one(capsys, monkeypatch, tmp_path, fr
     rc, _, err = run(capsys, "predict", *frames)
     assert rc == 2
     assert "--ckpt" in err and cli.CKPT_ENV in err and str(tmp_path / "cache" / "camlog" / "camera_both.pt") in err
+    assert "--formula-only" in err
+
+
+def test_formula_only_needs_no_checkpoint(capsys, monkeypatch, tmp_path, frames):
+    monkeypatch.delenv(cli.CKPT_ENV, raising=False)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))           # nothing cached either
+    r = run_json(capsys, "predict", *frames, "--formula-only")
+    assert set(r) == {"mode", "prediction", "frames", "checkpoints", "not_excluded", "formula_check"}
+    assert r["mode"] == "formula_only" and r["prediction"] == cli.UNDETERMINED and r["checkpoints"] == []
+    fc = r["formula_check"]
+    assert fc["n_frames"] == 3 and "sony_slog3" in r["not_excluded"]        # the true curve is never ruled out
+    from camlog.measure import CURVE_IDS
+    assert not set(r["not_excluded"]) & set(fc["ruled_out"])                 # every curve in exactly one list
+    assert set(r["not_excluded"]) | set(fc["ruled_out"]) == set(CURVE_IDS)
+    rc, out, _ = run(capsys, "predict", *frames, "--formula-only")
+    assert rc == 0 and "formula check only" in out and "Not excluded" in out and "sony_slog3" in out
+
+
+@pytest.mark.parametrize("extra", [["--ckpt", "x.pt"], ["--no-check"]])
+def test_formula_only_rejects_contradictory_flags(capsys, frames, extra):
+    rc, _, err = run(capsys, "predict", *frames, "--formula-only", *extra)
+    assert rc == 2 and "--formula-only" in err
 
 
 def test_checkpoint_from_env_and_cache(capsys, monkeypatch, tmp_path, frames, ckpt):

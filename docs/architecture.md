@@ -124,7 +124,8 @@ grey) are clamped; LogC4 and BMD Film Gen5 have not reached code 1.0 there, so e
 `analysis.clip_scores` reduces every system to one score per clip (mean over the two option-order rotations for
 LLM arms, over seeds for the specialist). `boot_ci` resamples clips (default 10 000 resamples, seed 20261201), with
 Log and not-Log clips resampled separately. `paired` resamples the per-clip difference on clips both systems
-answered and reports a two-sided bootstrap p, floored at 1/B. **Why:** rotations share frames, so calls are not
+answered and reports a two-sided bootstrap p, floored at 1/B; `holm` adjusts the p-values of all paired tests
+of one report for multiple comparisons (Holm-Bonferroni). **Why:** rotations share frames, so calls are not
 independent and resampling them would understate uncertainty. **Trade-off:** wider CIs; per-curve recall (Kine Log3
 has 4 test clips) is descriptive only.
 
@@ -184,9 +185,14 @@ tier prefix, so the same model and arm on two backends would merge.
 - Claude-backend hermeticity rests on CLI flags; only Codex has an OS sandbox. The MCP server can read the disk.
 - `usage_guard`'s default reader path is specific to the original machine.
 - `camlog predict` shows the formula check beside the ranking without combining them, and runs in float32 while
-  recorded evaluations used bf16 autocast (`docs/REPRODUCE.md`).
-- The LUT is coarsest at N-Log's knee and cube-root segment; `test_renderer_lut_matches_formula` is flaky there.
+  recorded evaluations used bf16 autocast (`docs/REPRODUCE.md`). Without published weights, `predict
+  --formula-only` runs the formula check alone, which rules curves out but cannot rank the rest.
+- The LUT is coarsest at N-Log's knee and cube-root segment (up to 0.07 code values within about 1e-3 of the
+  knee); the tests exclude the published knee regions and bound the error there separately
+  (`tests/test_render.py::test_lut_error_at_a_segment_knee_is_bounded_by_the_formulas_own_jump`).
 - Few test clips per curve; specialist seed variance is large relative to some effects (`docs/findings_test.md`).
-- `camlog.summary` hard-codes its root; `train --eval-only` loads with `weights_only=False`.
+  The paired tests are Holm-adjusted over the 9 comparisons of `docs/stats/test.md`; tools → tools + specialist
+  is not significant after the adjustment.
+- `camlog.summary` defaults its `--root` to the development machine's directory when it exists.
 
 Usage: `docs/cli.md`, `docs/REPRODUCE.md`, `docs/CI.md`, `docs/DOCKER.md`. Open items: `docs/TODO.md`.

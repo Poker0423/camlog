@@ -29,3 +29,13 @@ def test_main_writes_every_figure_as_png_and_svg(tmp_path):
     figs = ("accuracy_ci", "paired_differences", "confusions")
     assert names == {f"{n}.{ext}" for n in figs for ext in ("png", "svg")}
     assert all((out / n).stat().st_size > 1000 for n in names)
+
+
+def test_paired_differences_also_renders_stats_without_holm_values(tmp_path):
+    """Stats files written before `p_holm` existed still render (raw p, filled = CI excludes 0)."""
+    res = json.loads(stats(tmp_path).read_text())
+    assert all("p_holm" in d for d in res["pairs"].values())
+    for d in res["pairs"].values():
+        del d["p_holm"]
+    figures.differences(res, tmp_path)
+    assert (tmp_path / "paired_differences.png").stat().st_size > 1000

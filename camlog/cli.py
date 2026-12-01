@@ -1,6 +1,7 @@
 """`camlog`: identify a camera's Log curve from a few frames, without any LLM.
 
     camlog predict FRAME [FRAME ...] [--ckpt PATH ...] [--top K] [--json] [--abstain-threshold T]
+    camlog predict FRAME [FRAME ...] --formula-only [--json]   (no checkpoint: the formula check alone)
     camlog curves [--json]
     camlog demo [--ckpt PATH ...] [--host H] [--port N]   (local web app; needs the `demo` extra)
     camlog agent | analyse | train ...      (the module CLIs camlog.agent_cli / camlog.analysis / camlog.train)
@@ -312,6 +313,37 @@ def analyse(frames: Sequence[Frame], ckpts: Sequence[Path], top: int, threshold:
             "formula_check": fc}
 
 
+def analyse_formula_only(frames: Sequence[Frame]) -> dict:
+    """`predict --formula-only`: the formula check alone, for when no specialist checkpoint is available.
+
+    The formula check can only rule curves out; it cannot rank the survivors, so the prediction is always
+    ``undetermined`` and the useful output is the list of curves the frames are still consistent with.
+    """
+    from camlog.measure import CURVE_IDS
+
+    if not frames:
+        raise CLIError("no frames")
+    fc = formula_check(frames)
+    return {"mode": "formula_only", "prediction": UNDETERMINED, "frames": [f.name for f in frames],
+            "checkpoints": [], "not_excluded": [c for c in CURVE_IDS if c not in fc["ruled_out"]],
+            "formula_check": fc}
+
+
+def render_formula_only(res: dict) -> str:
+    """Human-readable output of `camlog predict --formula-only`."""
+    fc, n = res["formula_check"], len(res["frames"])
+    lines = [f"{n} frame(s), formula check only (no specialist checkpoint)",
+             f"Prediction: {UNDETERMINED}  (the formula check rules curves out but cannot rank the rest)", ""]
+    if fc["ruled_out"]:
+        lines.append("Ruled out by the published formulas (frames): "
+                     + ", ".join(f"{c} ({m}/{n})" for c, m in fc["ruled_out"].items()))
+    else:
+        lines.append("No curve is ruled out by the published formulas.")
+    lines.append("Not excluded (passing proves nothing): " + (", ".join(res["not_excluded"]) or "none"))
+    lines.append("For a ranking, pass a specialist checkpoint with --ckpt (see docs/cli.md).")
+    return "\n".join(lines)
+
+
 def _table(head: list[str], rows: list[list[str]]) -> list[str]:
     """Left-aligned plain-text columns (no dependency on a table library)."""
     widths = [max(len(h), *(len(r[j]) for r in rows)) for j, h in enumerate(head)]
@@ -425,6 +457,9 @@ def build_parser() -> argparse.ArgumentParser:
                         "threshold calibrated on real_dev in docs/stats/selective_test.md if present, else never; "
                         "'none' = never abstain")
     p.add_argument("--no-check", action="store_true", help="skip the formula check (candidate_check)")
+    p.add_argument("--formula-only", action="store_true",
+                   help="run the formula check alone, without the specialist (no checkpoint or PyTorch needed); "
+                        "it lists the curves the frames rule out and always answers 'undetermined'")
 
     c = sub.add_parser("curves", help="supported curves with their black / grey / white code values")
     c.add_argument("--json", action="store_true", help="machine-readable output")
@@ -485,7 +520,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             return run_demo(a, threshold, source)
         if a.top < 1:
             raise CLIError("--top must be at least 1")
-        res = predict(a.frames, resolve_checkpoints(a.ckpt), a.top, threshold, source, check=not a.no_check)
+        if a.formula_only:
+            if a.ckpt or a.no_check:
+                raise CLIError("--formula-only runs no specialist and only the formula check; "
+                               "it cannot be combined with --ckpt or --no-check")
+            res = analyse_formula_only(read_inputs(a.frames))
+            print(json.dumps(res, indent=1, allow_nan=False) if a.json else render_formula_only(res))
+            return 0
+        try:
+            ckpts = resolve_checkpoints(a.ckpt)
+        except CLIError as ex:
+            raise CLIError(f"{ex} To run the formula check alone, use --formula-only.") from None
+        res = predict(a.frames, ckpts, a.top, threshold, source, check=not a.no_check)
         print(json.dumps(res, indent=1, allow_nan=False) if a.json else render_predict(res))
         return 0
     except CLIError as ex:

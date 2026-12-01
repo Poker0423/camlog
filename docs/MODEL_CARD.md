@@ -89,13 +89,13 @@ Real test slice: 265 Log clips and 58 graded not-Log clips, one score per clip (
 | Reference: Claude Opus 5.5 + measurement tools | 0.166 [0.128, 0.206] | 0.328 [0.277, 0.381] | 0.264 [0.217, 0.315] | 0.534 [0.414, 0.647] | 0.004 [0.000, 0.009] |
 | Reference: Claude Opus 5.5 + tools + this specialist as a tool | 0.230 [0.185, 0.279] | 0.400 [0.345, 0.455] | 0.338 [0.283, 0.392] | 0.922 [0.845, 0.983] | 0.009 [0.002, 0.021] |
 
-Paired differences in Log accuracy on the same clips:
+Paired differences in Log accuracy on the same clips (p (Holm): adjusted over all 9 paired tests of `docs/stats/test.md`):
 
-| a - b | difference | p | clips a better / b better |
-|---|---|---|---|
-| specialist:seeds - formula:formula | +0.083 [+0.031, +0.135] | 0.0016 | 60 / 21 |
-| specialist:seeds - opus:full | +0.004 [-0.056, +0.062] | 0.9054 | 63 / 56 |
-| opus:expert - specialist:seeds | +0.060 [+0.025, +0.097] | 0.0004 | 44 / 29 |
+| a - b | difference | p | p (Holm) | clips a better / b better |
+|---|---|---|---|---|
+| specialist:seeds - formula:formula | +0.083 [+0.031, +0.135] | 0.0016 | 0.0096 | 60 / 21 |
+| specialist:seeds - opus:full | +0.004 [-0.056, +0.062] | 0.9054 | 1.0000 | 63 / 56 |
+| opus:expert - specialist:seeds | +0.060 [+0.025, +0.097] | 0.0004 | 0.0028 | 44 / 29 |
 
 Reject option (max softmax of the seed ensemble, threshold set on real_dev for 80 % coverage, `raw` rule; source: `docs/stats/selective_test.json`):
 

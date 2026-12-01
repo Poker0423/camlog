@@ -3,15 +3,21 @@
 Source: `docs/stats/test.md` / `test.json` (`python -m camlog.analysis`), figures in `docs/figures/`.
 265 Log clips + 58 graded not-Log clips, never used for tuning. One score per clip (mean over 2 option orders for
 Opus, over 3 seeds for the specialist); 95 % CIs from 10 000 clip-bootstrap resamples; differences are paired.
+p is the two-sided paired bootstrap p; p_Holm is Holm-Bonferroni adjusted over the 9 paired tests of
+`docs/stats/test.md` (all reported, none dropped).
 
 1. **Tools help, and the specialist as a tool helps most.** Opus Log accuracy: view only 0.104 [0.072, 0.138]
-   → measurement tools 0.166 [0.128, 0.206] → tools + specialist 0.230 [0.185, 0.279]. Every step is
-   significant in a paired test (+0.062, p = 0.002; +0.064, p = 0.027; view→expert +0.126, p < 0.001).
+   → measurement tools 0.166 [0.128, 0.206] → tools + specialist 0.230 [0.185, 0.279]. Frames only → tools is
+   +0.062 (p = 0.0016, p_Holm = 0.010) and frames only → tools + specialist is +0.126 (p = 0.0001,
+   p_Holm = 0.0009). The middle step, tools → tools + specialist (+0.064, p = 0.027), does **not** survive the
+   Holm correction (p_Holm = 0.081), so "the specialist adds to the measurement tools" is suggestive, not
+   established.
 2. **A classifier trained only on synthetic renders transfers to real footage.** Specialist (3 seeds)
-   0.170 [0.133, 0.211] vs the formula baseline 0.087 (+0.083, p = 0.001), and it detects graded not-Log footage at
-   0.97 recall. It matches Opus with measurement tools (+0.004, p = 0.9) at a tiny fraction of the cost, on CPU.
+   0.170 [0.133, 0.211] vs the formula baseline 0.087 (+0.083, p = 0.0016, p_Holm = 0.010), and it detects graded
+   not-Log footage at 0.97 recall. It matches Opus with measurement tools (+0.004, p = 0.91) at a tiny fraction of
+   the cost, on CPU. Its edge over Opus frames-only (+0.066, p = 0.020) does not survive Holm (p_Holm = 0.079).
 3. **The LLM adds value over the tool it is given.** Opus + specialist beats the exact checkpoint it was offered by
-   +0.072 (p < 0.001; 33 clips better vs 5 worse). It follows the specialist 69 % of the time; when they disagree the
+   +0.072 (p = 0.0002, p_Holm = 0.0016; 33 clips better vs 5 worse). It follows the specialist 69 % of the time; when they disagree the
    LLM is right 47 times and the specialist 9 times (106 both wrong).
 4. **Without evidence, Opus answers by prior: "S-Log3".** View-only and tools-only Opus answer S-Log3 for 45 % and
    51 % of Log clips (gold share 9 %), prediction entropy 2.0 / 2.4 bits. With the specialist the answer
@@ -29,3 +35,7 @@ Opus, over 3 seeds for the specialist); 95 % CIs from 10 000 clip-bootstrap resa
 Caveats: Claude results run through the Claude Code CLI backend (frames via an MCP `view_frame` tool), not the
 paper's raw API path; both rotations share the same frames, so CIs resample clips, not calls. GPT-6.2 Sol has
 only a partial run on the dev slice (it stopped at the subscription's usage cap; `results/README.md`).
+
+Multiple comparisons: the 9 paired tests share the same clips; `docs/stats/test.md` reports each raw bootstrap p
+next to its Holm-Bonferroni adjusted value (Holm, S. (1979). A Simple Sequentially Rejective Multiple Test
+Procedure. *Scandinavian Journal of Statistics* 6(2), 65-70).

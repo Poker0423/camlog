@@ -31,13 +31,14 @@ so you can see the mistake. Full 82 s video: [docs/demo/demo.mp4](docs/demo/demo
 ![Accuracy on the 265 Log clips of the held-out real test slice, with 95 % bootstrap CIs](docs/figures/accuracy_ci.png)
 
 Held-out real test slice: 265 Log clips and 58 graded not-Log clips. It was never used for tuning. Brackets are
-95 % clip-bootstrap CIs (10 000 resamples) and differences are paired on the same clips. Source:
-[docs/stats/test.md](docs/stats/test.md).
+95 % clip-bootstrap CIs (10 000 resamples) and differences are paired on the same clips; p-values are
+Holm-adjusted over all 9 paired tests. Source: [docs/stats/test.md](docs/stats/test.md).
 
 1. **Measurement tools help an LLM, and the specialist offered as a tool helps most.** Claude Opus 5.5's Log
    accuracy goes from 0.104 with frames only, to 0.166 with measurement tools, to 0.230 [0.185, 0.279] when the
    specialist is one of the tools. The paired gain from frames only to tools + specialist is +0.126
-   [+0.070, +0.181] (p = 0.0001).
+   [+0.070, +0.181] (Holm p = 0.0009); the step from tools to tools + specialist alone (+0.064) is not significant
+   after the correction (Holm p = 0.081).
 2. **A classifier trained only on synthetic renders transfers to real footage.** The specialist (mean of 3
    seeds) reaches 0.170 [0.133, 0.211], against 0.087 [0.053, 0.121] for the training-free formula baseline
    (paired +0.083 [+0.031, +0.135]). It finds graded not-Log footage with 0.971 recall. Its accuracy equals
@@ -67,7 +68,8 @@ python -m venv .venv && . .venv/bin/activate
 make setup                      # camlog with all extras + cameralogbench at the pinned commit
 make test                       # CPU test suite, no data needed (about 15 s)
 camlog curves                   # the 15 curves with their black / 18 % grey / 90 % white code values
-camlog predict camlog/demo/examples/piazza_slog3_{1,2,3}.webp --ckpt camera_both.pt   # or: camlog predict clip.mov
+camlog predict camlog/demo/examples/piazza_slog3_{1,2,3}.webp --formula-only   # works without trained weights
+camlog predict camlog/demo/examples/piazza_slog3_{1,2,3}.webp --ckpt camera_both.pt   # specialist ranking (or: clip.mov)
 camlog demo                     # local web app on http://127.0.0.1:7860
 ```
 
@@ -75,8 +77,9 @@ camlog demo                     # local web app on http://127.0.0.1:7860
 an NVIDIA GPU, `make setup TORCH_INDEX=https://download.pytorch.org/whl/cpu` installs the CPU build instead, as
 CI does. For a lighter install, use `pip install -e '.[model]'` plus the `cameralogbench` line from the
 `Makefile`'s `setup` target. **The trained weights are not published yet** (licence to be decided). Until then,
-`predict` needs a checkpoint you trained yourself (`make train`), and `camlog demo` without a checkpoint runs the
-formula check only. [docs/cli.md](docs/cli.md) has every option and an annotated example run.
+`predict --formula-only` and `camlog demo` run the formula check alone (it rules curves out but cannot rank the
+rest), and the specialist ranking needs a checkpoint you trained yourself (`make train`, GPU).
+[docs/cli.md](docs/cli.md) has every option and an annotated example run.
 
 Docker (CPU only, no Python install; [docs/DOCKER.md](docs/DOCKER.md)):
 
@@ -180,8 +183,8 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
 - [Model card](docs/MODEL_CARD.md) of the specialist · [Upstream drafts](docs/upstream/README.md) (OpenCV 5 EXR
   patch, `tools` tier PR; not submitted)
 - Findings: [test slice](docs/findings_test.md) · [selective prediction](docs/findings_selective.md)
-- [Demo script and media](docs/demo/SCRIPT.md) · [Open items](docs/TODO.md) · [Changelog](CHANGELOG.md) ·
-  [Contributing](CONTRIBUTING.md)
+- [Demo script and media](docs/demo/SCRIPT.md) · [Open items](docs/TODO.md) · [Review notes](docs/review_notes.md)
+  (strengths and ranked weaknesses) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ## Limitations
 
