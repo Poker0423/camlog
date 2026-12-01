@@ -1,0 +1,15 @@
+# Allowlist: the image needs only the package, its metadata and the abstain-threshold report (see Dockerfile).
+# Everything else stays out of the build context: .git, tests and their caches, docs figures, results/, and any
+# local data/, runs/, splits/ or checkpoints.
+*
+!pyproject.toml
+!LICENSE
+!camlog/
+!docs/stats/selective_test.md
+!docs/stats/selective_test.json
+
+# never send these, even from inside the allowed paths
+**/__pycache__
+**/*.py[cod]
+**/*.egg-info
+**/*.pt

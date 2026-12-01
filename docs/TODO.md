@@ -39,6 +39,13 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   `svg.hashsalt` and `metadata={"Date": None}` in `camlog.figures` / `camlog.selective`.
 - [ ] Poly Haven's asset list grows, so `camlog.synth.sources fetch` returns a different training set later.
   Ship the 973 asset ids used (`data_train/hdri/sources.jsonl`, CC0 metadata) and add `fetch --assets-from`.
+- [ ] Docker (task 06): the image has never been built here (no Docker daemon); task 07's CI must build it and
+  run `docker run --rm camlog --help` and `camlog curves`. `tests/test_docker.py` checks only the static
+  consistency (COPY paths, `.dockerignore`, pins, extras, `BENCH_REF`).
+- [ ] Docker (task 06 → task 10): once the demo exists, build with `CAMLOG_EXTRAS=model,demo` (make it the
+  `Dockerfile` default), `EXPOSE` the demo port, and add the `docker run -p` line to `docs/DOCKER.md`.
+- [ ] Docker: once the weights are published, consider a `camlog fetch-weights`-style download (or a documented
+  volume at `/home/camlog/.cache/camlog`) so `docker run` needs no `CAMLOG_CKPT` mount.
 - [ ] Reproduction (task 05): publish the three recorded specialist checkpoints (`camera_both`, `_s1`, `_s2`;
   their sha256 values are in `tests/expected/specialist_dev.json`) as a release asset. Then set `WEIGHTS_URL` in
   `camlog/cli.py` and document the download in `docs/REPRODUCE.md`. Until then, an outsider's `make
