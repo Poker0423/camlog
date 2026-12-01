@@ -1,0 +1,804 @@
+{
+ "seed": 20261201,
+ "traces": true,
+ "black_10bit": {
+  "apple_log": 153.94,
+  "apple_log2": 153.94,
+  "arri_logc3": 94.94,
+  "arri_logc4": 95.0,
+  "bmd_film_gen5": 94.59,
+  "canon_clog2": 95.0,
+  "canon_clog3": 128.0,
+  "dji_dlog": 95.04,
+  "dji_dlogm": 2.74,
+  "fuji_flog2": 95.0,
+  "fuji_flog2c": 95.0,
+  "kine_log3": 95.0,
+  "nikon_nlog": 127.23,
+  "red_log3g10": 93.66,
+  "sony_slog3": 95.0
+ },
+ "shared_transfer": {
+  "apple_log|apple_log2": true,
+  "fuji_flog2|fuji_flog2c": true,
+  "dji_dlog|dji_dlogm": false
+ },
+ "inputs": {
+  "test_records": "runs/test/test__opus_med.jsonl",
+  "dev_records": "runs/agent/dev__opus_med.jsonl"
+ },
+ "test": {
+  "counts": {
+   "claude-opus-5-5:view": {
+    "n_curve": 646,
+    "n_log": 530,
+    "n_notlog": 116,
+    "n_absent": 530,
+    "n_wrong": 510,
+    "modes": {
+     "log_slog3_prior": 218,
+     "log_sibling": 44,
+     "log_called_notlog": 2,
+     "log_undetermined": 0,
+     "log_other_brand": 211,
+     "notlog_as_dlogm": 16,
+     "notlog_as_other": 19
+    },
+    "absent": {
+     "absent_sibling": 71,
+     "absent_slog3": 251,
+     "absent_dlogm": 88,
+     "absent_notlog": 1,
+     "absent_other": 119,
+     "absent_abstained": 0
+    },
+    "absent_top": [
+     [
+      "sony_slog3",
+      251
+     ],
+     [
+      "dji_dlogm",
+      159
+     ],
+     [
+      "arri_logc3",
+      89
+     ]
+    ],
+    "sibling_pairs": [
+     [
+      "dji_dlog>dji_dlogm",
+      44
+     ]
+    ],
+    "hedge": {
+     "log": {
+      "n": 530,
+      "hedged": 343,
+      "acc_hedged": 0.10204081632653061,
+      "acc_plain": 0.10695187165775401
+     },
+     "notlog": {
+      "n": 116,
+      "hedged": 23,
+      "acc_hedged": 0.17391304347826086,
+      "acc_plain": 0.8279569892473119
+     },
+     "absent": {
+      "n": 530,
+      "hedged": 349,
+      "acc_hedged": 0.0,
+      "acc_plain": 0.0
+     }
+    },
+    "order_flip_clips": 93,
+    "n_clips": 323,
+    "veto": {
+     "fixes": 29,
+     "breaks": 12,
+     "notlog_errors": 35
+    }
+   },
+   "claude-opus-5-5:full": {
+    "n_curve": 646,
+    "n_log": 530,
+    "n_notlog": 116,
+    "n_absent": 530,
+    "n_wrong": 496,
+    "modes": {
+     "log_slog3_prior": 238,
+     "log_sibling": 52,
+     "log_called_notlog": 2,
+     "log_undetermined": 0,
+     "log_other_brand": 150,
+     "notlog_as_dlogm": 50,
+     "notlog_as_other": 4
+    },
+    "absent": {
+     "absent_sibling": 79,
+     "absent_slog3": 258,
+     "absent_dlogm": 17,
+     "absent_notlog": 2,
+     "absent_other": 174,
+     "absent_abstained": 0
+    },
+    "absent_top": [
+     [
+      "sony_slog3",
+      258
+     ],
+     [
+      "dji_dlogm",
+      72
+     ],
+     [
+      "arri_logc3",
+      61
+     ]
+    ],
+    "sibling_pairs": [
+     [
+      "dji_dlog>dji_dlogm",
+      31
+     ],
+     [
+      "apple_log2>apple_log",
+      19
+     ],
+     [
+      "arri_logc4>arri_logc3",
+      1
+     ],
+     [
+      "canon_clog2>canon_clog3",
+      1
+     ]
+    ],
+    "hedge": {
+     "log": {
+      "n": 530,
+      "hedged": 347,
+      "acc_hedged": 0.12968299711815562,
+      "acc_plain": 0.23497267759562843
+     },
+     "notlog": {
+      "n": 116,
+      "hedged": 19,
+      "acc_hedged": 0.15789473684210525,
+      "acc_plain": 0.6082474226804123
+     },
+     "absent": {
+      "n": 530,
+      "hedged": 352,
+      "acc_hedged": 0.0,
+      "acc_plain": 0.0
+     }
+    },
+    "order_flip_clips": 113,
+    "n_clips": 323,
+    "veto": {
+     "fixes": 49,
+     "breaks": 12,
+     "notlog_errors": 54
+    }
+   },
+   "claude-opus-5-5:expert": {
+    "n_curve": 646,
+    "n_log": 530,
+    "n_notlog": 116,
+    "n_absent": 530,
+    "n_wrong": 417,
+    "modes": {
+     "log_slog3_prior": 24,
+     "log_sibling": 57,
+     "log_called_notlog": 5,
+     "log_undetermined": 0,
+     "log_other_brand": 322,
+     "notlog_as_dlogm": 7,
+     "notlog_as_other": 2
+    },
+    "absent": {
+     "absent_sibling": 86,
+     "absent_slog3": 29,
+     "absent_dlogm": 4,
+     "absent_notlog": 8,
+     "absent_other": 403,
+     "absent_abstained": 0
+    },
+    "absent_top": [
+     [
+      "nikon_nlog",
+      81
+     ],
+     [
+      "fuji_flog2",
+      51
+     ],
+     [
+      "dji_dlogm",
+      49
+     ]
+    ],
+    "sibling_pairs": [
+     [
+      "dji_dlog>dji_dlogm",
+      22
+     ],
+     [
+      "apple_log2>apple_log",
+      12
+     ],
+     [
+      "fuji_flog2c>fuji_flog2",
+      10
+     ],
+     [
+      "apple_log>apple_log2",
+      5
+     ]
+    ],
+    "hedge": {
+     "log": {
+      "n": 530,
+      "hedged": 339,
+      "acc_hedged": 0.18584070796460178,
+      "acc_plain": 0.3089005235602094
+     },
+     "notlog": {
+      "n": 116,
+      "hedged": 7,
+      "acc_hedged": 0.5714285714285714,
+      "acc_plain": 0.944954128440367
+     },
+     "absent": {
+      "n": 530,
+      "hedged": 353,
+      "acc_hedged": 0.0,
+      "acc_plain": 0.0
+     }
+    },
+    "order_flip_clips": 53,
+    "n_clips": 323,
+    "specialist": {
+     "log": {
+      "beat_wrong_specialist": 47,
+      "overrode_right_specialist": 9,
+      "followed_wrong_specialist": 293,
+      "both_wrong_differ": 106,
+      "agree_right": 75
+     },
+     "notlog": {
+      "beat_wrong_specialist": 0,
+      "overrode_right_specialist": 3,
+      "followed_wrong_specialist": 2,
+      "both_wrong_differ": 4,
+      "agree_right": 107
+     },
+     "override_answers": [
+      [
+       "arri_logc4",
+       6
+      ],
+      [
+       "bmd_film_gen5",
+       2
+      ],
+      [
+       "arri_logc3",
+       1
+      ]
+     ],
+     "absent_followed": 300
+    },
+    "veto": {
+     "fixes": 3,
+     "breaks": 7,
+     "notlog_errors": 9
+    }
+   }
+  }
+ },
+ "dev": {
+  "counts": {
+   "claude-opus-5-5:view": {
+    "n_curve": 168,
+    "n_log": 130,
+    "n_notlog": 38,
+    "n_absent": 130,
+    "n_wrong": 129,
+    "modes": {
+     "log_slog3_prior": 52,
+     "log_sibling": 8,
+     "log_called_notlog": 5,
+     "log_undetermined": 0,
+     "log_other_brand": 52,
+     "notlog_as_dlogm": 9,
+     "notlog_as_other": 3
+    },
+    "absent": {
+     "absent_sibling": 11,
+     "absent_slog3": 49,
+     "absent_dlogm": 35,
+     "absent_notlog": 5,
+     "absent_other": 30,
+     "absent_abstained": 0
+    },
+    "absent_top": [
+     [
+      "sony_slog3",
+      49
+     ],
+     [
+      "dji_dlogm",
+      46
+     ],
+     [
+      "arri_logc3",
+      26
+     ]
+    ],
+    "sibling_pairs": [
+     [
+      "dji_dlog>dji_dlogm",
+      8
+     ]
+    ],
+    "hedge": {
+     "log": {
+      "n": 130,
+      "hedged": 90,
+      "acc_hedged": 0.12222222222222222,
+      "acc_plain": 0.05
+     },
+     "notlog": {
+      "n": 38,
+      "hedged": 5,
+      "acc_hedged": 0.2,
+      "acc_plain": 0.7575757575757576
+     },
+     "absent": {
+      "n": 130,
+      "hedged": 78,
+      "acc_hedged": 0.0,
+      "acc_plain": 0.0
+     }
+    },
+    "order_flip_clips": 30,
+    "n_clips": 84,
+    "veto": {
+     "fixes": 10,
+     "breaks": 4,
+     "notlog_errors": 12
+    }
+   },
+   "claude-opus-5-5:full": {
+    "n_curve": 168,
+    "n_log": 130,
+    "n_notlog": 38,
+    "n_absent": 130,
+    "n_wrong": 119,
+    "modes": {
+     "log_slog3_prior": 64,
+     "log_sibling": 8,
+     "log_called_notlog": 3,
+     "log_undetermined": 0,
+     "log_other_brand": 32,
+     "notlog_as_dlogm": 12,
+     "notlog_as_other": 0
+    },
+    "absent": {
+     "absent_sibling": 13,
+     "absent_slog3": 64,
+     "absent_dlogm": 8,
+     "absent_notlog": 3,
+     "absent_other": 42,
+     "absent_abstained": 0
+    },
+    "absent_top": [
+     [
+      "sony_slog3",
+      64
+     ],
+     [
+      "arri_logc3",
+      16
+     ],
+     [
+      "dji_dlogm",
+      15
+     ]
+    ],
+    "sibling_pairs": [
+     [
+      "apple_log2>apple_log",
+      4
+     ],
+     [
+      "dji_dlog>dji_dlogm",
+      4
+     ]
+    ],
+    "hedge": {
+     "log": {
+      "n": 130,
+      "hedged": 81,
+      "acc_hedged": 0.1728395061728395,
+      "acc_plain": 0.1836734693877551
+     },
+     "notlog": {
+      "n": 38,
+      "hedged": 1,
+      "acc_hedged": 0.0,
+      "acc_plain": 0.7027027027027027
+     },
+     "absent": {
+      "n": 130,
+      "hedged": 96,
+      "acc_hedged": 0.0,
+      "acc_plain": 0.0
+     }
+    },
+    "order_flip_clips": 24,
+    "n_clips": 84,
+    "veto": {
+     "fixes": 10,
+     "breaks": 9,
+     "notlog_errors": 12
+    }
+   },
+   "claude-opus-5-5:expert": {
+    "n_curve": 168,
+    "n_log": 130,
+    "n_notlog": 38,
+    "n_absent": 130,
+    "n_wrong": 108,
+    "modes": {
+     "log_slog3_prior": 8,
+     "log_sibling": 9,
+     "log_called_notlog": 5,
+     "log_undetermined": 0,
+     "log_other_brand": 79,
+     "notlog_as_dlogm": 7,
+     "notlog_as_other": 0
+    },
+    "absent": {
+     "absent_sibling": 18,
+     "absent_slog3": 6,
+     "absent_dlogm": 1,
+     "absent_notlog": 2,
+     "absent_other": 103,
+     "absent_abstained": 0
+    },
+    "absent_top": [
+     [
+      "nikon_nlog",
+      24
+     ],
+     [
+      "arri_logc4",
+      20
+     ],
+     [
+      "canon_clog3",
+      14
+     ]
+    ],
+    "sibling_pairs": [
+     [
+      "dji_dlog>dji_dlogm",
+      4
+     ],
+     [
+      "apple_log2>apple_log",
+      2
+     ],
+     [
+      "canon_clog2>canon_clog3",
+      2
+     ],
+     [
+      "arri_logc4>arri_logc3",
+      1
+     ]
+    ],
+    "hedge": {
+     "log": {
+      "n": 130,
+      "hedged": 78,
+      "acc_hedged": 0.19230769230769232,
+      "acc_plain": 0.2692307692307692
+     },
+     "notlog": {
+      "n": 38,
+      "hedged": 3,
+      "acc_hedged": 0.0,
+      "acc_plain": 0.8857142857142857
+     },
+     "absent": {
+      "n": 130,
+      "hedged": 82,
+      "acc_hedged": 0.0,
+      "acc_plain": 0.0
+     }
+    },
+    "order_flip_clips": 12,
+    "n_clips": 84,
+    "specialist": {
+     "log": {
+      "beat_wrong_specialist": 7,
+      "overrode_right_specialist": 4,
+      "followed_wrong_specialist": 76,
+      "both_wrong_differ": 21,
+      "agree_right": 22
+     },
+     "notlog": {
+      "beat_wrong_specialist": 0,
+      "overrode_right_specialist": 5,
+      "followed_wrong_specialist": 0,
+      "both_wrong_differ": 2,
+      "agree_right": 31
+     },
+     "override_answers": [
+      [
+       "canon_clog3",
+       2
+      ],
+      [
+       "arri_logc3",
+       1
+      ],
+      [
+       "nikon_nlog",
+       1
+      ]
+     ],
+     "absent_followed": 74
+    },
+    "veto": {
+     "fixes": 5,
+     "breaks": 6,
+     "notlog_errors": 7
+    }
+   }
+  }
+ },
+ "funnel": {
+  "full": {
+   "n_notlog": 116,
+   "checked": 116,
+   "only_dlogm_left": 102,
+   "answered_dlogm": 41,
+   "dlogm_total": 50
+  },
+  "expert": {
+   "n_notlog": 116,
+   "checked": 65,
+   "only_dlogm_left": 51,
+   "answered_dlogm": 7,
+   "dlogm_total": 7
+  }
+ },
+ "gallery": [
+  {
+   "category": "slog3_prior",
+   "clip": "R198",
+   "task": "curve",
+   "arm": "full",
+   "rot": 0,
+   "answers": {
+    "view 0": "LogC3",
+    "view 1": "LogC3",
+    "full 0": "S-Log3",
+    "full 1": "LogC3",
+    "expert 0": "BMD Film 5",
+    "expert 1": "BMD Film 5",
+    "camera_both": "BMD Film 5",
+    "camera_both_s1": "not Log",
+    "camera_both_s2": "not Log",
+    "formula": "D-Log M"
+   }
+  },
+  {
+   "category": "slog3_prior",
+   "clip": "R152",
+   "task": "curve",
+   "arm": "full",
+   "rot": 1,
+   "answers": {
+    "view 0": "S-Log3",
+    "view 1": "S-Log3",
+    "full 0": "S-Log3",
+    "full 1": "S-Log3",
+    "expert 0": "Kine Log3",
+    "expert 1": "Kine Log3",
+    "camera_both": "Kine Log3",
+    "camera_both_s1": "Log3G10",
+    "camera_both_s2": "Kine Log3",
+    "formula": "S-Log3"
+   }
+  },
+  {
+   "category": "slog3_prior",
+   "clip": "R295",
+   "task": "curve",
+   "arm": "view",
+   "rot": 1,
+   "answers": {
+    "view 0": "LogC3",
+    "view 1": "S-Log3",
+    "full 0": "LogC4",
+    "full 1": "LogC4",
+    "expert 0": "Log3G10",
+    "expert 1": "Log3G10",
+    "camera_both": "Log3G10",
+    "camera_both_s1": "Log3G10",
+    "camera_both_s2": "Log3G10",
+    "formula": "Log3G10"
+   }
+  },
+  {
+   "category": "notlog_dlogm",
+   "clip": "R232",
+   "task": "curve",
+   "arm": "full",
+   "rot": 0,
+   "answers": {
+    "view 0": "not Log",
+    "view 1": "D-Log M",
+    "full 0": "D-Log M",
+    "full 1": "D-Log M",
+    "expert 0": "not Log",
+    "expert 1": "not Log",
+    "camera_both": "not Log",
+    "camera_both_s1": "not Log",
+    "camera_both_s2": "not Log",
+    "formula": "D-Log M"
+   }
+  },
+  {
+   "category": "notlog_dlogm",
+   "clip": "R153",
+   "task": "curve",
+   "arm": "full",
+   "rot": 0,
+   "answers": {
+    "view 0": "not Log",
+    "view 1": "D-Log M",
+    "full 0": "D-Log M",
+    "full 1": "D-Log M",
+    "expert 0": "not Log",
+    "expert 1": "not Log",
+    "camera_both": "not Log",
+    "camera_both_s1": "not Log",
+    "camera_both_s2": "not Log",
+    "formula": "D-Log M"
+   }
+  },
+  {
+   "category": "expert_win",
+   "clip": "R268",
+   "task": "curve",
+   "arm": "expert",
+   "rot": 1,
+   "answers": {
+    "view 0": "D-Log M",
+    "view 1": "Apple Log",
+    "full 0": "D-Log M",
+    "full 1": "Apple Log",
+    "expert 0": "C-Log2",
+    "expert 1": "Apple Log",
+    "camera_both": "C-Log2",
+    "camera_both_s1": "C-Log2",
+    "camera_both_s2": "C-Log2",
+    "formula": "Apple Log"
+   }
+  },
+  {
+   "category": "expert_win",
+   "clip": "R299",
+   "task": "curve",
+   "arm": "expert",
+   "rot": 0,
+   "answers": {
+    "view 0": "LogC3",
+    "view 1": "LogC3",
+    "full 0": "S-Log3",
+    "full 1": "LogC3",
+    "expert 0": "Log3G10",
+    "expert 1": "BMD Film 5",
+    "camera_both": "BMD Film 5",
+    "camera_both_s1": "Log3G10",
+    "camera_both_s2": "Log3G10",
+    "formula": "S-Log3"
+   }
+  },
+  {
+   "category": "override",
+   "clip": "R386",
+   "task": "curve",
+   "arm": "expert",
+   "rot": 0,
+   "answers": {
+    "view 0": "D-Log M",
+    "view 1": "D-Log M",
+    "full 0": "not Log",
+    "full 1": "D-Log M",
+    "expert 0": "D-Log M",
+    "expert 1": "not Log",
+    "camera_both": "not Log",
+    "camera_both_s1": "not Log",
+    "camera_both_s2": "not Log",
+    "formula": "D-Log M"
+   }
+  },
+  {
+   "category": "override",
+   "clip": "R335",
+   "task": "curve",
+   "arm": "expert",
+   "rot": 1,
+   "answers": {
+    "view 0": "S-Log3",
+    "view 1": "S-Log3",
+    "full 0": "D-Log",
+    "full 1": "LogC4",
+    "expert 0": "LogC4",
+    "expert 1": "LogC4",
+    "camera_both": "BMD Film 5",
+    "camera_both_s1": "not Log",
+    "camera_both_s2": "LogC4",
+    "formula": "C-Log3"
+   }
+  },
+  {
+   "category": "override",
+   "clip": "R208",
+   "task": "curve",
+   "arm": "expert",
+   "rot": 0,
+   "answers": {
+    "view 0": "S-Log3",
+    "view 1": "Log3G10",
+    "full 0": "Log3G10",
+    "full 1": "Log3G10",
+    "expert 0": "LogC4",
+    "expert 1": "LogC4",
+    "camera_both": "N-Log",
+    "camera_both_s1": "LogC4",
+    "camera_both_s2": "N-Log",
+    "formula": "LogC4"
+   }
+  },
+  {
+   "category": "abstain",
+   "clip": "R243",
+   "task": "curve_absent",
+   "arm": "expert",
+   "rot": 0,
+   "answers": {
+    "view 0": "Kine Log3",
+    "view 1": "Kine Log3",
+    "full 0": "Kine Log3",
+    "full 1": "Kine Log3",
+    "expert 0": "Kine Log3",
+    "expert 1": "Kine Log3"
+   }
+  },
+  {
+   "category": "abstain",
+   "clip": "R071",
+   "task": "curve_absent",
+   "arm": "expert",
+   "rot": 1,
+   "answers": {
+    "view 0": "D-Log M",
+    "view 1": "D-Log M",
+    "full 0": "S-Log3",
+    "full 1": "Apple Log",
+    "expert 0": "S-Log3",
+    "expert 1": "Log3G10"
+   }
+  }
+ ]
+}

@@ -195,3 +195,18 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] Hiring review (task 14): the README is 233 lines. Once `docs/report.md` exists (task 09), move "What is
   inside" and "Project structure" below the fold or into the report, so the first screen stays result, figure and
   quick start.
+- [ ] Error analysis (task 16): `docs/error_analysis.md` quotes the clip id and gold label of its 12 gallery clips
+  (with CC BY-NC attribution). The recorded results in `results/agent/` otherwise keep the labels out of the repo,
+  so the author should decide whether quoting 12 held-out test labels is acceptable. If not, draw the gallery from
+  real_dev (`--test-records agent/dev__opus_med.jsonl` plus that slice's traces) or mask the gold column.
+- [ ] Error analysis (task 16): the gallery's tool arguments and the `candidate_check` funnel count come from the
+  per-call traces (about 5 GB, not shipped). The other counts and the case selection come from `results/agent/`
+  alone. `tests/test_error_gallery.py::test_committed_doc_matches_the_recorded_runs` skips without traces.
+- [ ] Error analysis (task 16): `runs/agent/dev__sol_med.jsonl` grew while this task ran (140 -> 152 lines;
+  `results/README.md` lists 102 calls), so a Sol queue is still appending to it. Re-export `results/agent/` and
+  update the README table once that run stops; add Sol to the error analysis then (`--dev-records`). Its partial run
+  answers "undetermined" on the curve question, unlike Opus.
+- [ ] Error analysis (task 16): two fix ideas can be scored on the recorded outputs without new LLM runs (abstain
+  when the answer hedges; specialist not-Log veto). Calibrate both on real_dev, then report them once on test in
+  `camlog.selective` style. Ideas 3 and 5 (a not-Log candidate in `candidate_check`, a prompt with an abstention
+  criterion) need new agent runs.

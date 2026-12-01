@@ -130,7 +130,9 @@ More figures: [paired differences](docs/figures/paired_differences.png),
 [confusions](docs/figures/confusions.png), [risk-coverage](docs/figures/risk_coverage.png).
 
 Write-ups: [docs/findings_test.md](docs/findings_test.md) (main findings and caveats) and
-[docs/findings_selective.md](docs/findings_selective.md) (can the specialist know when it does not know?).
+[docs/findings_selective.md](docs/findings_selective.md) (can the specialist know when it does not know?), and
+[docs/error_analysis.md](docs/error_analysis.md) (how the agents fail: failure-mode counts, a 12-case gallery from
+the traces, ideas for fixes).
 
 ## Reproduce
 

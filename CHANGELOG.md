@@ -26,6 +26,9 @@ The first version. Nothing has been tagged or published yet.
   `demo`, plus the module CLIs (`docs/cli.md`).
 - **Web demo** (`camlog demo`, gradio) with three CC0 example clips, and automatically recorded demo media
   (`docs/demo/`).
+- **Error analysis of the agents** (`scripts/error_gallery.py`, `docs/error_analysis.md`): failure-mode
+  taxonomy with script-computed counts over the whole test slice (dev as replication), a seeded, stratified
+  12-case gallery from the traces (text only, no frames), and fix ideas.
 - **Recorded agent results** without the benchmark's labels; the label-revealing parts are encrypted
   (`camlog.results`, `results/agent/`).
 - **Reproduction**: `make reproduce-small` (CPU check against `tests/expected/`), `make reproduce` (everything
