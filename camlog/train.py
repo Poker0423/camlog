@@ -24,6 +24,11 @@ from camlog.model import Net, load_frame
 from camlog.synth.render import ARMS, CLASSES, LOG_CLASSES, Renderer
 
 
+def _autocast(device: torch.device, bf16: bool | None = None):
+    """bfloat16 autocast; by default on CUDA only (as in the recorded runs), so the CPU runs in float32."""
+    return torch.autocast(device.type, dtype=torch.bfloat16, enabled=device.type == "cuda" if bf16 is None else bf16)
+
+
 def batch(crops: np.ndarray, n: int, rng: np.random.Generator, device) -> torch.Tensor:
     idx = np.sort(rng.choice(len(crops), n, replace=False))
     x = torch.from_numpy(crops[idx]).to(device).permute(0, 3, 1, 2).float()
@@ -42,7 +47,7 @@ def eval_synth(net: Net, crops: np.ndarray, arm: str, device, seed: int = 1234) 
         for c in range(len(CLASSES)):
             cls = torch.full((len(x),), c, device=device, dtype=torch.long)
             q = ren(x, cls, g)
-            with torch.autocast("cuda", dtype=torch.bfloat16):
+            with _autocast(torch.device(device)):
                 pred = net(q).argmax(1)
             hit[c] += (pred == cls).sum().item()
             tot[c] += len(x)
@@ -51,8 +56,15 @@ def eval_synth(net: Net, crops: np.ndarray, arm: str, device, seed: int = 1234) 
 
 
 @torch.no_grad()
-def predict_items(net: Net, annotations: str, data_root: str, device) -> list[dict]:
-    """One row per clip of the `curve` task: gold, class probabilities, top-2."""
+def predict_items(net: Net, annotations: str, data_root: str, device, bf16: bool | None = None) -> list[dict]:
+    """One row per clip of the `curve` task: gold, class probabilities, top-2.
+
+    The forward pass runs under bfloat16 autocast on CUDA (how the recorded evaluations were made) and in
+    float32 elsewhere, unless ``bf16`` says otherwise. The precision matters: on the CPU in float32 the
+    recorded seed-1 checkpoint changes 4 of its 84 real_dev answers, whereas CPU bf16 reproduces the recorded
+    GPU answers of all three seeds (see docs/REPRODUCE.md).
+    """
+    device = torch.device(device)
     rows = []
     items = [json.loads(line) for line in open(annotations, encoding="utf-8") if line.strip()]
     for it in items:
@@ -61,7 +73,7 @@ def predict_items(net: Net, annotations: str, data_root: str, device) -> list[di
         inp = it["input"]
         paths = inp.get("frames_webp") or [inp["image_webp"]]
         q = torch.from_numpy(np.stack([load_frame(Path(data_root) / p) for p in paths])).to(device).float()
-        with torch.autocast("cuda", dtype=torch.bfloat16):
+        with _autocast(device, bf16):
             logp = F.log_softmax(net(q).float(), 1)
         p = F.softmax(logp.mean(0), 0).cpu().numpy()
         order = np.argsort(-p)
@@ -106,7 +118,7 @@ def main(argv=None) -> int:
     ap.add_argument("--eval", nargs="*", default=[], help="name=annotations.jsonl")
     ap.add_argument("--data-root", default="data/CameraLogBench")
     ap.add_argument("--eval-only", action="store_true")
-    ap.add_argument("--device", default="cuda", help="torch device (cpu is only practical for smoke tests)")
+    ap.add_argument("--device", default="cuda", help="torch device; training is only practical on a GPU")
     a = ap.parse_args(argv)
 
     device = torch.device(a.device)
@@ -135,7 +147,7 @@ def main(argv=None) -> int:
             cls = torch.randint(0, len(CLASSES), (a.batch,), device=device, generator=g)
             q = ren(x, cls, g).contiguous(memory_format=torch.channels_last)
             net.train()
-            with torch.autocast("cuda", dtype=torch.bfloat16):
+            with _autocast(device):
                 logits = net(q)
             loss = F.cross_entropy(logits.float(), cls, label_smoothing=0.05)
             opt.zero_grad(set_to_none=True)

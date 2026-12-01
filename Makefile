@@ -1,0 +1,205 @@
+# One-command reproduction of camlog's numbers. See docs/REPRODUCE.md for hardware, timings and expected numbers.
+#
+#   make setup                     install camlog (+ model, data, plots, results, demo, dev extras) and the official benchmark code
+#   make data                      download CameraLogBench + Poly Haven HDRIs, verify, cut training crops
+#   make reproduce                 everything except paid agent calls (agent results come from results/agent/)
+#   make reproduce-small CKPT=...  CPU check (< 15 min): formula baseline + specialist on real_dev vs tests/expected
+#                                  (without CKPT: split + formula baseline only)
+#
+# Variables (override on the command line, e.g. `make train RUNS=/scratch/runs DEVICE=cuda:1`):
+PYTHON     ?= python
+DATA_ROOT  ?= data/CameraLogBench
+TRAIN_ROOT ?= data_train
+RUNS       ?= runs
+SPLITS     ?= splits
+DEVICE     ?= cuda
+WORKERS    ?= 8
+CKPT       ?= $(RUNS)/model/camera_both/ckpt.pt
+PRECISION  ?= bf16
+SMALL      ?= $(RUNS)/reproduce_small
+FIGURES    ?= $(RUNS)/figures
+STATS      ?= $(RUNS)/stats
+# Commit of github.com/MediaStorm-Tech/MediaStormBench the recorded numbers were computed with.
+BENCH_REF  ?= baf2ab1fcbf7f78cb845ac20c30e55b6b1f30459
+
+A      := $(DATA_ROOT)/annotations
+CROPS  := $(TRAIN_ROOT)/crops
+SEEDS  := camera_both camera_both_s1 camera_both_s2
+ABLATIONS := formula_both exposure_both camera_hist camera_image camera_both_long
+AGENT_RESULTS := test/test__opus_med agent/dev__opus agent/dev__opus_med agent/dev__sol_med
+EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl \
+            real_chart=$(A)/real_chart.jsonl reencode=$(A)/reencode.jsonl
+SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
+
+.PHONY: help setup data split baseline train ablations eval agent-results agent-dev agent-test analysis figures \
+        report-tables reproduce reproduce-small env-info lint lint-ci test demo-media
+
+help:  ## list the targets
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
+
+setup:  ## pip install camlog with all extras + the official cameralogbench package (pinned commit)
+	$(PYTHON) -m pip install "cameralogbench @ git+https://github.com/MediaStorm-Tech/MediaStormBench.git@$(BENCH_REF)#subdirectory=CameraLogBench"
+	$(PYTHON) -m pip install -e ".[model,data,plots,results,demo,dev]"
+
+data:  ## download + verify CameraLogBench (pinned revision), fetch Poly Haven HDRIs, cut training crops
+	$(PYTHON) scripts/download_data.py --data-root $(DATA_ROOT) --hdri-root $(TRAIN_ROOT)/hdri --crops-root $(CROPS) \
+	    --workers $(WORKERS)
+
+split:  ## real -> real_dev / real_test (seeded) and check the files are byte-identical to the recorded split
+	$(PYTHON) -m camlog.split --annotations $(A)/real.jsonl --out-dir $(SPLITS)
+	$(PYTHON) -m camlog.reproduce check --split-dir $(SPLITS)
+
+# formula baseline (CPU, minutes): every official subset, plus the held-out test slice used in the report
+baseline:  ## training-free formula baseline on every subset and on real_test (CPU)
+	@mkdir -p $(RUNS)/baseline $(RUNS)/test
+	for s in real real_chart synth_scene reencode; do \
+	  $(PYTHON) -m cameralogbench.evidence --annotations $(A)/$$s.jsonl --data-root $(DATA_ROOT) \
+	      --workers $(WORKERS) --out $(RUNS)/baseline/$${s}__formula.jsonl && \
+	  $(PYTHON) -m cameralogbench.eval.score --annotations $(A)/$$s.jsonl \
+	      --results $(RUNS)/baseline/$${s}__formula.jsonl --report $(RUNS)/baseline/$${s}_report || exit 1; \
+	done
+	for p in blind:none patches:synth_chart; do n=$${p%%:*}; \
+	  $(PYTHON) -m cameralogbench.evidence --annotations $(A)/synth_chart.jsonl --data-root $(DATA_ROOT) \
+	      --patches $${p##*:} --workers $(WORKERS) --out $(RUNS)/baseline/synth_chart_$${n}__formula.jsonl && \
+	  $(PYTHON) -m cameralogbench.eval.score --annotations $(A)/synth_chart.jsonl \
+	      --results $(RUNS)/baseline/synth_chart_$${n}__formula.jsonl --report $(RUNS)/baseline/synth_chart_$${n}_report \
+	      || exit 1; \
+	done
+	$(PYTHON) -m cameralogbench.evidence --annotations $(SPLITS)/real_test.jsonl --data-root $(DATA_ROOT) \
+	    --workers $(WORKERS) --out $(RUNS)/test/test__formula.jsonl
+	$(PYTHON) -m cameralogbench.eval.score --annotations $(SPLITS)/real_test.jsonl \
+	    --results $(RUNS)/test/test__formula.jsonl --report $(RUNS)/test/test_report_formula
+
+# specialist: synthetic renders only, 20k steps, evaluated on the dev slice and the benchmark's synthetic/chart sets.
+# A run whose ckpt.pt exists is not retrained.
+seed_of = $(if $(filter camera_both,$(1)),0,$(patsubst camera_both_s%,%,$(1)))
+$(foreach r,$(SEEDS),$(RUNS)/model/$(r)/ckpt.pt): $(RUNS)/model/%/ckpt.pt:
+	$(PYTHON) -m camlog.train --crops $(CROPS) --arm camera --branches both --seed $(call seed_of,$*) --steps 20000 \
+	    --device $(DEVICE) --out $(RUNS)/model/$* --eval $(EVAL_DEV) --data-root $(DATA_ROOT)
+
+train: $(foreach r,$(SEEDS),$(RUNS)/model/$(r)/ckpt.pt)  ## train the specialist, 3 seeds (GPU, ~30 min each on an RTX 5090)
+
+ablations:  ## dev-only ablations: training arm, branches, longer run (GPU, ~30-60 min each)
+	@set -e; for r in $(ABLATIONS); do \
+	  [ -f $(RUNS)/model/$$r/ckpt.pt ] && continue; \
+	  case $$r in formula_both) args="--arm formula --branches both";; exposure_both) args="--arm exposure --branches both";; \
+	    camera_hist) args="--arm camera --branches hist";; camera_image) args="--arm camera --branches image";; \
+	    camera_both_long) args="--arm camera --branches both --steps 40000";; esac; \
+	  $(PYTHON) -m camlog.train --crops $(CROPS) $$args --device $(DEVICE) --out $(RUNS)/model/$$r \
+	      --eval $(EVAL_DEV) --data-root $(DATA_ROOT); \
+	done
+
+# The frozen specialists on the held-out test slice. This is the one-time final evaluation of the report: run it to
+# reproduce, never to tune (tuning uses real_dev only).
+eval: train  ## evaluate the 3 frozen specialists on real_test (+ dev and the synthetic sets) (GPU)
+	@set -e; for r in $(SEEDS); do \
+	  $(PYTHON) -m camlog.train --crops $(CROPS) --out $(RUNS)/model/$$r --eval-only --device $(DEVICE) \
+	      --eval $(EVAL_DEV) real_test=$(SPLITS)/real_test.jsonl --data-root $(DATA_ROOT); \
+	done
+
+# Recorded agent results ship in results/agent/ without benchmark labels; restore adds the labels back from your
+# copy of the annotations. An existing file (e.g. from your own agent-test run) is never overwritten.
+agent-results:  ## restore the recorded agent results (results/agent/) into RUNS
+	@set -e; for f in $(AGENT_RESULTS); do \
+	  if [ -f $(RUNS)/$$f.jsonl ]; then echo "keep existing $(RUNS)/$$f.jsonl"; continue; fi; \
+	  $(PYTHON) -m camlog.results restore results/agent/$$(basename $$f).jsonl --annotations $(A)/real.jsonl \
+	      --out $(RUNS)/$$f.jsonl; \
+	done
+
+# ---- paid agent runs: OFF by default. They call Claude Code / Codex CLIs on your subscription and use its quota
+# (the test run is 3528 calls). Set AGENT_OK=yes to run, and CAMLOG_CLAUDE / CAMLOG_CODEX to the CLI binaries.
+agent-guard = @if [ "$(AGENT_OK)" != "yes" ]; then \
+	echo "refusing: this target calls paid model CLIs (Claude Code / Codex) and costs quota."; \
+	echo "The recorded results are used instead (make agent-results). To run anyway: make $@ AGENT_OK=yes"; exit 1; fi
+
+agent-dev:  ## [PAID, off by default] agent arms on real_dev: Opus 5.5 and GPT-6.2 Sol, medium effort
+	$(agent-guard)
+	@mkdir -p $(RUNS)/agent
+	for arm in full expert view; do \
+	  CAMLOG_CKPT=$(RUNS)/model/camera_both/ckpt.pt $(PYTHON) -m camlog.agent_cli --backend claude \
+	      --annotations $(SPLITS)/real_dev.jsonl --data-root $(DATA_ROOT) --model claude-opus-5-5 --effort medium \
+	      --arms $$arm --tasks curve curve_absent --rotations 2 --workers 4 \
+	      --traces $(RUNS)/agent/traces_dev_opus_med --out $(RUNS)/agent/dev__opus_med.jsonl || exit 1; \
+	  CAMLOG_CKPT=$(RUNS)/model/camera_both/ckpt.pt $(PYTHON) -m camlog.agent_cli --backend codex \
+	      --annotations $(SPLITS)/real_dev.jsonl --data-root $(DATA_ROOT) --model gpt-6.2-sol --effort medium \
+	      --arms $$arm --tasks curve curve_absent --rotations 1 --workers 2 \
+	      --traces $(RUNS)/agent/traces_dev_sol_med --out $(RUNS)/agent/dev__sol_med.jsonl || exit 1; \
+	done
+
+agent-test:  ## [PAID, off by default] the frozen agent arms (Opus 5.5) on real_test, once
+	$(agent-guard)
+	@mkdir -p $(RUNS)/test
+	CAMLOG_CKPT=$(RUNS)/model/camera_both/ckpt.pt $(PYTHON) -m camlog.agent_cli --backend claude \
+	    --annotations $(SPLITS)/real_test.jsonl --data-root $(DATA_ROOT) --model claude-opus-5-5 --effort medium \
+	    --arms view full expert --tasks curve curve_absent --rotations 2 --workers 6 \
+	    --traces $(RUNS)/test/traces_opus_med --out $(RUNS)/test/test__opus_med.jsonl
+
+# ---- analysis of the test slice: clip-bootstrap CIs, paired tests, selective prediction (CPU, seconds)
+analysis: agent-results  ## statistics: per-clip bootstrap CIs, paired tests, selective prediction
+	@mkdir -p $(RUNS)/analysis
+	$(PYTHON) -m camlog.analysis --split test --agent $(RUNS)/test/test__opus_med.jsonl \
+	    --formula $(RUNS)/test/test__formula.jsonl --specialist $(SPECIALISTS) --out $(RUNS)/analysis/test
+	$(PYTHON) -m camlog.selective --specialist $(SPECIALISTS) --agent $(RUNS)/test/test__opus_med.jsonl \
+	    --out $(RUNS)/analysis/selective_test
+
+figures:  ## report figures (needs matplotlib) -> FIGURES (make figures FIGURES=docs/figures to update the docs)
+	@mkdir -p $(FIGURES)
+	$(PYTHON) -m camlog.figures $(RUNS)/analysis/test.json --out $(FIGURES)
+	$(PYTHON) -m camlog.selective --specialist $(SPECIALISTS) --agent $(RUNS)/test/test__opus_med.jsonl \
+	    --out $(RUNS)/analysis/selective_test --figures $(FIGURES)
+
+report-tables:  ## official scorer report of the agent arms + the analysis tables -> STATS (docs/stats to update)
+	$(PYTHON) -m cameralogbench.eval.score --annotations $(SPLITS)/real_test.jsonl \
+	    --results $(RUNS)/test/test__opus_med.jsonl --report $(RUNS)/test/test_report_opus_med
+	@mkdir -p $(STATS)
+	cp $(RUNS)/analysis/test.json $(RUNS)/analysis/test.md $(RUNS)/analysis/selective_test.json \
+	    $(RUNS)/analysis/selective_test.md $(STATS)/
+	@for f in test.md selective_test.md; do \
+	  if cmp -s $(STATS)/$$f docs/stats/$$f; then echo "$$f: identical to docs/stats/$$f"; \
+	  else echo "$$f: differs from docs/stats/$$f (expected after retraining; see docs/REPRODUCE.md)"; fi; \
+	done
+
+reproduce: data split baseline train eval agent-results analysis figures report-tables  ## everything except paid agent calls
+
+# ---- CPU-only check against tests/expected (no GPU, no model quota). Needs DATA_ROOT; the specialist part also
+# needs one of the recorded checkpoints (not published yet, see docs/REPRODUCE.md). Without CKPT the split and
+# formula-baseline checks still run and the specialist part is reported as not checked.
+reproduce-small:  ## CPU check (< 15 min): split + formula baseline + specialist on real_dev vs tests/expected
+	@mkdir -p $(SMALL)
+	$(PYTHON) -m camlog.split --annotations $(A)/real.jsonl --out-dir $(SMALL)/splits > /dev/null
+	$(PYTHON) -m cameralogbench.evidence --annotations $(SMALL)/splits/real_dev.jsonl --data-root $(DATA_ROOT) \
+	    --workers $(WORKERS) --out $(SMALL)/dev__formula.jsonl
+	@set -e; if [ -f "$(CKPT)" ]; then \
+	  echo "specialist: $(CKPT) on the CPU ($(PRECISION))"; \
+	  CUDA_VISIBLE_DEVICES= $(PYTHON) -m camlog.reproduce specialist --ckpt $(CKPT) --device cpu \
+	      --precision $(PRECISION) --annotations $(SMALL)/splits/real_dev.jsonl --data-root $(DATA_ROOT) \
+	      --out $(SMALL)/specialist; \
+	  $(PYTHON) -m camlog.reproduce check --expected tests/expected --split-dir $(SMALL)/splits \
+	      --formula $(SMALL)/dev__formula.jsonl --specialist $(SMALL)/specialist/preds_real_dev.jsonl \
+	      --ckpt $(CKPT) --report $(SMALL)/check.json; \
+	else \
+	  echo "CKPT=$(CKPT) not found: the specialist part is skipped (recorded checkpoints: docs/REPRODUCE.md)"; \
+	  $(PYTHON) -m camlog.reproduce check --expected tests/expected --split-dir $(SMALL)/splits \
+	      --formula $(SMALL)/dev__formula.jsonl --report $(SMALL)/check.json; \
+	fi
+
+env-info:  ## print the hardware / software stack (attach it when comparing timings or results)
+	@$(PYTHON) -c "import platform, sys; print('python', sys.version.split()[0]); print('platform', platform.platform())"
+	@$(PYTHON) -c "import torch; print('torch', torch.__version__, 'cuda', torch.version.cuda); \
+	  print('gpu', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'none')" || echo "torch not installed"
+	@lscpu 2>/dev/null | grep -m1 'Model name' | sed 's/  */ /g' || true
+	@nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader 2>/dev/null || true
+
+lint:  ## ruff
+	$(PYTHON) -m ruff check camlog tests scripts
+
+lint-ci:  ## check the GitHub Actions workflows with actionlint (`pip install actionlint-py shellcheck-py`)
+	actionlint
+
+test:  ## default CPU test suite (no data, no GPU)
+	$(PYTHON) -m pytest -q
+
+# docs/demo media: pip install -e ".[model,demo,record]" && playwright install chromium (ffmpeg on PATH)
+demo-media:  ## re-record docs/demo (demo.mp4, demo.gif, terminal.gif) with the three specialist checkpoints
+	$(PYTHON) scripts/record_demo.py --ckpt $(foreach r,$(SPECIALISTS),$(r)/ckpt.pt)
+	$(PYTHON) scripts/record_terminal.py --ckpt $(foreach r,$(SPECIALISTS),$(r)/ckpt.pt)

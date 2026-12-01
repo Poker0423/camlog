@@ -1,0 +1,87 @@
+{
+ "video": "demo.mp4",
+ "gif": "demo.gif",
+ "gif_range_s": [
+  5.0,
+  46.84
+ ],
+ "duration_s": 81.6,
+ "resolution": [
+  1920,
+  1080
+ ],
+ "checkpoints": [
+  "camera_both",
+  "camera_both_s1",
+  "camera_both_s2"
+ ],
+ "abstain_threshold": 0.4381617433139507,
+ "threshold_source": "docs/stats/selective_test.json: max softmax, 80% dev coverage",
+ "shots": [
+  {
+   "start_s": 0.0,
+   "end_s": 5.0,
+   "caption": "camlog: which Log curve did this camera record? 1-3 frames in, evidence out. CPU only, no LLM."
+  },
+  {
+   "start_s": 5.0,
+   "end_s": 12.0,
+   "caption": "Upload frames or a clip, or pick an example: CC0 scenes rendered by camlog, not benchmark data."
+  },
+  {
+   "start_s": 12.0,
+   "end_s": 21.96,
+   "caption": "Rendered with sony_slog3. Decision: canon_clog2 (Canon C-Log2): wrong."
+  },
+  {
+   "start_s": 21.96,
+   "end_s": 29.92,
+   "caption": "Specialist probabilities; the table lists the formula check for every curve."
+  },
+  {
+   "start_s": 29.92,
+   "end_s": 37.88,
+   "caption": "Waveform and histogram in 10-bit code values, with the top curve's black / grey / white levels."
+  },
+  {
+   "start_s": 37.88,
+   "end_s": 46.84,
+   "caption": "Decode the middle frame with each top-3 curve, through the same display transform."
+  },
+  {
+   "start_s": 46.84,
+   "end_s": 58.76,
+   "caption": "A display-referred clip: the published formulas rule out 14 of 15 Log curves."
+  },
+  {
+   "start_s": 58.76,
+   "end_s": 76.6,
+   "caption": "Rendered with arri_logc3. Decision: dji_dlog (DJI D-Log): wrong. The specialist is only a hint."
+  },
+  {
+   "start_s": 76.6,
+   "end_s": 81.6,
+   "caption": "pip install 'camlog[model,demo]'   then   camlog demo --ckpt camera_both.pt"
+  }
+ ],
+ "examples": {
+  "piazza_slog3": {
+   "curve": "sony_slog3",
+   "decision": "Decision: canon_clog2 (Canon C-Log2)",
+   "ruled_out_curves": 0,
+   "curves_checked": 15
+  },
+  "cafe_logc3": {
+   "curve": "arri_logc3",
+   "decision": "Decision: dji_dlog (DJI D-Log)",
+   "ruled_out_curves": 0,
+   "curves_checked": 15
+  },
+  "pines_display": {
+   "curve": "not_log",
+   "decision": "Decision: not_log (Not a Log encoding (already display-referred, e.g. Rec.709 / sRGB))",
+   "ruled_out_curves": 14,
+   "curves_checked": 15
+  }
+ }
+}

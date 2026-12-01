@@ -16,10 +16,25 @@ camlog = "camlog.cli:main"
 [tool.setuptools.packages.find]
 include = ["camlog*"]
 
+[tool.setuptools.package-data]
+# the demo's example clips (CC0-derived renders, see camlog/demo/examples/LICENSE.md)
+"camlog.demo" = ["examples/*.webp", "examples/*.json", "examples/*.md"]
+
 [project.optional-dependencies]
 # the specialist (camlog predict / train): PyTorch + torchvision for the ResNet-18 branch
 model = ["torch>=2.2", "torchvision>=0.17"]
-dev = ["pytest>=8", "pytest-timeout>=2.3", "pytest-cov>=5", "ruff>=0.6"]
+# pyyaml: tests/test_ci.py parses the GitHub Actions workflows
+dev = ["pytest>=8", "pytest-timeout>=2.3", "pytest-cov>=5", "ruff>=0.6", "cryptography>=42", "pyyaml>=6"]
+# scripts/download_data.py: CameraLogBench from the Hugging Face Hub
+data = ["huggingface_hub>=0.23"]
+# camlog.results: decrypt the sealed part of the recorded agent results (results/agent/*.sealed)
+results = ["cryptography>=42"]
+# camlog.figures and the risk-coverage figure of camlog.selective
+plots = ["matplotlib>=3.8"]
+# `camlog demo`: the local web app (gradio 6 API) and its plots
+demo = ["gradio>=6,<7", "matplotlib>=3.8"]
+# scripts/record_demo.py: drives the demo in headless Chromium (then run `playwright install chromium`)
+record = ["playwright>=1.40"]
 
 [tool.ruff]
 line-length = 120
@@ -36,6 +51,7 @@ timeout = 120
 markers = [
     "data: needs the CameraLogBench dataset (set CAMLOG_DATA_ROOT); skipped when absent",
     "gpu: needs a CUDA GPU; skipped when torch.cuda is unavailable",
+    "demo: needs the `demo` extra (gradio); skipped when gradio is not installed",
 ]
 
 [tool.coverage.run]
