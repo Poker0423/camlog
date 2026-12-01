@@ -1,0 +1,161 @@
+"""Train the specialist on synthetic renders only, then evaluate it.
+
+    python -m camlog.train --crops data_train/crops --arm camera --out runs/model/camera \
+        --eval real_dev=splits/real_dev.jsonl synth_scene=data/CameraLogBench/annotations/synth_scene.jsonl \
+        --data-root data/CameraLogBench
+
+Training data is generated on the GPU for every batch (``camlog.synth.render``), so no image is seen twice.
+No real footage and no benchmark image is used for training. Evaluation sets are given as name=annotations;
+a clip with several frames is scored by the mean of its frames' log-probabilities.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from camlog.model import Net, load_frame
+from camlog.synth.render import ARMS, CLASSES, LOG_CLASSES, Renderer
+
+
+def batch(crops: np.ndarray, n: int, rng: np.random.Generator, device) -> torch.Tensor:
+    idx = np.sort(rng.choice(len(crops), n, replace=False))
+    x = torch.from_numpy(crops[idx]).to(device).permute(0, 3, 1, 2).float()
+    flip = torch.from_numpy(rng.random(n) < 0.5).to(device)
+    return torch.where(flip.view(-1, 1, 1, 1), x.flip(3), x)
+
+
+@torch.no_grad()
+def eval_synth(net: Net, crops: np.ndarray, arm: str, device, seed: int = 1234) -> dict:
+    """Accuracy on held-out panoramas rendered with a fixed seed: every val crop once per class."""
+    ren, g = Renderer(device, arm), torch.Generator(device=device).manual_seed(seed)
+    hit = np.zeros(len(CLASSES)); tot = np.zeros(len(CLASSES))
+    for i in range(0, len(crops), 64):
+        x = torch.from_numpy(crops[i:i + 64]).to(device).permute(0, 3, 1, 2).float()
+        for c in range(len(CLASSES)):
+            cls = torch.full((len(x),), c, device=device, dtype=torch.long)
+            q = ren(x, cls, g)
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                pred = net(q).argmax(1)
+            hit[c] += (pred == cls).sum().item(); tot[c] += len(x)
+    return {"acc": float(hit.sum() / tot.sum()), "per_class": {CLASSES[c]: round(hit[c] / tot[c], 3) for c in range(len(CLASSES))}}
+
+
+@torch.no_grad()
+def predict_items(net: Net, annotations: str, data_root: str, device) -> list[dict]:
+    """One row per clip of the `curve` task: gold, class probabilities, top-2."""
+    rows = []
+    items = [json.loads(l) for l in open(annotations, encoding="utf-8") if l.strip()]
+    for it in items:
+        if it["task"] != "curve":
+            continue
+        inp = it["input"]
+        paths = inp.get("frames_webp") or [inp["image_webp"]]
+        q = torch.from_numpy(np.stack([load_frame(Path(data_root) / p) for p in paths])).to(device).float()
+        with torch.autocast("cuda", dtype=torch.bfloat16):
+            logp = F.log_softmax(net(q).float(), 1)
+        p = F.softmax(logp.mean(0), 0).cpu().numpy()
+        order = np.argsort(-p)
+        rows.append({"item_id": it["item_id"], "clip_id": it.get("clip_id"), "gold": it["gold"]["primary"],
+                     "accept": it["gold"].get("accept") or [it["gold"]["primary"]],
+                     "pred": CLASSES[order[0]], "top2": [CLASSES[order[0]], CLASSES[order[1]]],
+                     "probs": {CLASSES[i]: round(float(p[i]), 4) for i in range(len(CLASSES))},
+                     "source_class": (it.get("meta") or {}).get("source_class")})
+    return rows
+
+
+def summarise(rows: list[dict]) -> dict:
+    """Accuracy over Log items whose gold has a class (D-Log M has none), and detection of 'not Log'."""
+    log = [r for r in rows if r["gold"] in LOG_CLASSES]
+    neg = [r for r in rows if r["gold"] == "not_log"]
+    out = {"n_log": len(log), "n_not_log": len(neg)}
+    if log:
+        ok = [r["pred"] in r["accept"] for r in log]
+        out["acc"] = round(float(np.mean(ok)), 4)
+        out["top2"] = round(float(np.mean([any(t in r["accept"] for t in r["top2"]) for r in log])), 4)
+        per = {}
+        for r, o in zip(log, ok):
+            per.setdefault(r["gold"], []).append(o)
+        out["macro_acc"] = round(float(np.mean([np.mean(v) for v in per.values()])), 4)
+        out["per_class"] = {k: f"{sum(v)}/{len(v)}" for k, v in sorted(per.items())}
+        out["said_not_log"] = round(float(np.mean([r["pred"] == "not_log" for r in log])), 4)
+    if neg:
+        out["not_log_detected"] = round(float(np.mean([r["pred"] == "not_log" for r in neg])), 4)
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--crops", required=True)
+    ap.add_argument("--arm", default="camera", choices=ARMS)
+    ap.add_argument("--branches", default="both", choices=["both", "image", "hist"])
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--steps", type=int, default=20000)
+    ap.add_argument("--batch", type=int, default=192)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--eval", nargs="*", default=[], help="name=annotations.jsonl")
+    ap.add_argument("--data-root", default="data/CameraLogBench")
+    ap.add_argument("--eval-only", action="store_true")
+    a = ap.parse_args(argv)
+
+    device = torch.device("cuda")
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    torch.manual_seed(a.seed); rng = np.random.default_rng(a.seed)
+    net = Net(len(CLASSES), a.branches).to(device).to(memory_format=torch.channels_last)
+    val = np.load(Path(a.crops) / "val.npy")
+    log = {"args": vars(a), "classes": CLASSES, "curve": []}
+
+    if a.eval_only:
+        net.load_state_dict(torch.load(out / "ckpt.pt", map_location=device, weights_only=False)["model"])
+    else:
+        train = np.load(Path(a.crops) / "train.npy")
+        print(f"train crops {train.shape}, val crops {val.shape}, classes {len(CLASSES)}, arm {a.arm}", flush=True)
+        ren = Renderer(device, a.arm)
+        opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=1e-4)
+        warm = 500
+        sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / a.steps))))
+        g = torch.Generator(device=device).manual_seed(a.seed)
+        t0, run_loss, run_acc = time.time(), 0.0, 0.0
+        for step in range(1, a.steps + 1):
+            x = batch(train, a.batch, rng, device)
+            cls = torch.randint(0, len(CLASSES), (a.batch,), device=device, generator=g)
+            q = ren(x, cls, g).contiguous(memory_format=torch.channels_last)
+            net.train()
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                logits = net(q)
+            loss = F.cross_entropy(logits.float(), cls, label_smoothing=0.05)
+            opt.zero_grad(set_to_none=True); loss.backward(); opt.step(); sched.step()
+            run_loss += loss.item(); run_acc += (logits.argmax(1) == cls).float().mean().item()
+            if step % 500 == 0 or step == a.steps:
+                net.eval()
+                row = {"step": step, "loss": round(run_loss / 500, 4), "train_acc": round(run_acc / 500, 4),
+                       "min": round((time.time() - t0) / 60, 1)}
+                if step % 2500 == 0 or step == a.steps:
+                    row["val_acc"] = round(eval_synth(net, val, a.arm, device)["acc"], 4)
+                log["curve"].append(row); print(json.dumps(row), flush=True)
+                run_loss = run_acc = 0.0
+        torch.save({"model": net.state_dict(), "classes": CLASSES, "branches": a.branches, "arm": a.arm,
+                    "steps": a.steps}, out / "ckpt.pt")
+
+    net.eval()
+    log["synth_val"] = {arm: eval_synth(net, val, arm, device) for arm in ARMS}
+    print("synth_val", json.dumps({k: v["acc"] for k, v in log["synth_val"].items()}), flush=True)
+    for spec in a.eval:
+        name, ann = spec.split("=", 1)
+        rows = predict_items(net, ann, a.data_root, device)
+        (out / f"preds_{name}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        log[name] = summarise(rows)
+        print(name, json.dumps(log[name]), flush=True)
+    (out / "metrics.json").write_text(json.dumps(log, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

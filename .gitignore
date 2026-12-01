@@ -1,0 +1,18 @@
+__pycache__/
+*.egg-info/
+*.pyc
+.venv*/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+# data, checkpoints and run outputs live outside the repo (/mnt/qiankun/camlog/{data,runs,data_train})
+data/
+data_train/
+runs/
+*.pt
+*.npy
+*.hdr
+.env
+*.env
