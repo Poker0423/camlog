@@ -19,7 +19,13 @@ include = ["camlog*"]
 [project.optional-dependencies]
 # the specialist (camlog predict / train): PyTorch + torchvision for the ResNet-18 branch
 model = ["torch>=2.2", "torchvision>=0.17"]
-dev = ["pytest>=8", "pytest-timeout>=2.3", "pytest-cov>=5", "ruff>=0.6"]
+dev = ["pytest>=8", "pytest-timeout>=2.3", "pytest-cov>=5", "ruff>=0.6", "cryptography>=42"]
+# scripts/download_data.py: CameraLogBench from the Hugging Face Hub
+data = ["huggingface_hub>=0.23"]
+# camlog.results: decrypt the sealed part of the recorded agent results (results/agent/*.sealed)
+results = ["cryptography>=42"]
+# camlog.figures and the risk-coverage figure of camlog.selective
+plots = ["matplotlib>=3.8"]
 
 [tool.ruff]
 line-length = 120

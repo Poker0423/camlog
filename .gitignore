@@ -11,6 +11,8 @@ htmlcov/
 data/
 data_train/
 runs/
+# the dev/test split files are copies of benchmark annotations (CC BY-NC): rebuilt by `make split`, never committed
+splits/
 *.pt
 *.npy
 *.hdr

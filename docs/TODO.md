@@ -10,9 +10,11 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] `cameralogbench` is imported everywhere (measure, synth, the CLI) but is not declared in `pyproject.toml`
   (it is not on PyPI; declare it as a git/path dependency or vendor the formulas), so `pip install camlog`
   alone does not yet give a working CLI. Task 03 declared `torch`/`torchvision` as the optional `model` group;
-  the tests still need them, so the `dev` group (or CI) should pull in `model` too.
-- [ ] `matplotlib` is imported by `camlog.figures` and by the figure step of `camlog.selective` (lazy import, so
-  the tests do not need it) but is not declared in `pyproject.toml`; add an optional `plots` group.
+  the tests still need them, so the `dev` group (or CI) should pull in `model` too. Since task 05, `make setup` installs
+  `cameralogbench` from git at the pinned commit, but `pyproject.toml` still does not declare it.
+- [x] `matplotlib` is imported by `camlog.figures` and by the figure step of `camlog.selective` (lazy import, so
+  the tests do not need it) but is not declared in `pyproject.toml`; add an optional `plots` group. (Done in task
+  05: `plots` and `data` groups.)
 - [ ] Selective prediction (task 01): the specialist has only 3 seeds, so vote entropy takes three values and the
   80 % / 90 % reject thresholds collapse to the same level. More seeds would give a usable disagreement score.
   The dev-calibrated max-softmax threshold under-covers on test (0.72 vs 0.80 target, see
@@ -24,3 +26,20 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   (e.g. by zeroing ruled-out curves and renormalising). Whether that helps should be measured on real_dev first.
 - [ ] `camlog.train --eval-only` still loads its checkpoint with `torch.load(weights_only=False)`; since task 03,
   `camlog.model.load_checkpoint` uses `weights_only=True`, and the train path could do the same.
+- [ ] Reproduction (task 05): `camlog predict` runs the specialist in float32 on the CPU, but the evaluated
+  numbers come from bfloat16 autocast. On real_dev, float32 changes 4 of 84 answers of `camera_both_s1` (Log acc
+  0.138 vs 0.185), while CPU bf16 autocast reproduces all recorded answers (`docs/REPRODUCE.md`). Consider bf16
+  autocast in `cli.specialist`, but measure the CLI tests and speed first.
+- [ ] `camlog.train --eval-only` rewrites `metrics.json` from scratch: `args` then shows the eval-only defaults
+  (e.g. `seed: 0` for `camera_both_s1` / `_s2`) and the training `curve` is emptied. Keep the training args and
+  curve when re-evaluating. The real seeds (0, 1, 2) are in `scripts/train_s3.sh` and the Makefile.
+- [ ] `camlog.summary` hard-codes `/mnt/qiankun/camlog` as its root; give it `--root` and add it to
+  `make report-tables` (dev-slice tables).
+- [ ] SVG figures are not byte-reproducible (matplotlib writes `dc:date` and random clip-path ids). Set
+  `svg.hashsalt` and `metadata={"Date": None}` in `camlog.figures` / `camlog.selective`.
+- [ ] Poly Haven's asset list grows, so `camlog.synth.sources fetch` returns a different training set later.
+  Ship the 973 asset ids used (`data_train/hdri/sources.jsonl`, CC0 metadata) and add `fetch --assets-from`.
+- [ ] Reproduction (task 05): publish the three recorded specialist checkpoints (`camera_both`, `_s1`, `_s2`;
+  their sha256 values are in `tests/expected/specialist_dev.json`) as a release asset. Then set `WEIGHTS_URL` in
+  `camlog/cli.py` and document the download in `docs/REPRODUCE.md`. Until then, an outsider's `make
+  reproduce-small` checks only the split and the formula baseline.
