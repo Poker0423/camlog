@@ -37,3 +37,10 @@ markers = [
     "data: needs the CameraLogBench dataset (set CAMLOG_DATA_ROOT); skipped when absent",
     "gpu: needs a CUDA GPU; skipped when torch.cuda is unavailable",
 ]
+
+[tool.coverage.run]
+source = ["camlog"]
+
+[tool.coverage.report]
+# the default CPU suite (`pytest --cov`) must keep at least this much line coverage
+fail_under = 70

@@ -1,6 +1,7 @@
 """Print a markdown summary of everything under runs/: specialist ablations and agent arms (dev slice)."""
 from __future__ import annotations
 
+import argparse
 import collections
 import glob
 import json
@@ -52,8 +53,12 @@ def agents(root: Path) -> list[str]:
     return L
 
 
-def main() -> int:
-    root = Path("/mnt/qiankun/camlog") if Path("/mnt/qiankun/camlog").is_dir() else Path(".")
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    default = Path("/mnt/qiankun/camlog") if Path("/mnt/qiankun/camlog").is_dir() else Path(".")
+    ap.add_argument("--root", type=Path, default=default,
+                    help="directory that holds runs/ (default: /mnt/qiankun/camlog if present, else the cwd)")
+    root = ap.parse_args(argv).root
     print(chr(10).join(["", "# Summary (dev slice only; the held-out test slice has not been touched)"]
                        + models(root) + agents(root)))
     return 0

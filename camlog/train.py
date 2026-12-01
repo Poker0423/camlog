@@ -106,9 +106,10 @@ def main(argv=None) -> int:
     ap.add_argument("--eval", nargs="*", default=[], help="name=annotations.jsonl")
     ap.add_argument("--data-root", default="data/CameraLogBench")
     ap.add_argument("--eval-only", action="store_true")
+    ap.add_argument("--device", default="cuda", help="torch device (cpu is only practical for smoke tests)")
     a = ap.parse_args(argv)
 
-    device = torch.device("cuda")
+    device = torch.device(a.device)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(a.seed)

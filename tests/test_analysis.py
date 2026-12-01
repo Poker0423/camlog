@@ -1,0 +1,173 @@
+"""camlog.analysis on synthetic per-clip calls: bootstrap, paired test, confusion and the full report."""
+import json
+from collections import Counter
+
+import numpy as np
+import pytest
+
+from camlog import analysis
+
+
+def call(clip: str, gold: str, pred: str | None, rot: int = 0, top2: list | None = None) -> dict:
+    return dict(clip=clip, gold=gold, accept=[gold], pred=pred, top2=top2 or [], err=pred is None, rot=rot)
+
+
+def test_family_groups_curves_by_vendor():
+    assert analysis.family("sony_slog3") == "sony" and analysis.family("not_log") == "not_log"
+    assert analysis.family(None) == "none"
+
+
+def test_paired_bootstrap_detects_a_clear_difference():
+    rng = np.random.default_rng(0)
+    a, b = np.ones(30), np.zeros(30)
+    d = analysis.paired(a, b, 2000, rng)
+    assert d["diff"] == 1 and d["lo"] == d["hi"] == 1
+    assert d["p"] == pytest.approx(1 / 2000) and d["a_only"] == 30 and d["b_only"] == 0 and d["n"] == 30
+
+
+def test_paired_bootstrap_finds_no_difference_between_identical_systems():
+    a = np.random.default_rng(1).integers(0, 2, 40).astype(float)
+    d = analysis.paired(a, a.copy(), 1000, np.random.default_rng(0))
+    assert d["diff"] == 0 and d["lo"] == d["hi"] == 0 and d["p"] == 1.0
+
+
+def test_paired_bootstrap_covers_the_true_difference_and_skips_missing_clips():
+    rng = np.random.default_rng(2)
+    b = rng.integers(0, 2, 200).astype(float)
+    a = np.where(rng.random(200) < 0.3, 1.0, b)                                 # a fixes ~30 % of clips
+    a[:10] = np.nan
+    d = analysis.paired(a, b, 4000, np.random.default_rng(0))
+    assert d["n"] == 190
+    assert d["lo"] < d["diff"] < d["hi"] and d["lo"] > 0 and d["p"] < 0.01
+    assert d["diff"] == pytest.approx(np.nanmean(a - b))
+
+
+def test_boot_ci_of_a_constant_is_degenerate():
+    idx = np.random.default_rng(0).integers(0, 5, (100, 5))
+    assert analysis.boot_ci(np.full(5, 0.4), idx) == pytest.approx((0.4, 0.4, 0.4))
+
+
+def test_clip_scores_average_over_rotations():
+    calls = [call("c1", "sony_slog3", "sony_slog3", 0), call("c1", "sony_slog3", "sony_venice", 1),
+             call("c2", "arri_logc3", "arri_logc4", 0, ["arri_logc4", "arri_logc3"])]
+    s = analysis.clip_scores(calls, ["c1", "c2", "c3"])
+    assert s["correct"][:2].tolist() == [0.5, 0.0] and np.isnan(s["correct"][2])
+    assert s["top2"][1] == 1.0 and s["family"].tolist()[:2] == [1.0, 1.0]
+
+
+def test_confusion_and_recall():
+    calls = [call("a", "sony_slog3", "sony_slog3"), call("b", "sony_slog3", "arri_logc3"),
+             call("c", "sony_slog3", "arri_logc3"), call("d", "arri_logc3", None), call("e", "not_log", "dji_dlog")]
+    conf = analysis.confusion(calls)
+    assert conf[("sony_slog3", "arri_logc3")] == 2 and conf[("arri_logc3", "ERR")] == 1
+    assert analysis.per_curve_recall(calls) == {"sony_slog3": pytest.approx(1 / 3), "arri_logc3": 0.0,
+                                                "not_log": 0.0}
+    top = analysis.top_confusions(calls)
+    assert top[0] == ("sony_slog3", "arri_logc3", 2, pytest.approx(2 / 3))
+    assert all(g != "not_log" for g, *_ in top)                                 # negatives are not confusions
+
+
+def test_pred_bias_and_rotation_consistency():
+    calls = [call(f"c{i}", "sony_slog3", "arri_logc3" if i < 3 else "sony_slog3", rot=i % 2) for i in range(4)]
+    b = analysis.pred_bias(calls)
+    assert b["top_share"] == 0.75 and b["n_distinct"] == 2 and b["entropy_bits"] == pytest.approx(0.8113, abs=1e-4)
+    assert analysis.rotation_consistency(calls) is None                         # one call per clip
+    rot = [call("x", "sony_slog3", "sony_slog3", 0), call("x", "sony_slog3", "sony_slog3", 1),
+           call("y", "sony_slog3", "sony_slog3", 0), call("y", "sony_slog3", "dji_dlog", 1)]
+    assert analysis.rotation_consistency(rot) == 0.5
+
+
+def test_expert_vs_specialist_splits_disagreements():
+    expert = [call("a", "sony_slog3", "sony_slog3"), call("b", "sony_slog3", "sony_slog3"),
+              call("c", "sony_slog3", "dji_dlog"), call("d", "arri_logc3", "dji_dlog")]
+    spec = [call("a", "sony_slog3", "sony_slog3"), call("b", "sony_slog3", "arri_logc3"),
+            call("c", "sony_slog3", "sony_slog3"), call("d", "arri_logc3", "canon_clog3")]
+    v = analysis.expert_vs_specialist(expert, spec)
+    assert v == dict(n=4, agree_rate=0.25, acc_when_agree=1.0, n_disagree=3, disagree_expert_right=1,
+                     disagree_specialist_right=1, disagree_both_wrong=1)
+
+
+def test_sort_key_orders_baselines_then_arms():
+    names = ["opus:expert", "opus:view", "specialist:seeds", "formula:formula", "opus:full"]
+    assert sorted(names, key=analysis.sort_key) == ["formula:formula", "specialist:seeds", "opus:view",
+                                                    "opus:full", "opus:expert"]
+
+
+# ---------------------------------------------------------------- end to end on synthetic run files
+CURVES = ["sony_slog3", "arri_logc3", "dji_dlog", "canon_clog3"]
+
+
+def synthetic_runs(tmp_path, n_clips: int = 24):
+    """Agent, formula-baseline and specialist files for n Log clips + 4 not-Log clips with a known pattern."""
+    rng = np.random.default_rng(0)
+    clips = [(f"R{i:03d}", CURVES[i % 4]) for i in range(n_clips)] + [(f"N{i}", "not_log") for i in range(4)]
+
+    def agent_rec(model, arm, clip, gold, pred, rot, task="curve"):
+        return {"model": model, "tier": f"cc_{arm}", "clip_id": clip, "task": task, "rotation": rot,
+                "gold": {"primary": gold}, "accept_ids": [gold], "choice_id": pred, "top2_ids": [pred, gold],
+                "error": None}
+
+    agent = []
+    for clip, gold in clips:
+        for rot in (0, 1):
+            for arm, p_right in (("view", 0.3), ("full", 0.6), ("expert", 0.9)):
+                pred = gold if rng.random() < p_right else ("not_log" if gold != "not_log" else "sony_slog3")
+                agent.append(agent_rec("claude-opus-5-5", arm, clip, gold, pred, rot))
+            if gold != "not_log":
+                agent.append(agent_rec("claude-opus-5-5", "full", clip, "undetermined",
+                                       "undetermined" if rot else gold, rot, task="curve_absent"))
+    agent.append({**agent[0], "dry_run": True})                                    # ignored
+    (tmp_path / "agent.jsonl").write_text("".join(json.dumps(r) + "\n" for r in agent))
+    formula = [{"clip_id": c, "task": "curve", "gold": {"primary": g}, "accept_ids": [g],
+                "choice_id": "sony_slog3", "top2_ids": None, "error": None} for c, g in clips]
+    (tmp_path / "formula.jsonl").write_text("".join(json.dumps(r) + "\n" for r in formula))
+    for seed in ("camera_both", "camera_both_s1"):
+        d = tmp_path / seed
+        d.mkdir()
+        rows = [{"clip_id": c, "gold": g, "accept": [g], "pred": g if rng.random() < 0.7 else "dji_dlog",
+                 "top2": [g, "dji_dlog"], "probs": {g: 0.7, "dji_dlog": 0.3}} for c, g in clips]
+        (d / "preds_real_test.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return clips
+
+
+def test_main_writes_json_and_markdown_reports(tmp_path, capsys):
+    clips = synthetic_runs(tmp_path)
+    out = tmp_path / "analysis" / "test"
+    analysis.main(["--agent", str(tmp_path / "agent.jsonl"), "--formula", str(tmp_path / "formula.jsonl"),
+                   "--specialist", str(tmp_path / "camera_both"), str(tmp_path / "camera_both_s1"),
+                   "--boot", "300", "--out", str(out)])
+    res = json.loads(out.with_suffix(".json").read_text())
+    assert res["n_log"] == 24 and res["n_notlog"] == 4 and res["n_clips"] == len(clips)
+    assert set(res["systems"]) == {"opus:view", "opus:full", "opus:expert", "formula:formula",
+                                   "specialist:camera_both", "specialist:camera_both_s1", "specialist:seeds"}
+    f = res["systems"]["formula:formula"]
+    assert f["log_acc"][0] == pytest.approx(6 / 24) and f["bias"]["top_share"] == 1.0
+    assert f["notlog_recall"][0] == 0
+    acc = {s: res["systems"][f"opus:{s}"]["log_acc"] for s in ("view", "full", "expert")}
+    assert acc["view"][0] < acc["full"][0] < acc["expert"][0]
+    assert all(lo <= m <= hi for m, lo, hi in acc.values())
+    assert res["systems"]["opus:full"]["absent"]["abstain"] == 0.5
+    assert res["systems"]["opus:full"]["rotation_consistency"] is not None
+    assert "vs_specialist" in res["systems"]["opus:expert"]
+    assert res["pairs"]["opus:expert - opus:view"]["diff"] > 0
+    assert "opus:view - formula:formula" in res["pairs"] and "sol:full - sol:view" not in res["pairs"]
+    md = out.with_suffix(".md").read_text()
+    for heading in ("## Accuracy on Log clips", "## Paired differences", "## Abstention probe",
+                    "## Recall per gold curve", "vs the specialist it was offered"):
+        assert heading in md
+    assert md in capsys.readouterr().out
+
+
+def test_main_can_restrict_to_the_clips_of_a_split(tmp_path):
+    synthetic_runs(tmp_path)
+    keep = tmp_path / "keep.jsonl"
+    keep.write_text("".join(json.dumps({"clip_id": c}) + "\n" for c in ("R000", "R001", "R002", "R003", "N0")))
+    out = tmp_path / "sub"
+    analysis.main(["--agent", str(tmp_path / "agent.jsonl"), "--boot", "100", "--only-clips", str(keep),
+                   "--out", str(out)])
+    res = json.loads(out.with_suffix(".json").read_text())
+    assert res["n_log"] == 4 and res["n_notlog"] == 1
+    golds = Counter()
+    for cell, n in res["systems"]["opus:view"]["confusion"].items():
+        golds[cell.split("|")[0]] += n
+    assert golds == {"sony_slog3": 2, "arri_logc3": 2, "dji_dlog": 2, "canon_clog3": 2, "not_log": 2}  # 2 orders

@@ -2,11 +2,12 @@
 
 Out-of-scope findings noted by task sessions (fix in a dedicated task).
 
-- [ ] `tests/test_core.py::test_renderer_lut_matches_formula` is flaky (about 1 % of runs): it draws
-  `torch.rand` without a seed, and samples landing on Nikon N-Log's segment knee (linear ≈ 0.328) exceed the
-  0.01 code-value tolerance (worst seen: 0.051 in 200 seeds). Same rate before and after task 00_lint_baseline.
-  Options: seed the test and add a dense LUT knot at each curve's breakpoint (`camlog/synth/render.py`), or
-  quantify the knee error explicitly. Do not just loosen the tolerance.
+- [ ] Renderer LUT at segment knees (task 04 made the test deterministic and quantified the error): Nikon
+  N-Log's formula jumps by 0.23 code values at linear 0.328, and the lookup table interpolates across that jump
+  over one table cell, so the rendered code is off by up to 0.07 code values within about 1e-3 of the knee
+  (`tests/test_render.py::test_lut_error_at_a_segment_knee_is_bounded_by_the_formulas_own_jump`). That is
+  below 0.02 of an 8-bit step, but a dense LUT knot on each side of every breakpoint in
+  `camlog/synth/render.py` would remove it.
 - [ ] `cameralogbench` is imported everywhere (measure, synth, the CLI) but is not declared in `pyproject.toml`
   (it is not on PyPI; declare it as a git/path dependency or vendor the formulas), so `pip install camlog`
   alone does not yet give a working CLI. Task 03 declared `torch`/`torchvision` as the optional `model` group;
@@ -24,3 +25,9 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   (e.g. by zeroing ruled-out curves and renormalising). Whether that helps should be measured on real_dev first.
 - [ ] `camlog.train --eval-only` still loads its checkpoint with `torch.load(weights_only=False)`; since task 03,
   `camlog.model.load_checkpoint` uses `weights_only=True`, and the train path could do the same.
+- [ ] `camlog.train` hard-codes `torch.autocast("cuda", ...)` in `eval_synth`, `predict_items` and the training
+  step. Since task 04 a `--device` flag selects the device (the tests run two steps on the CPU), but on a machine
+  without CUDA autocast only warns and disables itself; derive the autocast device type from `device` instead.
+- [ ] Test coverage gaps after task 04 (default CPU suite at 90 % line coverage): `camlog.synth.sources` `fetch`
+  (network download) and `crops` (multiprocessing pool over a directory of HDRIs) are untested, only their
+  pure helpers `_view` / `_crops_one` are; `camlog/__main__.py` is untested.
