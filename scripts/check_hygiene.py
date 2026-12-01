@@ -29,6 +29,7 @@ PATH_ALLOWED = {
     "camlog/summary.py": "default of --root, used only if that directory exists (documented in --help)",
     "camlog/usage_guard.py": "defaults of CAMLOG_USAGE_PY / CAMLOG_USAGE_CACHE / CAMLOG_STATUS (module docstring)",
     "scripts/make_demo_examples.py": "default of --hdri-root / CAMLOG_HDRI_ROOT (module docstring)",
+    "scripts/ci_local.sh": "default of CAMLOG_CI_DIR, the scratch directory (header comment, docs/CI.md)",
     "scripts/legacy/*.sh": "provenance of the recorded runs; defaults of CAMLOG_ROOT etc. (scripts/legacy/README.md)",
 }
 EMAIL_ALLOWED = re.compile(r"(noreply@[\w.-]+|[\w.+-]+@example\.(com|org)|git@github\.com)$", re.I)

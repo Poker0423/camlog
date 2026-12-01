@@ -42,6 +42,60 @@ Keeping Actions minutes low (the repository is private):
 
 To release: bump `version` in `pyproject.toml`, merge, then `git tag v<version> && git push origin v<version>`.
 
+## Run the CI locally: `scripts/ci_local.sh`
+
+Actions results are only visible on GitHub. `scripts/ci_local.sh` replays the workflows on a Linux machine with
+bash, git, Python 3 and network access. It needs no Docker daemon and no GitHub token.
+
+```bash
+scripts/ci_local.sh                  # every job, on HEAD + the uncommitted changes (= the next commit)
+scripts/ci_local.sh --head           # committed HEAD only
+scripts/ci_local.sh lint test:3.10   # some jobs: lint, test, test:<python>, changes, docker, release-dist, actionlint
+CAMLOG_CI_DIR=/scratch/ci scripts/ci_local.sh   # scratch directory (the default is set at the top of the script)
+```
+
+The job steps are not copied into the script. `scripts/ci_local_render.py` renders each job of the workflow files
+(and the `Dockerfile`) as bash, so the `run:` lines, the ruff pin, the PyTorch matrix and the CPU wheel index are
+CI's own. A construct the renderer cannot replay makes it stop with an error; it never skips a step. That covers
+an unknown `uses:` action, an expression without a local value, and an unsupported Dockerfile instruction.
+`tests/test_ci_local.py` renders every replayed job, so such a change to a workflow also fails `pytest`.
+The script stands in for the runner:
+
+| GitHub | local stand-in |
+|---|---|
+| runner VM | `env -i` with a scratch `HOME`, `CI=true`, `GITHUB_OUTPUT` / `GITHUB_STEP_SUMMARY` files; nothing of the calling shell leaks in (no `CAMLOG_DATA_ROOT`, no active venv) |
+| `actions/checkout` | a fresh clone per job of a snapshot commit (HEAD + uncommitted changes); `fetch-depth` honoured |
+| `actions/setup-python` | a fresh venv per job: the host's `pythonX.Y` if present, else `uv python install X.Y` into the scratch directory; pip upgraded |
+| `docker/build-push-action` | the Dockerfile replayed in a directory (below) |
+| `docker run` | a shim that runs the replayed image's entrypoint with only its `ENV`, from its `WORKDIR` |
+
+The Docker replay builds the context Docker would get (`.dockerignore` applied with moby's matching rules) and
+rewrites the container paths (`/opt`, `/app`, `/data`) under the scratch directory. Each `RUN` line runs with
+`/bin/sh -c`, against the Python of the base image's tag. A `COPY` source that is missing or docker-ignored
+therefore fails, and so do torch / torchvision pins without a wheel for that Python. So does an install that
+breaks, or a runtime file the image lacks (the smoke steps run from the image's `WORKDIR`, with only `/app` and
+the venv).
+
+Each run adds the `actionlint` check of `make lint-ci`, which is not a CI job, and the `dist` job of `release.yml`
+with the tag set to `v<version>`. All of it lives in `CAMLOG_CI_DIR`: the tool venv (PyYAML, uv, actionlint), the
+pip and uv caches, the Pythons uv installed, and `jobs/<job>/` with each job's log, workspace, venv and rendered
+script. Only paths inside it are ever deleted. A full run took about 10 min on the development machine with warm caches.
+Most of that is the Docker replay: the Dockerfile sets `PIP_NO_CACHE_DIR`, so PyTorch is downloaded again on
+every run, as in an uncached image build.
+
+What it cannot cover:
+
+- **The real image.** OS packages (`apt-get install git` is only checked to exist on the host), the base image
+  (its exact Python patch release and its Debian libraries), file ownership and permissions, and the uid. `id -u`
+  is answered from the Dockerfile's `USER`, and `useradd` is not run. The replay runs on the host's glibc, so a
+  wheel that needs a newer glibc than `python:3.12-slim` provides would pass here.
+- **The runner.** `ubuntu-24.04`'s preinstalled tools and the exact Python patch release `setup-python` picks.
+  The `actions/*` caches (pip downloads are cached in the scratch directory instead) and the `type=gha` Docker
+  layer cache.
+- **GitHub itself.** Triggers, `concurrency`, `if:` conditions between jobs (here the docker job always runs),
+  the `changes` diff base (here the merge base with `main`, or `CAMLOG_CI_BASE`), permissions, `GITHUB_TOKEN`,
+  artifacts, and every publishing step: the GitHub Release, the GHCR push and PyPI are never replayed.
+
 ## Hardening
 
 - Every third-party action is pinned to a full commit SHA (version in a comment); Dependabot bumps them monthly.

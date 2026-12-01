@@ -158,7 +158,10 @@ def test_model_card_dominant_curve_note(card: ModuleType) -> None:
 
 # ---------------------------------------------------------------- leftovers
 def test_queue_scripts_live_in_legacy_with_a_note() -> None:
-    assert not list((ROOT / "scripts").glob("*.sh")), "shell queues belong in scripts/legacy/"
+    # developer tools written in shell are not queues; each one is listed here by name
+    tools = {"ci_local.sh"}
+    queues = [p.name for p in (ROOT / "scripts").glob("*.sh") if p.name not in tools]
+    assert not queues, f"shell queues belong in scripts/legacy/: {queues}"
     assert not (ROOT / "sync.sh").exists()
     note = (ROOT / "scripts" / "legacy" / "README.md").read_text()
     for sh in (ROOT / "scripts" / "legacy").glob("*.sh"):

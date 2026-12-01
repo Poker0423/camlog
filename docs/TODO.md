@@ -2,6 +2,14 @@
 
 Out-of-scope findings noted by task sessions (fix in a dedicated task).
 
+- [ ] Dockerfile builder stage (found by `scripts/ci_local.sh`, task 20): the two `pip install` calls resolve
+  separately, like `make setup` did before it was merged into one call. `cameralogbench` first pulls OpenCV 5.x,
+  and `pip install -e .[...]` then replaces it with the 4.x that camlog pins (`<5`). That wastes about 64 MB of
+  download per uncached build; the final image is correct. Install `cameralogbench` and camlog in one `pip` call
+  (after the `COPY`s), or constrain OpenCV in the first call.
+- [ ] `scripts/ci_local.sh` (task 20) cannot replay the real image: OS packages, base-image libraries, file
+  ownership and uid (see docs/CI.md). The first docker job on GitHub after a change to an image input is still the
+  only full check.
 - [ ] Renderer LUT at segment knees (task 04 made the test deterministic and quantified the error): Nikon
   N-Log's formula jumps by 0.23 code values at linear 0.328, and the lookup table interpolates across that jump
   over one table cell, so the rendered code is off by up to 0.07 code values within about 1e-3 of the knee
