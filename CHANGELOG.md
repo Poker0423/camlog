@@ -33,6 +33,10 @@ The first version. Nothing has been tagged or published yet.
 - **Robustness to delivery degradations** (`docs/findings_robustness.md`, `make robustness`): the five seed
   checkpoints under JPEG / H.264 re-encoding, downscaling, noise, exposure shifts and a display contrast curve,
   one knob at a time, on real_dev and the synthetic sets (`camlog.degrade`, `scripts/robustness.py`).
+- **Specialist v2, part 1** (`docs/findings_v2_dev.md`, `docs/preregistration_v2.md`, `make v2-dev`): three
+  optional training-data changes (`camlog.synth.augment`: codec round trip, lens optics, graded not-Log
+  negatives), each trained once and compared with the five v1 seeds on dev only, under a selection rule fixed
+  before training. None beat v1, so v1 stays the specialist and no v2 test evaluation is preregistered.
 - **`camlog` command line** without any LLM: `predict` (specialist ranking, formula check, abstention), `curves`,
   `demo`, plus the module CLIs (`docs/cli.md`).
 - **Web demo** (`camlog demo`, gradio) with three CC0 example clips, and automatically recorded demo media

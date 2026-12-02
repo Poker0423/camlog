@@ -36,7 +36,7 @@ EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl
             real_chart=$(A)/real_chart.jsonl reencode=$(A)/reencode.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
-.PHONY: help setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness eval agent-results agent-dev agent-test analysis analysis-dev figures \
+.PHONY: help setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness v2-dev eval agent-results agent-dev agent-test analysis analysis-dev figures \
         report-tables report reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
 
 help:  ## list the targets
@@ -128,6 +128,19 @@ robustness:  ## docs/tables/robustness.md + docs/stats + docs/figures (GPU if >=
 	@[ -f $(RUNS)/robustness/results.json ] || $(PYTHON) scripts/robustness.py evaluate --runs $(RUNS) \
 	    --data-root $(DATA_ROOT) --splits $(SPLITS) --out $(RUNS)/robustness/results.json
 	$(PYTHON) scripts/robustness.py report --results $(RUNS)/robustness/results.json
+
+# Specialist v2, part 1 (dev only): three training-data variants of the frozen config (seed 0), each on real_dev
+# and the synthetic sets, plus real_dev re-delivered as JPEG / H.264; compared with the v1 seeds by
+# scripts/v2_dev.py (needs the v1 robustness results, `make robustness`). The test slice is never read.
+V2_VARIANTS := v2_codec:--codec-aug=0.5 v2_optics:--optics-aug=0.5 v2_graded:--graded-negatives=0.5
+v2-dev:  ## docs/tables/v2_dev.md + docs/stats/v2_dev.json: v2 variants vs the v1 seeds on dev (GPU, ~30 min each)
+	@set -e; for v in $(V2_VARIANTS); do n=$${v%%:*}; f=$${v#*:}; \
+	  [ -f $(RUNS)/model/$$n/ckpt.pt ] || $(PYTHON) -m camlog.train --crops $(CROPS) --arm camera --branches both \
+	      --seed 0 --steps 20000 $$f --device $(DEVICE) --out $(RUNS)/model/$$n --eval $(EVAL_DEV) --data-root $(DATA_ROOT); \
+	  [ -f $(RUNS)/robustness_v2/$$n.json ] || $(PYTHON) scripts/robustness.py evaluate --runs $(RUNS) \
+	      --data-root $(DATA_ROOT) --splits $(SPLITS) --models $$n --kinds jpeg h264 --out $(RUNS)/robustness_v2/$$n.json; \
+	done
+	$(PYTHON) scripts/v2_dev.py --runs $(RUNS)
 
 # The frozen specialists on the held-out test slice. This is the one-time final evaluation of the report: run it to
 # reproduce, never to tune (tuning uses real_dev only).

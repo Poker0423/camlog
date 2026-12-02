@@ -9,6 +9,10 @@ dense lookup table so it runs on the GPU) in that curve's native gamut. Realism 
 
 The ``not_log`` class is a display rendering (tone curve + Rec.709 OETF) with random contrast, saturation
 and signal range.
+
+Specialist v2 adds three optional changes on top of an arm (``camlog.synth.augment.Augment``: a codec
+round trip, lens optics and graded not-Log negatives). They are off by default, and then the renderer is
+exactly the v1 renderer, random stream included.
 """
 from __future__ import annotations
 
@@ -18,6 +22,8 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 from cameralogbench import curves, taxonomy
+
+from camlog.synth import augment
 
 NOT_LOG = taxonomy.NOT_LOG
 # every option with a published formula (D-Log M has none) + "not Log"
@@ -36,10 +42,11 @@ def quantise(code: torch.Tensor) -> torch.Tensor:
 
 
 class Renderer:
-    def __init__(self, device: torch.device | str, arm: str = "camera"):
+    def __init__(self, device: torch.device | str, arm: str = "camera", aug: augment.Augment | None = None):
         if arm not in ARMS:
             raise ValueError(f"arm must be one of {ARMS}")
         self.device, self.level = torch.device(device), ARMS.index(arm)
+        self.aug = aug or augment.Augment()
         x = np.sinh(np.linspace(_U0, _U1, _N)) / _K
         self.lut = torch.tensor(np.stack([np.asarray(curves.encode(c, x), dtype=np.float64) for c in LOG_CLASSES]),
                                 dtype=torch.float32, device=self.device)                      # [C, N]
@@ -114,6 +121,7 @@ class Renderer:
         x = torch.pow(x, 0.85 + 0.5 * r(B, 1, 1, 1))                    # contrast
         v = torch.where(x < 0.018, 4.5 * x, 1.099 * torch.pow(x.clamp_min(1e-6), 0.45) - 0.099)
         legal = (r(B, 1, 1, 1) < 0.5).float()
+        v = augment.graded(v, self.aug.graded, g)
         return v * (1 - legal) + (64 + 876 * v) / 1023 * legal
 
     @torch.no_grad()
@@ -123,11 +131,11 @@ class Renderer:
         Returns 8-bit values 0..255.
         """
         g = generator
-        lin = lin.float()
+        lin = augment.optics(lin.float(), self.aug.optics, g)
         out = torch.empty_like(lin)
         is_log = cls < len(LOG_CLASSES)
         if is_log.any():
             out[is_log] = self._log(lin[is_log], cls[is_log], g)
         if (~is_log).any():
             out[~is_log] = self._display(lin[~is_log], g)
-        return quantise(out)
+        return augment.codec(quantise(out), self.aug.codec, g)

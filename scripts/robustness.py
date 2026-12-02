@@ -161,7 +161,7 @@ def evaluate(a: argparse.Namespace) -> int:
     from camlog.synth.render import CLASSES
 
     t0 = time.time()
-    runs = list(ss.RUNS)
+    runs = list(a.models or ss.RUNS)
     specs = dict(s.split("=", 1) for s in a.sets) if a.sets else {
         "real_dev": str(Path(a.splits) / "real_dev.jsonl"),
         "synth_scene": str(Path(a.data_root) / "annotations" / "synth_scene.jsonl"),
@@ -216,7 +216,7 @@ def evaluate(a: argparse.Namespace) -> int:
     print("clean vs recorded predictions (agree / clips):", json.dumps(agreement), file=sys.stderr)
     no_curve = {s: sum(it["gold"]["primary"] not in degrade.exposure_curves() for it in its)
                 for s, its in items.items()}
-    res = {"meta": {"runs": runs, "seeds": [ss.SEED_OF[r] for r in runs], "device": device, "bf16": True,
+    res = {"meta": {"runs": runs, "seeds": [ss.SEED_OF.get(r) for r in runs], "device": device, "bf16": True,
                     "seed": a.seed, "levels": {k: list(degrade.LEVELS[k]) for k in kinds},
                     "sets": {s: {"annotations": Path(p).name, "clips": len(items[s]),
                                  "frames": sum(len(frame_paths(it)) for it in items[s]),
@@ -416,6 +416,9 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--runs", default=os.environ.get("CAMLOG_RUNS", "runs"), help="directory with model/<run>/ckpt.pt")
     ev.add_argument("--data-root", default=os.environ.get("CAMLOG_DATA_ROOT", "data/CameraLogBench"))
     ev.add_argument("--splits", default="splits", help="directory with real_dev.jsonl")
+    ev.add_argument("--models", nargs="+", default=None,
+                    help="run names under <runs>/model (default: the five seeds of the frozen config); "
+                         "scripts/v2_dev.py uses this for the v2 variants")
     ev.add_argument("--sets", nargs="*", default=None,
                     help="name=annotations.jsonl (default: real_dev, synth_scene, reencode)")
     ev.add_argument("--device", default="auto",
