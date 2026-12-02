@@ -22,6 +22,7 @@ import torch
 import torch.nn.functional as F
 
 from camlog.model import Net, load_checkpoint, load_frame
+from camlog.synth.augment import Augment
 from camlog.synth.render import ARMS, CLASSES, LOG_CLASSES, Renderer
 
 
@@ -149,6 +150,12 @@ def main(argv=None) -> int:
     ap.add_argument("--crop-fraction", type=float, default=1.0,
                     help="train on this fraction of the source panoramas (deterministic, nested; needs "
                          "train_sources.json next to train.npy); the step count is unchanged")
+    ap.add_argument("--codec-aug", type=float, default=0.0,
+                    help="v2: probability of a Y'CbCr / 4:2:0 / JPEG-DCT round trip per training render")
+    ap.add_argument("--optics-aug", type=float, default=0.0,
+                    help="v2: probability of lens blur, vignetting and veiling glare per training render")
+    ap.add_argument("--graded-negatives", type=float, default=0.0,
+                    help="v2: probability of a matte grade (lifted blacks, lowered whites) per not-Log render")
     ap.add_argument("--eval", nargs="*", default=[], help="name=annotations.jsonl")
     ap.add_argument("--data-root", default="data/CameraLogBench")
     ap.add_argument("--eval-only", action="store_true")
@@ -187,7 +194,12 @@ def main(argv=None) -> int:
                                   "of_crops": len(sources), "of_panoramas": len(set(sources))}
             print("crop subset", json.dumps(log["crop_subset"]), flush=True)
         print(f"train crops {train.shape}, val crops {val.shape}, classes {len(CLASSES)}, arm {a.arm}", flush=True)
-        ren = Renderer(device, a.arm)
+        # The v2 changes apply to the training renders only; the synthetic validation (eval_synth) keeps the
+        # clean v1 renders so that its numbers stay comparable across variants.
+        aug = Augment(a.codec_aug, a.optics_aug, a.graded_negatives)
+        if aug.active():
+            print("augment", json.dumps(aug.as_dict()), flush=True)
+        ren = Renderer(device, a.arm, aug)
         opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=1e-4)
         warm = 500
         sched = torch.optim.lr_scheduler.LambdaLR(
@@ -218,7 +230,7 @@ def main(argv=None) -> int:
                 print(json.dumps(row), flush=True)
                 run_loss = run_acc = 0.0
         torch.save({"model": net.state_dict(), "classes": CLASSES, "branches": a.branches, "arm": a.arm,
-                    "steps": a.steps}, out / "ckpt.pt")
+                    "steps": a.steps, "augment": aug.as_dict()}, out / "ckpt.pt")
 
     net.eval()
     log["synth_val"] = {arm: eval_synth(net, val, arm, device) for arm in ARMS}
