@@ -37,7 +37,7 @@ EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
 .PHONY: help setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness v2-dev eval agent-results agent-dev agent-test analysis analysis-dev figures \
-        report-tables report reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
+        report-tables report report-pdf reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -248,6 +248,13 @@ report:  ## docs/report.md tables + reference list from docs/stats and RUNS (no 
 	@if [ -d $(RUNS)/model ] && [ -d $(RUNS)/agent ]; then $(PYTHON) scripts/make_report_tables.py collect --runs $(RUNS); \
 	else echo "no $(RUNS)/model or $(RUNS)/agent: keeping docs/stats/report_{ablations,effort}.json"; fi
 	$(PYTHON) scripts/make_report_tables.py build
+
+# The PDF rendition of docs/report.md, without TeX: pip install -e ".[report]" && playwright install chromium.
+# Markdown -> standalone HTML styled by docs/report.css -> A4 PDF; fails if a table or figure is wider than the page.
+# PREVIEW=dir also renders every page to dir/page-NN.png for a visual check.
+PREVIEW ?=
+report-pdf:  ## docs/report.pdf from docs/report.md (HTML + docs/report.css, printed by headless Chromium)
+	$(PYTHON) scripts/build_report_pdf.py $(if $(PREVIEW),--preview $(PREVIEW))
 
 reproduce: data split baseline train eval agent-results analysis figures report-tables  ## everything except paid agent calls
 

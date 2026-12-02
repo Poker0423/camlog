@@ -30,6 +30,10 @@ The first version. Nothing has been tagged or published yet.
   `docs/stats/` by `scripts/make_report_tables.py` (`docs/tables/report_*.md`) and whose references come from
   the verified `docs/references.bib`; adds the majority-curve baseline, the specialist's design ablations and the
   high- vs medium-effort comparison for Opus on dev.
+- **Report PDF** (`docs/report.pdf`, `make report-pdf`): the report restructured into a short main text (one
+  results table, three figures) with appendices, printed without TeX by `scripts/build_report_pdf.py`
+  (markdown-it-py to standalone HTML with `docs/report.css`, then Playwright's headless Chromium); the build fails
+  if a table or figure is wider than the page.
 - **Robustness to delivery degradations** (`docs/findings_robustness.md`, `make robustness`): the five seed
   checkpoints under JPEG / H.264 re-encoding, downscaling, noise, exposure shifts and a display contrast curve,
   one knob at a time, on real_dev and the synthetic sets (`camlog.degrade`, `scripts/robustness.py`).

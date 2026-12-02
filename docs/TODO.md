@@ -266,9 +266,16 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] Robustness reproduction (task 21): the clean condition of `scripts/robustness.py evaluate` reproduces 3836 of
   3840 recorded clip answers; the 4 differences are synth_scene near-ties under bf16, like the calibration item
   above.
-- [ ] Report (task 09): `docs/report.pdf` was not built: pandoc is not installed on the development machine (and
-  no TeX). `pandoc docs/report.md -o docs/report.pdf` with a TeX engine should work; the HTML anchors of the
-  reference list are the only non-Markdown syntax.
+- [x] Report (task 09): `docs/report.pdf` was not built (no pandoc, no TeX). Done in task 24 without either:
+  `make report-pdf` (markdown-it-py + Playwright's Chromium, `scripts/build_report_pdf.py`).
+- [ ] Report PDF (task 24): the PDF is not byte-reproducible (Chromium writes creation dates and its own font
+  subsets) and its look depends on the installed serif fonts: the committed file used DejaVu Serif, the only serif
+  font on the build machine; `docs/report.css` prefers Latin Modern / TeX Gyre Termes / Times when present. Neither
+  CI nor the Docker image builds it (no Chromium there); a CI check that the PDF is not older than report.md would
+  need one. Rebuild with `make report-pdf` after any change to `docs/report.md`.
+- [ ] Report (task 24): the main text is about 4700 words (Table 1 included), below the card's ~6000 target; the
+  detail sits in Appendices A-E. If a reviewer wants more in the main text, the paired-test table (Table A1) is
+  the first candidate to move back.
 - [ ] Report (task 09): GPT-6.2 Sol's test-slice run (`runs/test/test__sol_med.jsonl`) was still in progress, so the
   report compares Opus and Sol on dev only. Once it is complete and analysed, add a test-slice Sol row
   (`make analysis` + `make report`) and update Sections 5, 6.6 and 8.
@@ -285,3 +292,4 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   seeds were trained and no test evaluation ran. The task card limited part 2 to recording that, so
   `docs/report.md` (ablation/results section) and `docs/MODEL_CARD.md` do not yet mention the v2 round; a one-line
   note there ("a v2 data round was tried and did not beat v1 on dev", linking `findings_v2_dev.md`) would close it.
+  The report now has it (Appendix B.1, task 24); the model card still does not.

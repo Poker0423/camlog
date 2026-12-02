@@ -25,8 +25,9 @@ include = ["camlog*"]
 [project.optional-dependencies]
 # the specialist (camlog predict / train): PyTorch + torchvision for the ResNet-18 branch
 model = ["torch>=2.2", "torchvision>=0.17"]
-# pyyaml: tests/test_ci.py parses the GitHub Actions workflows
-dev = ["pytest>=8", "pytest-timeout>=2.3", "pytest-cov>=5", "ruff>=0.6", "cryptography>=42", "pyyaml>=6"]
+# pyyaml: tests/test_ci.py parses the GitHub Actions workflows; markdown-it-py: tests/test_report_pdf.py
+dev = ["pytest>=8", "pytest-timeout>=2.3", "pytest-cov>=5", "ruff>=0.6", "cryptography>=42", "pyyaml>=6",
+       "markdown-it-py>=3"]
 # scripts/download_data.py: CameraLogBench from the Hugging Face Hub
 data = ["huggingface_hub>=0.23"]
 # camlog.results: decrypt the sealed part of the recorded agent results (results/agent/*.sealed)
@@ -37,6 +38,9 @@ plots = ["matplotlib>=3.8"]
 demo = ["gradio>=6,<7", "matplotlib>=3.8"]
 # scripts/record_demo.py: drives the demo in headless Chromium (then run `playwright install chromium`)
 record = ["playwright>=1.40"]
+# `make report-pdf` (scripts/build_report_pdf.py): Markdown -> HTML, printed by Playwright's Chromium (then run
+# `playwright install chromium`; no TeX needed); pypdfium2 renders pages to PNG for --preview
+report = ["markdown-it-py>=3", "playwright>=1.42", "pypdfium2>=4"]
 
 [tool.ruff]
 line-length = 120
