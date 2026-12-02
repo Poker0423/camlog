@@ -1,0 +1,65 @@
+# Deploy the project page (docs/site/) to GitHub Pages. Manual only (Actions tab -> Pages -> Run workflow).
+#
+# Meant for when the repository is public: GitHub Pages on a private repository needs a paid plan, and a page
+# about a private repository would link to code nobody can open. Enable it once under Settings -> Pages ->
+# Source: "GitHub Actions", then run this workflow.
+#
+# The artifact is a copy of docs/ with the page under site/ (so its links to ../report.pdf, ../demo/demo.mp4 and
+# ../figures/ resolve) and a root index.html that redirects there. The page is rebuilt with --repo-url, which
+# points its Markdown links and the code link at the repository (Pages serves Markdown as plain text).
+# tests/test_ci.py checks this file (no secrets, actions pinned, read-only default permissions, timeouts) and
+# tests/test_site.py checks that it stays manual-only and builds with scripts/build_site.py.
+name: Pages
+
+on:
+  workflow_dispatch:
+
+# one deployment at a time; never cancel one half-way
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build the page
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      # build_site.py needs PyYAML; it imports the number resolver of tests/test_docs_numbers.py, hence pytest
+      - run: python -m pip install pyyaml pytest
+      - name: Check that docs/site/ matches the generated files
+        run: python scripts/build_site.py --check
+      - name: Assemble the site
+        run: |
+          mkdir _site
+          cp -r docs/. _site/
+          python scripts/build_site.py --out _site/site --repo-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=site/"><a href="site/">camlog project page</a>\n' > _site/index.html
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    name: deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}site/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

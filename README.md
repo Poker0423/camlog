@@ -185,6 +185,9 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
 
 - [Technical report](docs/report.md) ([PDF](docs/report.pdf)): the full write-up (protocol, both methods, main
   results, analysis, limitations, verified references; every other result table with CIs in the appendices)
+- [Project page](docs/site/index.html) (static HTML, works offline; built by `scripts/build_site.py`) and
+  [blog post](docs/blog.md): the project in one page, and a ~1200-word write-up for ML engineers (what worked,
+  what did not, lessons on evaluating tool-using agents)
 - [Architecture](docs/architecture.md): system diagram, module map, design decisions, extension points, known
   limitations
 - [CLI](docs/cli.md) · [Docker](docs/DOCKER.md) · [CI/CD](docs/CI.md) · [Reproduction](docs/REPRODUCE.md)
