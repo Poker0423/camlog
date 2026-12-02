@@ -1,6 +1,6 @@
 # Where the numbers quoted in the prose docs come from (checked by tests/test_docs_numbers.py).
 #
-# In README.md, docs/MODEL_CARD.md and docs/findings_*.md, a quoted number is followed by `<!-- num:<key> -->`.
+# In README.md, docs/MODEL_CARD.md, docs/findings_*.md and docs/report.md, a quoted number is followed by `<!-- num:<key> -->`.
 # Each key maps to `<file in docs/stats>#<path>`: the path walks the JSON with `/`, `@len` counts entries, and a
 # paired test (`pairs/<a - b>`, `probe_vs_normal_paired/<rule>`) stands for `[diff, lo, hi]`. Lists
 # `[estimate, low, high]` can be quoted with or without their CI. Add a key here when you quote a new number;
@@ -318,3 +318,42 @@ dev_retried_sol_expert: dev.json#usage/sol:expert/retried
 dev_waited_sol_view: dev.json#usage/sol:view/waited
 dev_waited_sol_full: dev.json#usage/sol:full/waited
 dev_sol_records: dev.json#usage/sol:full/n_records
+
+# ---- docs/report.md only (report_*.json: scripts/make_report_tables.py; error_gallery.json: scripts/error_gallery.py)
+macro_specialist: test.json#systems/specialist:seeds/macro_recall
+false_notlog_specialist: test.json#systems/specialist:seeds/log_false_notlog
+notlog_recall_opus_expert: test.json#systems/opus:expert/notlog_recall
+ref_majority_test: report_reference.json#test/log_acc
+ref_majority_test_macro: report_reference.json#test/macro_recall
+abl_camera_dev: report_ablations.json#runs/0/real_dev/acc
+abl_camera_synth_scene: report_ablations.json#runs/0/synth_scene/acc
+abl_exposure_dev: report_ablations.json#runs/1/real_dev/acc
+abl_formula_dev: report_ablations.json#runs/2/real_dev/acc
+abl_formula_val_formula: report_ablations.json#runs/2/synth_val/formula
+abl_formula_val_camera: report_ablations.json#runs/2/synth_val/camera
+abl_formula_synth_scene: report_ablations.json#runs/2/synth_scene/acc
+abl_image_dev: report_ablations.json#runs/3/real_dev/acc
+abl_hist_dev: report_ablations.json#runs/4/real_dev/acc
+abl_hist_synth_scene: report_ablations.json#runs/4/synth_scene/acc
+abl_long_dev: report_ablations.json#runs/5/real_dev/acc
+abl_long_synth_scene: report_ablations.json#runs/5/synth_scene/acc
+eff_high_view: report_effort.json#systems/high:view/log_acc
+eff_high_measure: report_effort.json#systems/high:measure/log_acc
+eff_high_full: report_effort.json#systems/high:full/log_acc
+eff_high_measure_notlog: report_effort.json#systems/high:measure/notlog_recall
+eff_pair_view: report_effort.json#pairs/high:view - medium:view
+eff_pair_full: report_effort.json#pairs/high:full - medium:full
+eff_pair_full_p: report_effort.json#pairs/high:full - medium:full/p
+eff_cost_high_full: report_effort.json#usage/high:full/cost_usd/mean
+eff_lat_high_full: report_effort.json#usage/high:full/latency_s/median
+eg_slog3_full: error_gallery.json#test/counts/claude-opus-5-5:full/modes/log_slog3_prior
+eg_expert_hedged_absent: error_gallery.json#test/counts/claude-opus-5-5:expert/hedge/absent/hedged
+eg_full_acc_hedged: error_gallery.json#test/counts/claude-opus-5-5:full/hedge/log/acc_hedged
+eg_full_acc_plain: error_gallery.json#test/counts/claude-opus-5-5:full/hedge/log/acc_plain
+eg_dlogm_black: error_gallery.json#black_10bit/dji_dlogm
+eg_funnel_n: error_gallery.json#funnel/full/n_notlog
+eg_funnel_only_dlogm: error_gallery.json#funnel/full/only_dlogm_left
+eg_funnel_answered: error_gallery.json#funnel/full/answered_dlogm
+eg_flip_view: error_gallery.json#test/counts/claude-opus-5-5:view/order_flip_clips
+eg_flip_full: error_gallery.json#test/counts/claude-opus-5-5:full/order_flip_clips
+eg_flip_expert: error_gallery.json#test/counts/claude-opus-5-5:expert/order_flip_clips

@@ -1,0 +1,162 @@
+{
+ "runs": [
+  {
+   "run": "camera_both",
+   "arm": "camera",
+   "branches": "both",
+   "steps": 20000,
+   "seed": 0,
+   "synth_val": {
+    "formula": 0.3651808785529716,
+    "exposure": 0.3685400516795866,
+    "camera": 0.44463824289405685
+   },
+   "real_dev": {
+    "n_log": 65,
+    "acc": [
+     0.2,
+     0.12077959192497155,
+     0.3127013273674554
+    ],
+    "macro_acc": 0.22284382284382284,
+    "not_log_detected": 0.9473684210526315
+   },
+   "synth_scene": {
+    "n_log": 550,
+    "acc": 0.2545454545454545
+   }
+  },
+  {
+   "run": "exposure_both",
+   "arm": "exposure",
+   "branches": "both",
+   "steps": 20000,
+   "seed": 0,
+   "synth_val": {
+    "formula": 0.38223514211886306,
+    "exposure": 0.3853359173126615,
+    "camera": 0.3535529715762274
+   },
+   "real_dev": {
+    "n_log": 65,
+    "acc": [
+     0.18461538461538463,
+     0.10888871942501938,
+     0.29553993931830125
+    ],
+    "macro_acc": 0.19277389277389276,
+    "not_log_detected": 0.9473684210526315
+   },
+   "synth_scene": {
+    "n_log": 550,
+    "acc": 0.2381818181818182
+   }
+  },
+  {
+   "run": "formula_both",
+   "arm": "formula",
+   "branches": "both",
+   "steps": 20000,
+   "seed": 0,
+   "synth_val": {
+    "formula": 0.8198320413436693,
+    "exposure": 0.17512919896640827,
+    "camera": 0.17041343669250647
+   },
+   "real_dev": {
+    "n_log": 65,
+    "acc": [
+     0.07692307692307693,
+     0.033303501284380116,
+     0.16775933361519635
+    ],
+    "macro_acc": 0.05303030303030303,
+    "not_log_detected": 1.0
+   },
+   "synth_scene": {
+    "n_log": 550,
+    "acc": 0.6036363636363636
+   }
+  },
+  {
+   "run": "camera_image",
+   "arm": "camera",
+   "branches": "image",
+   "steps": 20000,
+   "seed": 0,
+   "synth_val": {
+    "formula": 0.3434754521963824,
+    "exposure": 0.3472222222222222,
+    "camera": 0.5054263565891473
+   },
+   "real_dev": {
+    "n_log": 65,
+    "acc": [
+     0.15384615384615385,
+     0.08577094027494252,
+     0.26055319737016547
+    ],
+    "macro_acc": 0.14265734265734265,
+    "not_log_detected": 1.0
+   },
+   "synth_scene": {
+    "n_log": 550,
+    "acc": 0.18
+   }
+  },
+  {
+   "run": "camera_hist",
+   "arm": "camera",
+   "branches": "hist",
+   "steps": 20000,
+   "seed": 0,
+   "synth_val": {
+    "formula": 0.371640826873385,
+    "exposure": 0.3131136950904393,
+    "camera": 0.3395348837209302
+   },
+   "real_dev": {
+    "n_log": 65,
+    "acc": [
+     0.12307692307692308,
+     0.06370467477217479,
+     0.2245149417747206
+    ],
+    "macro_acc": 0.10687645687645687,
+    "not_log_detected": 0.9473684210526315
+   },
+   "synth_scene": {
+    "n_log": 550,
+    "acc": 0.33454545454545453
+   }
+  },
+  {
+   "run": "camera_both_long",
+   "arm": "camera",
+   "branches": "both",
+   "steps": 40000,
+   "seed": 0,
+   "synth_val": {
+    "formula": 0.328359173126615,
+    "exposure": 0.33462532299741604,
+    "camera": 0.4469638242894057
+   },
+   "real_dev": {
+    "n_log": 65,
+    "acc": [
+     0.16923076923076924,
+     0.09721218085516423,
+     0.27816421733905006
+    ],
+    "macro_acc": 0.16515151515151516,
+    "not_log_detected": 1.0
+   },
+   "synth_scene": {
+    "n_log": 550,
+    "acc": 0.16545454545454547
+   }
+  }
+ ],
+ "n_log_dev": 65,
+ "n_log_synth_scene": 550
+}

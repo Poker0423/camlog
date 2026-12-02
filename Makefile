@@ -37,7 +37,7 @@ EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
 .PHONY: help setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness eval agent-results agent-dev agent-test analysis analysis-dev figures \
-        report-tables reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
+        report-tables report reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -229,6 +229,13 @@ report-tables: $(SPLITS)/real_test.jsonl  ## official scorer report of the agent
 	  else echo "$$f: differs from docs/stats/$$f (expected after retraining; see docs/REPRODUCE.md)"; fi; \
 	done
 
+# The technical report: docs/stats/report_{ablations,effort}.json from RUNS (dev and synthetic sets only), then every
+# docs/tables/report_*.md, the tables inside docs/report.md and its reference list (docs/references.bib).
+report:  ## docs/report.md tables + reference list from docs/stats and RUNS (no GPU, no LLM, no test-slice run)
+	@if [ -d $(RUNS)/model ] && [ -d $(RUNS)/agent ]; then $(PYTHON) scripts/make_report_tables.py collect --runs $(RUNS); \
+	else echo "no $(RUNS)/model or $(RUNS)/agent: keeping docs/stats/report_{ablations,effort}.json"; fi
+	$(PYTHON) scripts/make_report_tables.py build
+
 reproduce: data split baseline train eval agent-results analysis figures report-tables  ## everything except paid agent calls
 
 # ---- CPU-only check against tests/expected (no GPU, no model quota). Needs DATA_ROOT; the specialist part also
@@ -273,6 +280,9 @@ check-docs:  ## release checks: dead markdown links, machine paths / e-mails / c
 	$(PYTHON) scripts/check_links.py
 	$(PYTHON) scripts/check_hygiene.py
 	$(PYTHON) scripts/model_card.py --runs $(RUNS) --check
+	$(PYTHON) scripts/make_report_tables.py build --check
+	@if [ -d $(RUNS)/model ] && [ -d $(RUNS)/agent ]; then \
+	  $(PYTHON) scripts/make_report_tables.py collect --runs $(RUNS) --check; fi
 
 model-card:  ## rewrite the tables of docs/MODEL_CARD.md from docs/stats and RUNS/model/*/metrics.json
 	$(PYTHON) scripts/model_card.py --runs $(RUNS)
