@@ -229,3 +229,92 @@ rb_reenc_noise8_nl: robustness.json#sets/reencode/kinds/noise/4/not_log_recall/m
 rb_reenc_con50: robustness.json#sets/reencode/kinds/contrast/2/acc/mean
 rb_synth_con50: robustness.json#sets/synth_scene/kinds/contrast/2/acc/mean
 rb_dev_con50: robustness.json#sets/real_dev/kinds/contrast/2/acc/mean
+
+# ---- docs/stats/dev.json, dev_r0.json (make analysis-dev): the dev slice, Opus 5.5 vs GPT-6.2 Sol
+dev_n_log: dev.json#n_log
+dev_n_notlog: dev.json#n_notlog
+dev_n_clips: dev.json#n_clips
+dev_bootstrap: dev.json#B
+dev_n_pairs: dev.json#pairs/@len
+dev_acc_formula: dev.json#systems/formula:formula/log_acc
+dev_acc_specialist: dev.json#systems/specialist:seeds/log_acc
+dev_acc_opus_view: dev.json#systems/opus:view/log_acc
+dev_acc_opus_full: dev.json#systems/opus:full/log_acc
+dev_acc_opus_expert: dev.json#systems/opus:expert/log_acc
+dev_acc_sol_view: dev.json#systems/sol:view/log_acc
+dev_acc_sol_full: dev.json#systems/sol:full/log_acc
+dev_acc_sol_expert: dev.json#systems/sol:expert/log_acc
+dev_top2_sol_full: dev.json#systems/sol:full/log_top2
+dev_top2_opus_full: dev.json#systems/opus:full/log_top2
+dev_notlog_recall_opus_full: dev.json#systems/opus:full/notlog_recall
+dev_notlog_recall_sol_view: dev.json#systems/sol:view/notlog_recall
+dev_notlog_recall_sol_full: dev.json#systems/sol:full/notlog_recall
+dev_notlog_recall_opus_view: dev.json#systems/opus:view/notlog_recall
+dev_pair_sol_expert_full: dev.json#pairs/sol:expert - sol:full
+dev_pair_sol_expert_full_holm: dev.json#pairs/sol:expert - sol:full/p_holm
+dev_pair_sol_expert_full_better: dev.json#pairs/sol:expert - sol:full/a_only
+dev_pair_sol_expert_full_worse: dev.json#pairs/sol:expert - sol:full/b_only
+dev_pair_sol_full_view: dev.json#pairs/sol:full - sol:view
+dev_pair_sol_full_view_p: dev.json#pairs/sol:full - sol:view/p
+dev_pair_sol_full_view_holm: dev.json#pairs/sol:full - sol:view/p_holm
+dev_pair_opus_full_view: dev.json#pairs/opus:full - opus:view
+dev_pair_opus_full_view_p: dev.json#pairs/opus:full - opus:view/p
+dev_pair_opus_full_view_holm: dev.json#pairs/opus:full - opus:view/p_holm
+dev_pair_expert: dev.json#pairs/sol:expert - opus:expert
+dev_pair_expert_p: dev.json#pairs/sol:expert - opus:expert/p
+dev_pair_expert_holm: dev.json#pairs/sol:expert - opus:expert/p_holm
+dev_pair_expert_better: dev.json#pairs/sol:expert - opus:expert/a_only
+dev_pair_expert_worse: dev.json#pairs/sol:expert - opus:expert/b_only
+dev_pair_view: dev.json#pairs/sol:view - opus:view
+dev_pair_view_p: dev.json#pairs/sol:view - opus:view/p
+dev_pair_full: dev.json#pairs/sol:full - opus:full
+dev_pair_full_p: dev.json#pairs/sol:full - opus:full/p
+dev_r0_pair_expert: dev_r0.json#pairs/sol:expert - opus:expert
+dev_r0_pair_expert_p: dev_r0.json#pairs/sol:expert - opus:expert/p
+dev_r0_pair_view: dev_r0.json#pairs/sol:view - opus:view
+dev_r0_pair_full: dev_r0.json#pairs/sol:full - opus:full
+dev_rotcons_opus_expert: dev.json#systems/opus:expert/rotation_consistency
+dev_rotcons_opus_full: dev.json#systems/opus:full/rotation_consistency
+dev_sol_full_undet_on_log: dev.json#systems/sol:full/bias/top/0/1
+dev_sol_full_top_share: dev.json#systems/sol:full/bias/top_share
+dev_absent_n_sol: dev.json#systems/sol:full/absent/n
+dev_absent_sol_view: dev.json#systems/sol:view/absent/abstain
+dev_absent_sol_full: dev.json#systems/sol:full/absent/abstain
+dev_absent_sol_expert: dev.json#systems/sol:expert/absent/abstain
+dev_absent_opus_full: dev.json#systems/opus:full/absent/abstain
+dev_sol_expert_agrees: dev.json#systems/sol:expert/vs_specialist/agree_rate
+dev_sol_expert_disagree: dev.json#systems/sol:expert/vs_specialist/n_disagree
+dev_sol_expert_disagree_llm: dev.json#systems/sol:expert/vs_specialist/disagree_expert_right
+dev_sol_expert_disagree_spec: dev.json#systems/sol:expert/vs_specialist/disagree_specialist_right
+dev_opus_expert_agrees: dev.json#systems/opus:expert/vs_specialist/agree_rate
+dev_opus_expert_disagree_llm: dev.json#systems/opus:expert/vs_specialist/disagree_expert_right
+dev_opus_expert_disagree_spec: dev.json#systems/opus:expert/vs_specialist/disagree_specialist_right
+dev_recall_dlog_sol_full: dev.json#systems/sol:full/per_curve/dji_dlog
+dev_recall_dlog_opus_full: dev.json#systems/opus:full/per_curve/dji_dlog
+dev_recall_slog3_opus_full: dev.json#systems/opus:full/per_curve/sony_slog3
+dev_recall_slog3_sol_full: dev.json#systems/sol:full/per_curve/sony_slog3
+dev_lat_opus_view: dev.json#usage/opus:view/latency_s/median
+dev_lat_opus_full: dev.json#usage/opus:full/latency_s/median
+dev_lat_opus_expert: dev.json#usage/opus:expert/latency_s/median
+dev_lat_sol_view: dev.json#usage/sol:view/latency_s/median
+dev_lat_sol_full: dev.json#usage/sol:full/latency_s/median
+dev_lat_sol_expert: dev.json#usage/sol:expert/latency_s/median
+dev_tools_opus_full: dev.json#usage/opus:full/tool_calls/median
+dev_tools_opus_expert: dev.json#usage/opus:expert/tool_calls/median
+dev_tools_sol_full: dev.json#usage/sol:full/tool_calls/median
+dev_tools_sol_expert: dev.json#usage/sol:expert/tool_calls/median
+dev_tools_sol_full_max: dev.json#usage/sol:full/tool_calls/max
+dev_tools_opus_full_max: dev.json#usage/opus:full/tool_calls/max
+dev_decode_sol_full: dev.json#usage/sol:full/tool_mix/decode_region
+dev_sample_sol_full: dev.json#usage/sol:full/tool_mix/sample_region
+dev_tok_opus_full: dev.json#usage/opus:full/input_tokens/median
+dev_tok_sol_full: dev.json#usage/sol:full/input_tokens/median
+dev_out_sol_view: dev.json#usage/sol:view/output_tokens/median
+dev_out_sol_full: dev.json#usage/sol:full/output_tokens/median
+dev_cost_opus_view: dev.json#usage/opus:view/cost_usd/mean
+dev_cost_opus_full: dev.json#usage/opus:full/cost_usd/mean
+dev_cost_opus_expert: dev.json#usage/opus:expert/cost_usd/mean
+dev_retried_sol_expert: dev.json#usage/sol:expert/retried
+dev_waited_sol_view: dev.json#usage/sol:view/waited
+dev_waited_sol_full: dev.json#usage/sol:full/waited
+dev_sol_records: dev.json#usage/sol:full/n_records

@@ -129,8 +129,9 @@ Selective prediction and conformal sets are in [docs/stats/selective_test.md](do
 More figures: [paired differences](docs/figures/paired_differences.png),
 [confusions](docs/figures/confusions.png), [risk-coverage](docs/figures/risk_coverage.png).
 
-Write-ups: [docs/findings_test.md](docs/findings_test.md) (main findings and caveats) and
-[docs/findings_selective.md](docs/findings_selective.md) (can the specialist know when it does not know?),
+Write-ups: [docs/findings_test.md](docs/findings_test.md) (main findings and caveats),
+[docs/findings_dev.md](docs/findings_dev.md) (Claude Opus 5.5 vs GPT-6.2 Sol on the dev slice, with latency and
+tool-call statistics), [docs/findings_selective.md](docs/findings_selective.md) (can the specialist know when it does not know?),
 [docs/findings_ablations.md](docs/findings_ablations.md) (specialist: 5-seed spread, data scaling, temperature
 scaling fitted on dev), [docs/findings_robustness.md](docs/findings_robustness.md) (specialist under JPEG / H.264,
 downscaling, noise, exposure and contrast changes; dev and synthetic sets), and [docs/error_analysis.md](docs/error_analysis.md) (how the agents fail: failure-mode
@@ -187,7 +188,8 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
 - [CLI](docs/cli.md) · [Docker](docs/DOCKER.md) · [CI/CD](docs/CI.md) · [Reproduction](docs/REPRODUCE.md)
 - [Model card](docs/MODEL_CARD.md) of the specialist · [Upstream drafts](docs/upstream/README.md) (OpenCV 5 EXR
   patch, `tools` tier PR; not submitted)
-- Findings: [test slice](docs/findings_test.md) · [selective prediction](docs/findings_selective.md) ·
+- Findings: [test slice](docs/findings_test.md) · [Opus vs Sol on dev](docs/findings_dev.md) ·
+  [selective prediction](docs/findings_selective.md) ·
   [specialist ablations](docs/findings_ablations.md) · [robustness to delivery degradations](docs/findings_robustness.md)
 - [Demo script and media](docs/demo/SCRIPT.md) · [Open items](docs/TODO.md) · [Review notes](docs/review_notes.md)
   (strengths and ranked weaknesses) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
@@ -196,7 +198,8 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
 
 - The absolute accuracy is low: 0.230<!-- num:acc_opus_expert --> for the best system on Log clips.
 - The Claude results ran through the Claude Code CLI (frames passed by an MCP tool), not the paper's raw API
-  path. Each arm ran once. GPT-6.2 Sol has only a partial dev run.
+  path. Each arm ran once. GPT-6.2 Sol is compared with Opus on the 84-clip dev slice only, with one option
+  order ([docs/findings_dev.md](docs/findings_dev.md)); its test-slice run is reported separately.
 - The dev slice is small (84<!-- num:sel_n_dev --> clips), so dev-calibrated thresholds are noisy. The max-softmax threshold answers
   0.721<!-- num:msp80_test_coverage --> of test questions against an 80 % target.
 - The specialist never sees real footage in training. Its per-curve recall ranges from 0.01<!-- num:recall_specialist_slog3 --> (S-Log3) to 0.47<!-- num:recall_specialist_clog3 -->

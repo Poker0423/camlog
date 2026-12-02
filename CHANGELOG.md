@@ -36,6 +36,9 @@ The first version. Nothing has been tagged or published yet.
 - **Error analysis of the agents** (`scripts/error_gallery.py`, `docs/error_analysis.md`): failure-mode
   taxonomy with script-computed counts over the whole test slice (dev as replication), a seeded, stratified
   12-case gallery from the traces (text only, no frames), and fix ideas.
+- **Opus vs Sol on the dev slice** (`docs/findings_dev.md`, `make analysis-dev`): `camlog.analysis --usage`
+  adds coverage (missing / failed / retried calls), latency, tool-call and token tables; `--rotation N` gives an
+  order-matched comparison; `camlog.figures --prefix/--split` and a usage figure (`docs/figures/dev_*`).
 - **Recorded agent results** without the benchmark's labels; the label-revealing parts are encrypted
   (`camlog.results`, `results/agent/`).
 - **Reproduction**: `make reproduce-small` (CPU check against `tests/expected/`), `make reproduce` (everything
