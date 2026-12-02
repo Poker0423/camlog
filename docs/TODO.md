@@ -266,3 +266,11 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] Robustness reproduction (task 21): the clean condition of `scripts/robustness.py evaluate` reproduces 3836 of
   3840 recorded clip answers; the 4 differences are synth_scene near-ties under bf16, like the calibration item
   above.
+- [ ] Report (task 09): `docs/report.pdf` was not built: pandoc is not installed on the development machine (and
+  no TeX). `pandoc docs/report.md -o docs/report.pdf` with a TeX engine should work; the HTML anchors of the
+  reference list are the only non-Markdown syntax.
+- [ ] Report (task 09): GPT-6.2 Sol's test-slice run (`runs/test/test__sol_med.jsonl`) was still in progress, so the
+  report compares Opus and Sol on dev only. Once it is complete and analysed, add a test-slice Sol row
+  (`make analysis` + `make report`) and update Sections 5, 6.6 and 8.
+- [ ] Report (task 09): the specialist's CPU inference latency is not benchmarked (the report says so). A small
+  timing script over `camlog predict` on the demo examples would give a number for the cost comparison.

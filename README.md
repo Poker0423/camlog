@@ -183,6 +183,8 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
 
 ## Documentation
 
+- [Technical report](docs/report.md): the full write-up (protocol, both methods, every result table with CIs,
+  analysis, limitations, verified references)
 - [Architecture](docs/architecture.md): system diagram, module map, design decisions, extension points, known
   limitations
 - [CLI](docs/cli.md) · [Docker](docs/DOCKER.md) · [CI/CD](docs/CI.md) · [Reproduction](docs/REPRODUCE.md)

@@ -26,6 +26,10 @@ The first version. Nothing has been tagged or published yet.
   seeds (`scripts/seed_spread.py`), data scaling at 25 % / 50 % of the training panoramas on the dev slice
   (`camlog.train --crop-fraction`, `scripts/data_scaling.py`), and temperature scaling fitted on real_dev with
   ECE and reliability diagrams (`camlog.calibration`). None of them evaluates anything new on the test slice.
+- **Technical report** (`docs/report.md`, `make report`): arXiv-style write-up whose tables are generated from
+  `docs/stats/` by `scripts/make_report_tables.py` (`docs/tables/report_*.md`) and whose references come from
+  the verified `docs/references.bib`; adds the majority-curve baseline, the specialist's design ablations and the
+  high- vs medium-effort comparison for Opus on dev.
 - **Robustness to delivery degradations** (`docs/findings_robustness.md`, `make robustness`): the five seed
   checkpoints under JPEG / H.264 re-encoding, downscaling, noise, exposure shifts and a display contrast curve,
   one knob at a time, on real_dev and the synthetic sets (`camlog.degrade`, `scripts/robustness.py`).
