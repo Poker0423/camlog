@@ -279,3 +279,32 @@ def test_top_level_help_lists_commands(capsys):
     out = capsys.readouterr().out
     for c in ("predict", "curves", "agent", "analyse", "train"):
         assert c in out
+
+
+# ---------------------------------------------------------------- input errors found in review round 2
+def test_tiny_frame_and_directory_are_user_errors(capsys, tmp_path, clip_u8):
+    tiny = _write(tmp_path / "tiny.png", clip_u8[0][:16, :16])
+    rc, _, err = run(capsys, "predict", tiny, "--formula-only")
+    assert rc == 2 and "too small" in err and "Traceback" not in err
+    rc, _, err = run(capsys, "predict", str(tmp_path), "--formula-only")
+    assert rc == 2 and "is a directory" in err
+
+
+def test_smallest_accepted_frame_runs_the_formula_check(capsys, tmp_path, clip_u8):
+    f = _write(tmp_path / "small.png", clip_u8[0][:cli.MIN_SIDE, :cli.MIN_SIDE])
+    assert run_json(capsys, "predict", f, "--formula-only")["prediction"] == "undetermined"
+
+
+def test_module_alias_without_its_extra_is_a_user_error(capsys, monkeypatch):
+    import importlib
+
+    real = importlib.import_module
+
+    def fake(name, *args):
+        if name == "camlog.train":
+            raise ModuleNotFoundError("No module named 'torch'", name="torch")
+        return real(name, *args)
+
+    monkeypatch.setattr(importlib, "import_module", fake)
+    rc, _, err = run(capsys, "train", "--help")
+    assert rc == 2 and "torch" in err and "'.[model]'" in err

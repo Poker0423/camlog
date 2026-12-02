@@ -47,11 +47,12 @@ training data rewards fitting the recipe.
 five seeds, test accuracy ranges from 0.143<!-- num:spread_test_acc_min --> to 0.196<!-- num:spread_test_acc_max --> (sd 0.021<!-- num:spread_test_acc_sd -->). Dev could not rank seeds, so we
 compare seed means.
 
-**Measurement tools help the LLM, and the specialist as a tool helps most.** Each question runs as one headless
+**Measurement tools help the LLM, and the specialist as a tool gives the largest gain.** Each question runs as one headless
 Claude Code session with its own MCP server. The `view` arm can only fetch frames. `full` adds code-value
 statistics, an eyedropper, the published curve table and a tool that decodes the frame with every candidate
 curve. `expert` adds the specialist. Claude Opus 5.5 goes from 0.104<!-- num:acc_opus_view --> to 0.166<!-- num:acc_opus_full --> to
-0.230 [0.185, 0.279]<!-- num:acc_opus_expert -->; frames only to `expert` is +0.126 [+0.070, +0.181]<!-- num:pair_expert_view --> (Holm p = 0.0009<!-- num:pair_expert_view_holm -->).
+0.230 [0.185, 0.279]<!-- num:acc_opus_expert -->; frames only to `expert` is +0.126 [+0.070, +0.181]<!-- num:pair_expert_view --> (Holm p = 0.0009<!-- num:pair_expert_view_holm -->). The step from tools to tools + specialist alone (+0.064<!-- num:pair_expert_full -->) does not survive
+the Holm correction (p = 0.081<!-- num:pair_expert_full_holm -->), so "the specialist adds to the tools" is suggestive, not established.
 
 **The agent beats the tool it is given.** Opus with the specialist beats the exact checkpoint it calls by
 +0.072 [+0.038, +0.108]<!-- num:pair_expert_seed0 -->. When the two disagree, Opus is right on 47<!-- num:expert_disagree_llm_right --> calls, the specialist on

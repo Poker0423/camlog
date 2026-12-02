@@ -44,6 +44,15 @@ def test_remove_class_renormalises_or_keeps_mass():
     assert sel.probe_scores(p, np.array([0, 2]), "renorm")["msp"][0] == pytest.approx(0.6)
 
 
+def test_remove_class_with_all_mass_on_the_removed_class_gives_zeros_not_nan():
+    p = np.array([[[1.0, 0.0, 0.0], [0.2, 0.5, 0.3]]])             # seed stored 1.0000 for the removed class
+    r = sel.remove_class(p, np.array([0, 1]))
+    assert not np.isnan(r).any()
+    np.testing.assert_allclose(r[0, 0], [0, 0, 0])
+    np.testing.assert_allclose(r[0, 1], [0.4, 0, 0.6])
+    assert sel.probe_scores(p, np.array([0, 1]), "renorm")["msp"][0] == 0.0     # abstains under any threshold
+
+
 # ---------------------------------------------------------------- risk-coverage
 def test_aurc_by_hand_and_perfect_scorer_equals_oracle():
     correct = np.array([1, 1, 0, 0])

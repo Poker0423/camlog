@@ -6,7 +6,7 @@ Opus, over 3 seeds for the specialist); 95 % CIs from 10 000<!-- num:test_bootst
 p is the two-sided paired bootstrap p; p_Holm is Holm-Bonferroni adjusted over the 9<!-- num:test_n_pairs --> paired tests of
 `docs/stats/test.md` (all reported, none dropped).
 
-1. **Tools help, and the specialist as a tool helps most.** Opus Log accuracy: view only 0.104 [0.072, 0.138]<!-- num:acc_opus_view -->
+1. **Tools help, and the specialist as a tool gives the largest gain.** Opus Log accuracy: view only 0.104 [0.072, 0.138]<!-- num:acc_opus_view -->
    → measurement tools 0.166 [0.128, 0.206]<!-- num:acc_opus_full --> → tools + specialist 0.230 [0.185, 0.279]<!-- num:acc_opus_expert -->. Frames only → tools is
    +0.062<!-- num:pair_full_view --> (p = 0.0016<!-- num:pair_full_view_p -->, p_Holm = 0.010<!-- num:pair_full_view_holm -->) and frames only → tools + specialist is +0.126<!-- num:pair_expert_view --> (p = 0.0001<!-- num:pair_expert_view_p -->,
    p_Holm = 0.0009<!-- num:pair_expert_view_holm -->). The middle step, tools → tools + specialist (+0.064<!-- num:pair_expert_full -->, p = 0.027<!-- num:pair_expert_full_p -->), does **not** survive the

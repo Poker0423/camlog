@@ -25,7 +25,7 @@ from pathlib import Path
 
 import numpy as np
 
-from camlog.synth.render import CLASSES
+from camlog.classes import CLASSES
 
 SEED_RUNS = ("camera_both", "camera_both_s1", "camera_both_s2", "camera_both_s3", "camera_both_s4")
 SEED_OF = dict(zip(SEED_RUNS, range(5), strict=True))  # --seed of each run (scripts/legacy/)

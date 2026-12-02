@@ -138,7 +138,7 @@ def _aesgcm(key: bytes):
     try:
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     except ImportError as e:  # pragma: no cover - depends on the environment
-        raise SystemExit("camlog.results needs the 'cryptography' package: pip install 'camlog[results]'") from e
+        raise SystemExit("camlog.results needs the 'cryptography' package: pip install -e '.[results]'") from e
     return AESGCM(key)
 
 
@@ -234,7 +234,11 @@ def main(argv: list[str] | None = None) -> int:
         size = (a.out.stat().st_size + sealed_path(a.out).stat().st_size) / 1e6
         print(f"{a.out}: {len(plain)} plaintext records + {sealed_path(a.out).name}, {size:.1f} MB")
         return 0
-    restored = _restore_files(a.exported, a.annotations)
+    try:
+        restored = _restore_files(a.exported, a.annotations)
+    except (OSError, ValueError, KeyError) as ex:     # wrong annotations, missing .sealed file, mismatched labels
+        print(f"camlog.results {a.cmd}: error: {ex}", file=sys.stderr)
+        return 2
     if a.cmd == "restore":
         _write_jsonl(a.out, restored)
         print(f"{a.out}: {len(restored)} records restored")

@@ -164,8 +164,11 @@ def cmd_check(a: argparse.Namespace) -> int:
     if a.report:
         a.report.parent.mkdir(parents=True, exist_ok=True)
         a.report.write_text(json.dumps({"ok": ok, "not_checked": not_checked, **report}, indent=1))
-    note = f" (not checked: {', '.join(not_checked)})" if not_checked else ""
-    print(f"reproduce-small: {'PASS' if ok else 'FAIL'}{note}")
+    if set(report) == {"split"}:      # `make split`: only the split was asked for, so no reproduce-small verdict
+        print(f"split check: {'PASS' if ok else 'FAIL'}")
+    else:
+        note = f" (not checked: {', '.join(not_checked)})" if not_checked else ""
+        print(f"reproduce-small: {'PASS' if ok else 'FAIL'}{note}")
     return 0 if ok else 1
 
 

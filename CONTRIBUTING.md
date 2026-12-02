@@ -7,7 +7,7 @@ conventions of the code and the docs.
 
 ```bash
 git clone https://github.com/OWNER/camlog.git && cd camlog
-python -m venv .venv && . .venv/bin/activate
+python3 -m venv .venv && . .venv/bin/activate
 make setup                    # camlog[model,data,plots,results,demo,dev] (editable) + cameralogbench at BENCH_REF
 ```
 

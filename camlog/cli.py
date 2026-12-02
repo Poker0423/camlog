@@ -48,6 +48,7 @@ VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".mxf", ".webm", ".mts", "
 UNDETERMINED = "undetermined"
 NOT_LOG = "not_log"
 MODEL_H, MODEL_W = 216, 384                      # camlog.model.H, W (not imported: it would pull in torch)
+MIN_SIDE = 32                                    # smaller frames break the formula check's block statistics
 
 
 class CLIError(Exception):
@@ -117,6 +118,8 @@ def read_inputs(paths: Sequence[str]) -> list[Frame]:
     frames: list[Frame] = []
     for s in paths:
         p = Path(s)
+        if p.is_dir():
+            raise CLIError(f"{s}: is a directory; pass image files (or one video file)")
         if not p.is_file():
             raise CLIError(f"{s}: no such file")
         if p.suffix.lower() in VIDEO_EXTS:
@@ -127,6 +130,8 @@ def read_inputs(paths: Sequence[str]) -> list[Frame]:
             raise CLIError(f"{s}: not a readable image (PNG, JPEG, WebP, TIFF) or known video type "
                            f"({', '.join(sorted(VIDEO_EXTS))})")
         rgb = _to_rgb(img, s)
+        if min(rgb.shape[:2]) < MIN_SIDE:
+            raise CLIError(f"{s}: {rgb.shape[1]}x{rgb.shape[0]} px is too small (at least {MIN_SIDE} px per side)")
         # candidate_check reads 8/16-bit files itself; anything converted here goes through a temporary PNG
         direct = img.dtype in (np.uint8, np.uint16) and img.ndim in (2, 3)
         frames.append(Frame(s, rgb, str(p) if direct else None))
@@ -165,7 +170,7 @@ def resolve_checkpoints(cli: Sequence[str] | None) -> list[Path]:
         if default.is_file():
             return [default]
         where = f"download it from {WEIGHTS_URL}" if WEIGHTS_URL else \
-            "the weights are not published yet; train them with `camlog train` (see docs/cli.md)"
+            "the weights are not published yet; train your own with `make data train`, see docs/REPRODUCE.md"
         raise CLIError(f"no specialist checkpoint found. Pass --ckpt PATH, set {CKPT_ENV}=PATH, or put the "
                        f"weights at {default} ({where}).")
     missing = [str(p) for p in paths if not p.is_file()]
@@ -185,11 +190,16 @@ def default_abstain_threshold(stats_md: Path | None = None) -> tuple[float | Non
     if not (stats_md.is_file() and js.is_file()):
         return None, None
     try:
-        t = float(json.loads(js.read_text())["selective"][ABSTAIN_SCORE][ABSTAIN_TARGET]["threshold"])
+        doc = json.loads(js.read_text())
+        t = float(doc["selective"][ABSTAIN_SCORE][ABSTAIN_TARGET]["threshold"])
     except (KeyError, TypeError, ValueError) as ex:
         raise CLIError(f"{js}: no {ABSTAIN_SCORE} threshold for target {ABSTAIN_TARGET} ({ex!r})") from ex
     where = f"{stats_md.parent.parent.name}/{stats_md.parent.name}/{js.name}"
-    return t, f"{where}: max softmax, {float(ABSTAIN_TARGET):.0%} dev coverage"
+    # The threshold belongs to the ensemble it was calibrated on; say which, since a single checkpoint is more
+    # confident than the ensemble mean and therefore abstains less often than the target coverage implies.
+    runs = doc.get("runs") or []
+    of = f" of the {len(runs)}-checkpoint ensemble ({', '.join(runs)})" if runs else ""
+    return t, f"{where}: max softmax{of}, {float(ABSTAIN_TARGET):.0%} dev coverage"
 
 
 def parse_threshold(text: str) -> float | str | None:
@@ -215,7 +225,7 @@ def _import_torch():
     try:
         import torch
     except ImportError:
-        raise CLIError("the specialist needs PyTorch: pip install 'camlog[model]'") from None
+        raise CLIError("the specialist needs PyTorch: pip install -e '.[model]'") from None
     return torch
 
 
@@ -425,7 +435,12 @@ def _alias(module: str) -> Callable[[list[str]], int]:
     def run(argv: list[str]) -> int:
         import importlib
 
-        rc = importlib.import_module(f"camlog.{module}").main(argv)
+        try:
+            mod = importlib.import_module(f"camlog.{module}")
+        except ImportError as ex:          # e.g. `camlog train` without the `model` extra (PyTorch)
+            raise CLIError(f"camlog.{module} needs a missing package ({ex.name or ex}): "
+                           "pip install -e '.[model]' (see the README for cameralogbench)") from None
+        rc = mod.main(argv)
         return int(rc or 0)
     return run
 
@@ -488,7 +503,7 @@ def run_demo(a: argparse.Namespace, threshold: float | None, source: str | None)
     try:
         from camlog.demo.app import launch
     except ImportError as ex:
-        raise CLIError(f"the demo needs gradio and matplotlib: pip install 'camlog[demo]' ({ex})") from None
+        raise CLIError(f"the demo needs gradio and matplotlib: pip install -e '.[demo]' ({ex})") from None
     try:
         ckpts: list[Path] | None = resolve_checkpoints(a.ckpt)
     except CLIError as ex:
@@ -530,7 +545,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         try:
             ckpts = resolve_checkpoints(a.ckpt)
         except CLIError as ex:
-            raise CLIError(f"{ex} To run the formula check alone, use --formula-only.") from None
+            raise CLIError(f"{str(ex).rstrip('.')}. To run the formula check alone, use --formula-only.") from None
         res = predict(a.frames, ckpts, a.top, threshold, source, check=not a.no_check)
         print(json.dumps(res, indent=1, allow_nan=False) if a.json else render_predict(res))
         return 0

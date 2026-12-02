@@ -101,6 +101,8 @@ def test_main_trains_two_cpu_steps_saves_a_checkpoint_and_evaluates(tmp_path, ti
     m = json.loads((out / "metrics.json").read_text())
     assert m["classes"] == CLASSES and set(m["synth_val"]) == {"formula", "exposure", "camera"}
     assert m["curve"][-1]["step"] == 2 and "val_acc" in m["curve"][-1]
+    # the logged loss averages the 2 steps of this partial window (an untrained net: about ln 15), not 2 / 500
+    assert m["curve"][-1]["loss"] > 1.0
     assert m["real_dev"]["n_log"] == 1 and m["real_dev"]["n_not_log"] == 1
     assert len((out / "preds_real_dev.jsonl").read_text().splitlines()) == 2
     net, classes = load_checkpoint(out / "ckpt.pt")

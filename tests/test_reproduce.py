@@ -156,6 +156,17 @@ def test_restore_rejects_other_labels():
         results.restore(plain, doc, {k: v for k, v in items.items() if k != "R000__curve"})
 
 
+def test_cli_restore_with_wrong_annotations_is_an_error_message_not_a_traceback(tmp_path, capsys):
+    items, recs = _full_run([CURVES[k % 4] for k in range(24)])
+    orig, exp, ann = tmp_path / "orig.jsonl", tmp_path / "exp.jsonl", tmp_path / "ann.jsonl"
+    orig.write_text("".join(json.dumps(r) + "\n" for r in recs))
+    assert results.main(["export", str(orig), "--out", str(exp)]) == 0
+    items["R005__curve"]["gold"]["primary"] = "sony_slog3"
+    ann.write_text("".join(json.dumps(it) + "\n" for it in items.values()))
+    assert results.main(["restore", str(exp), "--annotations", str(ann), "--out", str(tmp_path / "r.jsonl")]) == 2
+    assert "error: cannot decrypt" in capsys.readouterr().err and not (tmp_path / "r.jsonl").exists()
+
+
 def test_export_refuses_a_guessable_key():
     _, recs = _full_run(["sony_slog3"] * (results.MIN_KEY_ITEMS - 1))
     with pytest.raises(ValueError, match="at least"):
@@ -411,3 +422,26 @@ def test_report_tables_builds_a_missing_split_first(tmp_path):
     assert "camlog.split" in dry()
     (tmp_path / "real_test.jsonl").write_text("")
     assert "camlog.split" not in dry()
+
+
+def test_verify_only_reports_a_hub_error_without_a_traceback(dl, tmp_path, monkeypatch, capsys):
+    def rate_limited(revision, only):
+        raise OSError("429 Too Many Requests for url: https://huggingface.co/api/datasets/...")
+
+    monkeypatch.setattr(dl, "remote_files", rate_limited)
+    rc = dl.main(["--data-root", str(tmp_path / "CameraLogBench"), "--verify-only"])
+    err = capsys.readouterr().err
+    assert rc == 2 and "429 Too Many Requests" in err and "--offline" in err
+
+
+def test_a_split_only_check_gives_no_reproduce_small_verdict(tmp_path, capsys):
+    split, exp = tmp_path / "splits", tmp_path / "expected"
+    split.mkdir()
+    exp.mkdir()
+    for f in reproduce.SPLIT_FILES:
+        (split / f).write_text(f)
+    (exp / "split.json").write_text(json.dumps({"sha256": {f: reproduce.sha256(split / f)
+                                                           for f in reproduce.SPLIT_FILES}}))
+    assert reproduce.main(["check", "--split-dir", str(split), "--expected", str(exp)]) == 0
+    out = capsys.readouterr().out
+    assert "split check: PASS" in out and "reproduce-small" not in out

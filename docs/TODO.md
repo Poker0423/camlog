@@ -288,11 +288,12 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   the CLI ships v1.
 - [ ] `scripts/robustness.py evaluate` (task 22): clean v2 runs reproduce their recorded `preds_*.jsonl` on all but
   0-1 clips per set (bf16 near-ties, the same effect as the robustness and calibration items above).
-- [ ] Specialist v2 part 2 (task 23, see `docs/findings_v2.md`): the preregistration selected no config, so no v2
+- [x] Specialist v2 part 2 (task 23, see `docs/findings_v2.md`): the preregistration selected no config, so no v2
   seeds were trained and no test evaluation ran. The task card limited part 2 to recording that, so
   `docs/report.md` (ablation/results section) and `docs/MODEL_CARD.md` do not yet mention the v2 round; a one-line
   note there ("a v2 data round was tried and did not beat v1 on dev", linking `findings_v2_dev.md`) would close it.
-  The report now has it (Appendix B.1, task 24); the model card still does not.
+  The report now has it (Appendix B.1, task 24); the model card still does not. (Done in task 27: one sentence
+  under "Training procedure" in `docs/MODEL_CARD.md`.)
 
 - [ ] Project page (task 25): `.github/workflows/pages.yml` passes actionlint 1.7.12 and `tests/test_ci.py` /
   `tests/test_site.py`, and its assembly step was replayed locally (copy of `docs/`, `--repo-url` rebuild,
@@ -307,3 +308,32 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   `resolve` into a small shared module if another script needs it.
 - [ ] Project page (task 25): at 390 px the headline figure (`docs/figures/accuracy_ci.svg`, made for the report)
   has small text; it opens full size on tap. A narrow variant would need a change in `camlog.figures`.
+
+- [ ] Review round 2 (task 27, `docs/review_round2.md` #10): the CLI's `auto` abstain threshold belongs to the
+  3-seed ensemble (`docs/stats/selective_test.json` `runs`); the output now says so, but a single `--ckpt` still
+  abstains less often than the 80 % target. When the weights are published, store per-ensemble thresholds with
+  them (checkpoint sha256 list + threshold, e.g. in a small `thresholds.json` next to the weights) and apply
+  `auto` only when the loaded checkpoints match; otherwise fall back to "never abstain" with a note.
+- [ ] Review round 2 (#24): the majority reference row of Table 1 picks the most frequent curve from the *test*
+  labels (D-Log); on dev the same rule picks RED Log3G10. Add a dev-chosen reference row (always the dev
+  majority curve, scored on test) in `scripts/make_report_tables.py` (`majority_baseline`), or state the choice in
+  the table caption. It only makes the reference harder to beat, so no claim changes.
+- [ ] Review round 2 (#25): not-Log recall (58 test clips, 19 dev clips) uses a percentile bootstrap whose upper
+  bound sits at 1.000. Report a Wilson interval for proportions near 0 or 1 in `camlog.analysis.render` (the model
+  card already has `wilson()` in `scripts/model_card.py`; move it into `camlog.analysis` and reuse it).
+- [ ] Review round 2 (#26): the tables targets read `RUNS/test/test__formula.jsonl` and
+  `RUNS/model/<seed>/preds_real_*.jsonl` from the same `RUNS` they write to. Add input variables
+  (`FORMULA_TEST=`, `SPECIALIST_RUNS=`) to `analysis` / `figures` so recorded inputs can stay read-only elsewhere.
+- [ ] Review round 2 (#27): `camlog train --help` prints `usage: camlog ...` (pass `prog="camlog train"` from the
+  alias, or `prog` into each module `main`); `camlog demo` lets gradio print its `share=True` hint, which
+  contradicts docs/cli.md (pass `quiet=True` and print the local URL ourselves, or document it);
+  `scripts/model_card.py` raises `FileNotFoundError` when `RUNS/model/<seed>/` exists without `metrics.json` (skip
+  the per-seed block with a message, as when `RUNS/model` is absent).
+- [ ] Review round 2 (#28): `camlog.calibration.check_not_test` refuses a set by name only; `real=.../real.jsonl`
+  (all real clips, test included) passes and gets an ECE in `report`. Refuse any annotations file that shares a
+  clip id with `splits/real_test.jsonl`. Also `analysis.pred_bias` / `expert_vs_specialist` divide by zero when a
+  restricted run has no Log calls (`--only-clips` with negatives only); return None there.
+- [ ] Review round 2: README's `git clone https://github.com/OWNER/camlog.git` still fails literally (see the
+  README badges item above); fill it in at publication. `scripts/record_demo.py` still shows
+  `pip install 'camlog[model,demo]'` on screen in the recorded video; change the text on the next re-record
+  (`make demo-media`), now that the docs say `pip install -e '.[model,demo]'`.
