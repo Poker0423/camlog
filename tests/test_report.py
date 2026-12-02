@@ -58,8 +58,8 @@ def test_build_check_passes() -> None:
 
 
 def test_every_reference_is_cited_and_every_citation_has_a_reference() -> None:
-    text = REPORT.read_text()
-    body = text.split("<!-- BEGIN references -->")[0]
+    # the appendices follow the reference list, so drop only the list itself
+    body = re.sub(r"<!-- BEGIN references -->.*?<!-- END references -->", "", REPORT.read_text(), flags=re.S)
     cited = set(re.findall(r"\(#ref-([\w-]+)\)", body))
     entries = set(rt.parse_bib(BIB.read_text()))
     assert cited - entries == set(), f"cited without a bib entry: {sorted(cited - entries)}"
@@ -81,10 +81,43 @@ def test_report_has_the_sections_of_the_task() -> None:
 
 
 def test_report_prose_length_is_in_the_planned_range() -> None:
-    """About 4000-6000 words of prose: generated blocks and HTML comments are not counted."""
+    """About 4000-6500 words of prose: generated blocks and HTML comments are not counted."""
     text = re.sub(r"<!-- BEGIN (\S+) -->.*?<!-- END \1 -->", "", REPORT.read_text(), flags=re.S)
     words = len(re.sub(r"<!--.*?-->", "", text).split())
     assert 4000 <= words <= 6500, words
+
+
+def _main_text() -> str:
+    """Everything before the reference list (the appendices follow it)."""
+    return REPORT.read_text().split("\n## References\n")[0]
+
+
+def test_main_text_is_about_6000_words_with_its_table() -> None:
+    """The main text, generated Table 1 included, stays near 6000 words; detail belongs in the appendices."""
+    words = len(re.sub(r"<!--.*?-->", "", _main_text(), flags=re.S).split())
+    assert 4500 <= words <= 6200, words
+
+
+def test_abstract_is_at_most_200_words() -> None:
+    abstract = re.search(r"^## Abstract\n(.*?)^## ", _main_text(), re.S | re.M).group(1)
+    words = len(re.sub(r"<!--.*?-->", "", abstract).split())
+    assert 100 <= words <= 200, words
+
+
+def test_main_text_has_one_results_table_and_the_appendices_the_rest() -> None:
+    main_tables = re.findall(r"<!-- BEGIN table:(\S+) -->", _main_text())
+    assert main_tables == ["report_main"], main_tables
+    appendix = REPORT.read_text().split("<!-- END references -->")[1]
+    assert re.search(r"^## Appendix A\b", appendix, re.M)
+    assert set(re.findall(r"<!-- BEGIN table:(\S+) -->", appendix)) == set(rt.build_tables()) - {"report_main"}
+
+
+def test_every_figure_of_the_report_exists_as_png_and_svg() -> None:
+    figures = re.findall(r"!\[[^\]]*\]\((figures/[\w-]+)\.png\)", REPORT.read_text())
+    assert len(figures) >= 3
+    for f in figures:
+        for ext in (".png", ".svg"):
+            assert (ROOT / "docs" / f"{f}{ext}").is_file(), f + ext
 
 
 # ---------------------------------------------------------------- helpers on tiny fixtures
