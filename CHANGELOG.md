@@ -79,6 +79,13 @@ The first version. Nothing has been tagged or published yet.
   `<!-- num:key -->` marker, `docs/numbers.yml` maps the key to its value in `docs/stats/*.json`, and
   `tests/test_docs_numbers.py` fails when they disagree. The markdown link check is also a named step of the CI
   `lint` job.
+- **Project page and blog post.** A static page without framework, CDN or JavaScript (`docs/site/`), generated
+  by `scripts/build_site.py` from `docs/stats/` (through `docs/numbers.yml`), `docs/tables/report_main.md`,
+  `docs/figures/accuracy_ci.svg`, `CITATION.cff` and `docs/references.bib` (`make site`; `tests/test_site.py`
+  checks that the committed page equals a fresh build). A manual-only GitHub Pages workflow
+  (`.github/workflows/pages.yml`) for when the repository is public, `scripts/screenshot_site.py` (Playwright
+  screenshots at desktop and mobile widths with overflow and broken-media checks), and a technical blog post
+  (`docs/blog.md`) whose numbers are checked like the other prose docs.
 
 ### Changed
 

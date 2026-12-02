@@ -37,7 +37,7 @@ EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
 .PHONY: help setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness v2-dev eval agent-results agent-dev agent-test analysis analysis-dev figures \
-        report-tables report report-pdf reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
+        report-tables report report-pdf site reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -301,8 +301,16 @@ check-docs:  ## release checks: dead markdown links, machine paths / e-mails / c
 	$(PYTHON) scripts/check_hygiene.py
 	$(PYTHON) scripts/model_card.py --runs $(RUNS) --check
 	$(PYTHON) scripts/make_report_tables.py build --check
+	$(PYTHON) scripts/build_site.py --check
 	@if [ -d $(RUNS)/model ] && [ -d $(RUNS)/agent ]; then \
 	  $(PYTHON) scripts/make_report_tables.py collect --runs $(RUNS) --check; fi
+
+# The project page: docs/site/index.html from docs/stats, docs/tables/report_main.md and docs/figures (no network).
+# SHOTS=dir also screenshots it at desktop and mobile widths (needs Playwright's Chromium, like report-pdf).
+SHOTS ?=
+site:  ## docs/site/ project page from the generated statistics, table and figure (SHOTS=dir: screenshots too)
+	$(PYTHON) scripts/build_site.py
+	$(if $(SHOTS),$(PYTHON) scripts/screenshot_site.py --out $(SHOTS))
 
 model-card:  ## rewrite the tables of docs/MODEL_CARD.md from docs/stats and RUNS/model/*/metrics.json
 	$(PYTHON) scripts/model_card.py --runs $(RUNS)

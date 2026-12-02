@@ -293,3 +293,17 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   `docs/report.md` (ablation/results section) and `docs/MODEL_CARD.md` do not yet mention the v2 round; a one-line
   note there ("a v2 data round was tried and did not beat v1 on dev", linking `findings_v2_dev.md`) would close it.
   The report now has it (Appendix B.1, task 24); the model card still does not.
+
+- [ ] Project page (task 25): `.github/workflows/pages.yml` passes actionlint 1.7.12 and `tests/test_ci.py` /
+  `tests/test_site.py`, and its assembly step was replayed locally (copy of `docs/`, `--repo-url` rebuild,
+  screenshots without broken links), but it has never run on GitHub. When the repo is public: Settings -> Pages ->
+  Source "GitHub Actions", run the workflow, and check the page URL. Its Markdown links use `blob/main`; change
+  `links()` in `scripts/build_site.py` if the default branch is renamed.
+- [ ] Project page (task 25): the committed page links "Code" to `../../README.md` and its camlog BibTeX entry has
+  no `url` (only the Pages build, with `--repo-url`, adds both). The author is `camlog contributors` from
+  `CITATION.cff` (see the README item above); the page follows once `CITATION.cff` is updated and rebuilt.
+- [ ] Project page (task 25): `scripts/build_site.py` imports `resolve` from `tests/test_docs_numbers.py` (one
+  resolver for the prose docs and the page), so the Pages workflow installs pytest as well as PyYAML. Move
+  `resolve` into a small shared module if another script needs it.
+- [ ] Project page (task 25): at 390 px the headline figure (`docs/figures/accuracy_ci.svg`, made for the report)
+  has small text; it opens full size on tap. A narrow variant would need a change in `camlog.figures`.

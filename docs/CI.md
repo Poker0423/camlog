@@ -1,6 +1,6 @@
 # CI/CD
 
-Two GitHub Actions workflows plus Dependabot. Only the built-in `GITHUB_TOKEN` is used: there are no secrets.
+Three GitHub Actions workflows plus Dependabot. Only the built-in `GITHUB_TOKEN` is used: there are no secrets.
 `tests/test_ci.py` checks the configuration statically (part of `pytest -q`), and `make lint-ci` runs
 [actionlint](https://github.com/rhysd/actionlint) on it.
 
@@ -41,6 +41,19 @@ Keeping Actions minutes low (the repository is private):
    (see `docs/TODO.md`).
 
 To release: bump `version` in `pyproject.toml`, merge, then `git tag v<version> && git push origin v<version>`.
+
+## `pages.yml`: manual only
+
+Deploys the project page (`docs/site/`) to GitHub Pages. It runs only on `workflow_dispatch` and is meant for when
+the repository is public: Pages on a private repository needs a paid plan, and the page would link to code nobody
+can open. To enable it: Settings -> Pages -> Source "GitHub Actions", then Actions -> Pages -> Run workflow.
+
+1. `build`: fails if the committed `docs/site/` differs from `python scripts/build_site.py --check`; copies `docs/`
+   into the artifact with the page rebuilt under `site/` with `--repo-url` (Markdown and code links go to the
+   repository, since Pages serves Markdown as plain text), and adds a root `index.html` that redirects to `site/`.
+2. `deploy`: `actions/deploy-pages` with `pages: write` and `id-token: write` for this job only.
+
+`ci_local.sh` does not replay it (it deploys; there is nothing to check locally beyond `tests/test_site.py`).
 
 ## Run the CI locally: `scripts/ci_local.sh`
 
