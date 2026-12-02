@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STATS = ROOT / "docs" / "stats"
 KEY_MAP = ROOT / "docs" / "numbers.yml"
 DOCS = sorted({ROOT / "README.md", ROOT / "docs" / "MODEL_CARD.md", *(ROOT / "docs").glob("findings_*.md"),
+               *(ROOT / "docs").glob("preregistration_*.md"),
                *(ROOT / "docs").glob("report.md")})
 
 MARKER = re.compile(r"<!--\s*num:([\w.:-]+)\s*-->")

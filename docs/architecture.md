@@ -60,6 +60,7 @@ sequenceDiagram
 |---|---|
 | `camlog/synth/sources.py` | Fetch Poly Haven HDRIs (minus those behind the benchmark's synthetic scenes); cut crops at log-average 0.18; split by panorama. |
 | `camlog/synth/render.py` | `Renderer`: linear crops to 8-bit frames per class (14 curves with a formula + `not_log`); realism arms `formula` / `exposure` / `camera`. |
+| `camlog/synth/augment.py` | Optional v2 training changes, off by default: codec round trip, lens optics, graded not-Log negatives (`camlog.train --codec-aug / --optics-aug / --graded-negatives`). |
 | `camlog/model.py` | `Net` (ResNet-18 + MLP over per-channel histograms), frame loader, `weights_only` checkpoint loader. |
 | `camlog/train.py` | Train on online renders; evaluate on synthetic val crops and annotation files (`preds_*.jsonl`, `metrics.json`). |
 | `camlog/cli.py` | `camlog predict` (seed ensemble + formula check, optional abstention), `curves`, `demo`, aliases `agent` / `analyse` / `train`. |

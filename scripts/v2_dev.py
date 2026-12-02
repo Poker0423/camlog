@@ -9,7 +9,7 @@ Inputs, all recorded under ``--runs`` (nothing is recomputed here):
   (``model/v2_*``): Log accuracy and not-Log recall on real_dev, synth_scene, reencode and real_chart, and the
   held-out synthetic validation accuracy. Only those keys are read; the test-slice entries of the v1 metrics
   are never opened.
-* ``robustness/results.json`` (v1, ``scripts/robustness.py evaluate``) and ``robustness_v2/results.json`` (the v2
+* ``robustness/results.json`` (v1, ``scripts/robustness.py evaluate``) and ``robustness_v2/*.json`` (the v2
   variants, same script with ``--models``): real_dev re-delivered as JPEG q70 and H.264 CRF 30.
 
 The selection rule below was fixed before any v2 model was trained (see docs/findings_v2_dev.md):
@@ -30,6 +30,7 @@ import argparse
 import json
 import os
 import sys
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -44,7 +45,9 @@ STATS = ROOT / "docs" / "stats" / "v2_dev.json"
 V1 = ("camera_both", "camera_both_s1", "camera_both_s2", "camera_both_s3", "camera_both_s4")
 SETS = ("real_dev", "synth_scene", "reencode", "real_chart")
 DELIVERY = ("jpeg:70", "h264:30")          # the re-delivered real_dev conditions of the composite
+SWEEP = ("clean", "jpeg:90", "jpeg:70", "jpeg:50", "jpeg:30", "h264:23", "h264:30", "h264:37", "h264:44")
 COMPOSITE = ("real_dev", "synth_scene", "reencode", "real_dev_delivered")
+TOP_ERRORS = 5
 GUARDS = (("real_dev", "acc"), ("real_dev", "not_log_detected"), ("synth_scene", "not_log_detected"))
 # what each variant changes (camlog.train flags); filled in when a variant is trained
 VARIANTS: dict[str, str] = {
@@ -74,16 +77,21 @@ def model_metrics(runs: Path, run: str) -> dict:
                                     "not_log_detected", "per_class") if k in m[s]}
            for s in SETS if s in m}
     out["synth_val"] = round(float(m["synth_val"]["camera"]["acc"]), 4)
+    rows = [json.loads(line) for line in
+            guard(runs / "model" / run / "preds_real_dev.jsonl").read_text().splitlines() if line.strip()]
+    errs = Counter(f"{r['gold']} -> {r['pred']}" for r in rows
+                   if r["gold"] != "not_log" and r["pred"] not in r["accept"])
+    out["real_dev_errors"] = dict(sorted(errs.items(), key=lambda kv: (-kv[1], kv[0]))[:TOP_ERRORS])
     out["args"] = {k: m["args"].get(k, 0.0) for k in ("codec_aug", "optics_aug", "graded_negatives", "seed",
                                                       "steps")}
     return out
 
 
-def delivered(res: dict, run: str) -> dict[str, dict]:
-    """real_dev summaries of one run under each DELIVERY condition, from a robustness results.json."""
+def delivered(res: dict, run: str, conds: tuple[str, ...] = DELIVERY) -> dict[str, dict]:
+    """real_dev summaries of one run under each condition in ``conds``, from a robustness results.json."""
     items = res["items"]["real_dev"]
     out = {}
-    for cond in DELIVERY:
+    for cond in conds:
         preds = res["preds"][cond][run]["real_dev"]
         rows = [{"gold": it["gold"], "accept": it["accept"], "pred": p[0], "top2": p} for it, p in
                 zip(items, preds, strict=True)]
@@ -109,27 +117,36 @@ def analyse(runs: Path) -> dict:
     keys = list(v1[V1[0]]["score"])
     band = {k: {"min": min(v1[r]["score"][k] for r in V1), "max": max(v1[r]["score"][k] for r in V1),
                 "mean": round(float(np.mean([v1[r]["score"][k] for r in V1])), 4)} for k in keys}
-    v2_path = runs / "robustness_v2" / "results.json"
-    res_v2 = json.loads(guard(v2_path).read_text()) if v2_path.is_file() else {"meta": {"runs": []}}
+    res_v2 = {}                                     # run -> the robustness_v2/*.json that holds it (last wins)
+    for p in sorted((runs / "robustness_v2").glob("*.json")):
+        res = json.loads(guard(p).read_text())
+        res_v2.update(dict.fromkeys(res["meta"]["runs"], res))
     v2 = {}
     for r in variants(runs):
         m = model_metrics(runs, r)
-        if r not in res_v2["meta"]["runs"]:
-            raise SystemExit(f"{r}: no delivered-real_dev predictions in {v2_path}; run scripts/robustness.py "
-                             f"evaluate --models {r} --kinds jpeg h264 --out {v2_path}")
-        d = delivered(res_v2, r)
+        if r not in res_v2:
+            raise SystemExit(f"{r}: no delivered-real_dev predictions in {runs / 'robustness_v2'}; run "
+                             f"scripts/robustness.py evaluate --models {r} --kinds jpeg h264 "
+                             f"--out {runs / 'robustness_v2' / (r + '.json')}")
+        d = delivered(res_v2[r], r)
         s = score(m, d)
         eligible = all(s[f"{a}:{b}"] >= band[f"{a}:{b}"]["min"] for a, b in GUARDS)
         v2[r] = {"metrics": m, "delivered": d, "score": s, "flags": VARIANTS.get(r, ""),
                  "eligible": eligible, "beats_v1": eligible and s["composite"] > band["composite"]["max"],
                  "not_harmful": s["composite"] >= band["composite"]["min"]}
+    # the whole JPEG / H.264 sweep on real_dev: descriptive only, not part of the selection rule
+    sweep = {"v1 (5-seed mean)": {c: {k: round(float(np.mean([delivered(res_v1, r, SWEEP)[c][k] for r in V1])), 4)
+                                      for k in ("acc", "said_not_log")} for c in SWEEP}}
+    for r in v2:
+        sweep[r] = {c: {k: e[k] for k in ("acc", "said_not_log")}
+                    for c, e in delivered(res_v2[r], r, SWEEP).items()}
     winners = sorted((r for r in v2 if v2[r]["beats_v1"]), key=lambda r: -v2[r]["score"]["composite"])
     singles = [r for r in ("v2_codec", "v2_optics", "v2_graded") if r in v2]
     combine = [r for r in singles if v2[r]["not_harmful"]]
     return {"v1_runs": list(V1), "v1": v1, "v1_band": band, "v2": v2, "delivery": list(DELIVERY),
             "composite_of": list(COMPOSITE), "guards": [f"{a}:{b}" for a, b in GUARDS],
             "fourth_variant_combines": combine if len(combine) >= 2 else [],
-            "selected": winners[0] if winners else "none",
+            "selected": winners[0] if winners else "none", "sweep": sweep,
             "v1_seed0_composite": v1[V1[0]]["score"]["composite"]}
 
 
@@ -141,7 +158,7 @@ def render(st: dict) -> str:
     band, v1, v2 = st["v1_band"], st["v1"], st["v2"]
     lines = ["# Specialist v2 on the dev slice and the synthetic sets", "",
              "Generated by `scripts/v2_dev.py` from `runs/model/*/metrics.json`, `runs/robustness/results.json` "
-             "(v1) and `runs/robustness_v2/results.json` (v2); do not edit by hand. All runs: seed 0 unless "
+             "(v1) and `runs/robustness_v2/*.json` (v2); do not edit by hand. All runs: seed 0 unless "
              "named `_s<k>`, 20 000 steps, camera arm, both branches. The test slice was not used.", "",
              "Log accuracy per set (real_dev 65 Log clips, synth_scene 550, reencode 66, real_chart 30); "
              "`delivered` = real_dev re-delivered, mean of JPEG q70 and H.264 CRF 30; `composite` = mean of the "
@@ -178,6 +195,16 @@ def render(st: dict) -> str:
         lines.append(f"| {name} | " + " | ".join(f"{_f(e['delivered'][c]['acc'])} / "
                                                  f"{_f(e['delivered'][c]['said_not_log'])}"
                                                  for c in st["delivery"]) + " |")
+    lines += ["", "## real_dev Log accuracy across the whole JPEG / H.264 sweep (descriptive, not used to select)",
+              "", "Cells: Log accuracy / share of Log clips called not Log. Same degraded frames for every model "
+              "(`scripts/robustness.py`).", "",
+              "| model | " + " | ".join(SWEEP) + " |", "|---|" + "---|" * len(SWEEP)]
+    for name, cells in st["sweep"].items():
+        lines.append(f"| {name} | " + " | ".join(f"{_f(cells[c]['acc'])} / {_f(cells[c]['said_not_log'])}"
+                                                 for c in SWEEP) + " |")
+    lines += ["", f"## Most frequent real_dev errors on Log clips (gold -> answer: clips, top {TOP_ERRORS})", ""]
+    for name, e in [(r + " (v1)", v1[r]) for r in st["v1_runs"][:1]] + list(v2.items()):
+        lines.append(f"- {name}: " + ", ".join(f"{k} {n}" for k, n in e["metrics"]["real_dev_errors"].items()))
     lines += ["", "## Per-curve real_dev Log accuracy (clips right / clips)", ""]
     names = [(r + " (v1)", v1[r]) for r in st["v1_runs"][:1]] + list(v2.items())
     curves = sorted(v1[st["v1_runs"][0]]["metrics"]["real_dev"]["per_class"])

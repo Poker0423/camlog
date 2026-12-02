@@ -1,0 +1,1559 @@
+{
+ "composite_of": [
+  "real_dev",
+  "synth_scene",
+  "reencode",
+  "real_dev_delivered"
+ ],
+ "delivery": [
+  "jpeg:70",
+  "h264:30"
+ ],
+ "fourth_variant_combines": [],
+ "guards": [
+  "real_dev:acc",
+  "real_dev:not_log_detected",
+  "synth_scene:not_log_detected"
+ ],
+ "selected": "none",
+ "sweep": {
+  "v1 (5-seed mean)": {
+   "clean": {
+    "acc": 0.1938,
+    "said_not_log": 0.1846
+   },
+   "h264:23": {
+    "acc": 0.16,
+    "said_not_log": 0.2954
+   },
+   "h264:30": {
+    "acc": 0.1108,
+    "said_not_log": 0.3107
+   },
+   "h264:37": {
+    "acc": 0.0462,
+    "said_not_log": 0.4246
+   },
+   "h264:44": {
+    "acc": 0.0216,
+    "said_not_log": 0.5323
+   },
+   "jpeg:30": {
+    "acc": 0.1016,
+    "said_not_log": 0.3539
+   },
+   "jpeg:50": {
+    "acc": 0.1385,
+    "said_not_log": 0.2862
+   },
+   "jpeg:70": {
+    "acc": 0.1323,
+    "said_not_log": 0.28
+   },
+   "jpeg:90": {
+    "acc": 0.1569,
+    "said_not_log": 0.2369
+   }
+  },
+  "v2_codec": {
+   "clean": {
+    "acc": 0.0923,
+    "said_not_log": 0.1077
+   },
+   "h264:23": {
+    "acc": 0.1538,
+    "said_not_log": 0.1231
+   },
+   "h264:30": {
+    "acc": 0.1538,
+    "said_not_log": 0.1077
+   },
+   "h264:37": {
+    "acc": 0.0615,
+    "said_not_log": 0.1385
+   },
+   "h264:44": {
+    "acc": 0.0462,
+    "said_not_log": 0.1692
+   },
+   "jpeg:30": {
+    "acc": 0.2154,
+    "said_not_log": 0.0923
+   },
+   "jpeg:50": {
+    "acc": 0.1846,
+    "said_not_log": 0.1077
+   },
+   "jpeg:70": {
+    "acc": 0.1692,
+    "said_not_log": 0.1231
+   },
+   "jpeg:90": {
+    "acc": 0.1846,
+    "said_not_log": 0.1077
+   }
+  },
+  "v2_graded": {
+   "clean": {
+    "acc": 0.1538,
+    "said_not_log": 0.2923
+   },
+   "h264:23": {
+    "acc": 0.1231,
+    "said_not_log": 0.5231
+   },
+   "h264:30": {
+    "acc": 0.0769,
+    "said_not_log": 0.6308
+   },
+   "h264:37": {
+    "acc": 0.0154,
+    "said_not_log": 0.7077
+   },
+   "h264:44": {
+    "acc": 0.0,
+    "said_not_log": 0.8769
+   },
+   "jpeg:30": {
+    "acc": 0.0154,
+    "said_not_log": 0.6615
+   },
+   "jpeg:50": {
+    "acc": 0.0462,
+    "said_not_log": 0.6308
+   },
+   "jpeg:70": {
+    "acc": 0.0769,
+    "said_not_log": 0.5538
+   },
+   "jpeg:90": {
+    "acc": 0.1231,
+    "said_not_log": 0.3846
+   }
+  },
+  "v2_optics": {
+   "clean": {
+    "acc": 0.1385,
+    "said_not_log": 0.2462
+   },
+   "h264:23": {
+    "acc": 0.0923,
+    "said_not_log": 0.5692
+   },
+   "h264:30": {
+    "acc": 0.0462,
+    "said_not_log": 0.6615
+   },
+   "h264:37": {
+    "acc": 0.0,
+    "said_not_log": 0.8769
+   },
+   "h264:44": {
+    "acc": 0.0,
+    "said_not_log": 0.9846
+   },
+   "jpeg:30": {
+    "acc": 0.0154,
+    "said_not_log": 0.7692
+   },
+   "jpeg:50": {
+    "acc": 0.0462,
+    "said_not_log": 0.6462
+   },
+   "jpeg:70": {
+    "acc": 0.0769,
+    "said_not_log": 0.6154
+   },
+   "jpeg:90": {
+    "acc": 0.1077,
+    "said_not_log": 0.4308
+   }
+  }
+ },
+ "v1": {
+  "camera_both": {
+   "delivered": {
+    "h264:30": {
+     "acc": 0.1231,
+     "macro_acc": 0.1428,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "0/6",
+      "arri_logc3": "0/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "1/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "2/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "3/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.1846,
+     "top2": 0.2154
+    },
+    "jpeg:70": {
+     "acc": 0.1538,
+     "macro_acc": 0.1646,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "1/6",
+      "arri_logc3": "1/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "3/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "3/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.2154,
+     "top2": 0.2769
+    }
+   },
+   "metrics": {
+    "args": {
+     "codec_aug": 0.0,
+     "graded_negatives": 0.0,
+     "optics_aug": 0.0,
+     "seed": 0,
+     "steps": 20000
+    },
+    "real_chart": {
+     "acc": 0.6,
+     "macro_acc": 0.25,
+     "n_log": 30,
+     "n_not_log": 0,
+     "per_class": {
+      "apple_log": "1/1",
+      "apple_log2": "0/1",
+      "arri_logc3": "0/1",
+      "arri_logc4": "15/15",
+      "bmd_film_gen5": "0/1",
+      "canon_clog2": "0/2",
+      "canon_clog3": "0/2",
+      "dji_dlog": "0/1",
+      "fuji_flog2c": "0/1",
+      "nikon_nlog": "2/2",
+      "red_log3g10": "0/1",
+      "sony_slog3": "0/2"
+     },
+     "said_not_log": 0.0
+    },
+    "real_dev": {
+     "acc": 0.2,
+     "macro_acc": 0.2228,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 0.9474,
+     "per_class": {
+      "apple_log": "1/2",
+      "apple_log2": "1/6",
+      "arri_logc3": "1/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "3/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "1/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "4/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.1846
+    },
+    "real_dev_errors": {
+     "apple_log2 -> nikon_nlog": 3,
+     "dji_dlog -> arri_logc3": 3,
+     "dji_dlog -> not_log": 3,
+     "red_log3g10 -> arri_logc4": 3,
+     "red_log3g10 -> not_log": 3
+    },
+    "reencode": {
+     "acc": 0.2273,
+     "macro_acc": 0.2273,
+     "n_log": 66,
+     "n_not_log": 12,
+     "not_log_detected": 0.9167,
+     "per_class": {
+      "apple_log": "0/6",
+      "arri_logc3": "0/6",
+      "arri_logc4": "4/6",
+      "bmd_film_gen5": "1/6",
+      "canon_clog3": "1/6",
+      "dji_dlog": "0/6",
+      "fuji_flog2": "1/6",
+      "kine_log3": "1/6",
+      "nikon_nlog": "4/6",
+      "red_log3g10": "2/6",
+      "sony_slog3": "1/6"
+     },
+     "said_not_log": 0.1818
+    },
+    "synth_scene": {
+     "acc": 0.2545,
+     "macro_acc": 0.2545,
+     "n_log": 550,
+     "n_not_log": 50,
+     "not_log_detected": 0.96,
+     "per_class": {
+      "apple_log": "3/50",
+      "arri_logc3": "13/50",
+      "arri_logc4": "12/50",
+      "bmd_film_gen5": "17/50",
+      "canon_clog3": "24/50",
+      "dji_dlog": "8/50",
+      "fuji_flog2": "9/50",
+      "kine_log3": "20/50",
+      "nikon_nlog": "13/50",
+      "red_log3g10": "18/50",
+      "sony_slog3": "3/50"
+     },
+     "said_not_log": 0.2673
+    },
+    "synth_val": 0.4446
+   },
+   "score": {
+    "composite": 0.205,
+    "real_dev": 0.2,
+    "real_dev:acc": 0.2,
+    "real_dev:not_log_detected": 0.9474,
+    "real_dev_delivered": 0.1384,
+    "reencode": 0.2273,
+    "synth_scene": 0.2545,
+    "synth_scene:not_log_detected": 0.96
+   }
+  },
+  "camera_both_s1": {
+   "delivered": {
+    "h264:30": {
+     "acc": 0.0615,
+     "macro_acc": 0.0839,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "0/6",
+      "arri_logc3": "0/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "1/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "1/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.4615,
+     "top2": 0.1385
+    },
+    "jpeg:70": {
+     "acc": 0.0923,
+     "macro_acc": 0.1101,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "0/6",
+      "arri_logc3": "0/5",
+      "arri_logc4": "2/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "1/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "2/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.4462,
+     "top2": 0.1538
+    }
+   },
+   "metrics": {
+    "args": {
+     "codec_aug": 0.0,
+     "graded_negatives": 0.0,
+     "optics_aug": 0.0,
+     "seed": 0,
+     "steps": 20000
+    },
+    "real_chart": {
+     "acc": 0.5333,
+     "macro_acc": 0.1611,
+     "n_log": 30,
+     "n_not_log": 0,
+     "per_class": {
+      "apple_log": "0/1",
+      "apple_log2": "0/1",
+      "arri_logc3": "0/1",
+      "arri_logc4": "14/15",
+      "bmd_film_gen5": "0/1",
+      "canon_clog2": "0/2",
+      "canon_clog3": "0/2",
+      "dji_dlog": "0/1",
+      "fuji_flog2c": "0/1",
+      "nikon_nlog": "2/2",
+      "red_log3g10": "0/1",
+      "sony_slog3": "0/2"
+     },
+     "said_not_log": 0.0
+    },
+    "real_dev": {
+     "acc": 0.1846,
+     "macro_acc": 0.1805,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 0.9474,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "1/6",
+      "arri_logc3": "2/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "2/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "4/11",
+      "sony_slog3": "1/6"
+     },
+     "said_not_log": 0.2154
+    },
+    "real_dev_errors": {
+     "apple_log -> nikon_nlog": 2,
+     "dji_dlog -> not_log": 4,
+     "fuji_flog2c -> arri_logc4": 3,
+     "red_log3g10 -> arri_logc4": 4,
+     "sony_slog3 -> not_log": 3
+    },
+    "reencode": {
+     "acc": 0.2879,
+     "macro_acc": 0.2879,
+     "n_log": 66,
+     "n_not_log": 12,
+     "not_log_detected": 0.9167,
+     "per_class": {
+      "apple_log": "0/6",
+      "arri_logc3": "1/6",
+      "arri_logc4": "4/6",
+      "bmd_film_gen5": "1/6",
+      "canon_clog3": "3/6",
+      "dji_dlog": "0/6",
+      "fuji_flog2": "2/6",
+      "kine_log3": "2/6",
+      "nikon_nlog": "3/6",
+      "red_log3g10": "3/6",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.1667
+    },
+    "synth_scene": {
+     "acc": 0.2382,
+     "macro_acc": 0.2382,
+     "n_log": 550,
+     "n_not_log": 50,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "5/50",
+      "arri_logc3": "14/50",
+      "arri_logc4": "17/50",
+      "bmd_film_gen5": "16/50",
+      "canon_clog3": "18/50",
+      "dji_dlog": "8/50",
+      "fuji_flog2": "10/50",
+      "kine_log3": "16/50",
+      "nikon_nlog": "9/50",
+      "red_log3g10": "17/50",
+      "sony_slog3": "1/50"
+     },
+     "said_not_log": 0.4255
+    },
+    "synth_val": 0.4972
+   },
+   "score": {
+    "composite": 0.1969,
+    "real_dev": 0.1846,
+    "real_dev:acc": 0.1846,
+    "real_dev:not_log_detected": 0.9474,
+    "real_dev_delivered": 0.0769,
+    "reencode": 0.2879,
+    "synth_scene": 0.2382,
+    "synth_scene:not_log_detected": 1.0
+   }
+  },
+  "camera_both_s2": {
+   "delivered": {
+    "h264:30": {
+     "acc": 0.1692,
+     "macro_acc": 0.1928,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 0.9474,
+     "per_class": {
+      "apple_log": "1/2",
+      "apple_log2": "1/6",
+      "arri_logc3": "2/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "1/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "1/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "3/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.1692,
+     "top2": 0.2769
+    },
+    "jpeg:70": {
+     "acc": 0.1692,
+     "macro_acc": 0.1633,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 0.9474,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "1/6",
+      "arri_logc3": "3/5",
+      "arri_logc4": "0/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "1/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "2/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "3/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.1692,
+     "top2": 0.2615
+    }
+   },
+   "metrics": {
+    "args": {
+     "codec_aug": 0.0,
+     "graded_negatives": 0.0,
+     "optics_aug": 0.0,
+     "seed": 0,
+     "steps": 20000
+    },
+    "real_chart": {
+     "acc": 0.5667,
+     "macro_acc": 0.1667,
+     "n_log": 30,
+     "n_not_log": 0,
+     "per_class": {
+      "apple_log": "0/1",
+      "apple_log2": "0/1",
+      "arri_logc3": "0/1",
+      "arri_logc4": "15/15",
+      "bmd_film_gen5": "0/1",
+      "canon_clog2": "0/2",
+      "canon_clog3": "0/2",
+      "dji_dlog": "0/1",
+      "fuji_flog2c": "0/1",
+      "nikon_nlog": "2/2",
+      "red_log3g10": "0/1",
+      "sony_slog3": "0/2"
+     },
+     "said_not_log": 0.0
+    },
+    "real_dev": {
+     "acc": 0.2,
+     "macro_acc": 0.2152,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 0.9474,
+     "per_class": {
+      "apple_log": "1/2",
+      "apple_log2": "1/6",
+      "arri_logc3": "3/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "1/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "1/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "4/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.1538
+    },
+    "real_dev_errors": {
+     "apple_log2 -> nikon_nlog": 2,
+     "arri_logc4 -> canon_clog3": 2,
+     "bmd_film_gen5 -> red_log3g10": 2,
+     "dji_dlog -> not_log": 4,
+     "sony_slog3 -> canon_clog3": 3
+    },
+    "reencode": {
+     "acc": 0.197,
+     "macro_acc": 0.197,
+     "n_log": 66,
+     "n_not_log": 12,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "1/6",
+      "arri_logc3": "0/6",
+      "arri_logc4": "3/6",
+      "bmd_film_gen5": "1/6",
+      "canon_clog3": "1/6",
+      "dji_dlog": "0/6",
+      "fuji_flog2": "2/6",
+      "kine_log3": "1/6",
+      "nikon_nlog": "3/6",
+      "red_log3g10": "1/6",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.2727
+    },
+    "synth_scene": {
+     "acc": 0.2564,
+     "macro_acc": 0.2564,
+     "n_log": 550,
+     "n_not_log": 50,
+     "not_log_detected": 0.94,
+     "per_class": {
+      "apple_log": "7/50",
+      "arri_logc3": "17/50",
+      "arri_logc4": "11/50",
+      "bmd_film_gen5": "16/50",
+      "canon_clog3": "22/50",
+      "dji_dlog": "10/50",
+      "fuji_flog2": "11/50",
+      "kine_log3": "21/50",
+      "nikon_nlog": "12/50",
+      "red_log3g10": "13/50",
+      "sony_slog3": "1/50"
+     },
+     "said_not_log": 0.24
+    },
+    "synth_val": 0.4353
+   },
+   "score": {
+    "composite": 0.2056,
+    "real_dev": 0.2,
+    "real_dev:acc": 0.2,
+    "real_dev:not_log_detected": 0.9474,
+    "real_dev_delivered": 0.1692,
+    "reencode": 0.197,
+    "synth_scene": 0.2564,
+    "synth_scene:not_log_detected": 0.94
+   }
+  },
+  "camera_both_s3": {
+   "delivered": {
+    "h264:30": {
+     "acc": 0.0769,
+     "macro_acc": 0.1031,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "0/6",
+      "arri_logc3": "0/5",
+      "arri_logc4": "0/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "3/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "1/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.4615,
+     "top2": 0.1231
+    },
+    "jpeg:70": {
+     "acc": 0.1077,
+     "macro_acc": 0.1255,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "0/6",
+      "arri_logc3": "1/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "2/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "2/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.3538,
+     "top2": 0.2
+    }
+   },
+   "metrics": {
+    "args": {
+     "codec_aug": 0.0,
+     "graded_negatives": 0.0,
+     "optics_aug": 0.0,
+     "seed": 0,
+     "steps": 20000
+    },
+    "real_chart": {
+     "acc": 0.5667,
+     "macro_acc": 0.1667,
+     "n_log": 30,
+     "n_not_log": 0,
+     "per_class": {
+      "apple_log": "0/1",
+      "apple_log2": "0/1",
+      "arri_logc3": "0/1",
+      "arri_logc4": "15/15",
+      "bmd_film_gen5": "0/1",
+      "canon_clog2": "0/2",
+      "canon_clog3": "0/2",
+      "dji_dlog": "0/1",
+      "fuji_flog2c": "0/1",
+      "nikon_nlog": "2/2",
+      "red_log3g10": "0/1",
+      "sony_slog3": "0/2"
+     },
+     "said_not_log": 0.0
+    },
+    "real_dev": {
+     "acc": 0.1846,
+     "macro_acc": 0.1882,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 0.9474,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "1/6",
+      "arri_logc3": "0/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "4/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "4/11",
+      "sony_slog3": "1/6"
+     },
+     "said_not_log": 0.2154
+    },
+    "real_dev_errors": {
+     "apple_log -> nikon_nlog": 2,
+     "apple_log2 -> not_log": 2,
+     "bmd_film_gen5 -> arri_logc4": 3,
+     "dji_dlog -> not_log": 4,
+     "red_log3g10 -> not_log": 3
+    },
+    "reencode": {
+     "acc": 0.2424,
+     "macro_acc": 0.2424,
+     "n_log": 66,
+     "n_not_log": 12,
+     "not_log_detected": 0.9167,
+     "per_class": {
+      "apple_log": "1/6",
+      "arri_logc3": "1/6",
+      "arri_logc4": "3/6",
+      "bmd_film_gen5": "0/6",
+      "canon_clog3": "2/6",
+      "dji_dlog": "0/6",
+      "fuji_flog2": "2/6",
+      "kine_log3": "2/6",
+      "nikon_nlog": "4/6",
+      "red_log3g10": "1/6",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.2727
+    },
+    "synth_scene": {
+     "acc": 0.2455,
+     "macro_acc": 0.2455,
+     "n_log": 550,
+     "n_not_log": 50,
+     "not_log_detected": 0.98,
+     "per_class": {
+      "apple_log": "6/50",
+      "arri_logc3": "11/50",
+      "arri_logc4": "15/50",
+      "bmd_film_gen5": "15/50",
+      "canon_clog3": "20/50",
+      "dji_dlog": "8/50",
+      "fuji_flog2": "12/50",
+      "kine_log3": "20/50",
+      "nikon_nlog": "12/50",
+      "red_log3g10": "16/50",
+      "sony_slog3": "0/50"
+     },
+     "said_not_log": 0.3273
+    },
+    "synth_val": 0.4682
+   },
+   "score": {
+    "composite": 0.1912,
+    "real_dev": 0.1846,
+    "real_dev:acc": 0.1846,
+    "real_dev:not_log_detected": 0.9474,
+    "real_dev_delivered": 0.0923,
+    "reencode": 0.2424,
+    "synth_scene": 0.2455,
+    "synth_scene:not_log_detected": 0.98
+   }
+  },
+  "camera_both_s4": {
+   "delivered": {
+    "h264:30": {
+     "acc": 0.1231,
+     "macro_acc": 0.1762,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "1/2",
+      "apple_log2": "0/6",
+      "arri_logc3": "1/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "3/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "1/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.2769,
+     "top2": 0.2
+    },
+    "jpeg:70": {
+     "acc": 0.1385,
+     "macro_acc": 0.1453,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "1/6",
+      "arri_logc3": "1/5",
+      "arri_logc4": "0/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "3/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "3/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.2154,
+     "top2": 0.2154
+    }
+   },
+   "metrics": {
+    "args": {
+     "codec_aug": 0.0,
+     "graded_negatives": 0.0,
+     "optics_aug": 0.0,
+     "seed": 0,
+     "steps": 20000
+    },
+    "real_chart": {
+     "acc": 0.1333,
+     "macro_acc": 0.0944,
+     "n_log": 30,
+     "n_not_log": 0,
+     "per_class": {
+      "apple_log": "0/1",
+      "apple_log2": "0/1",
+      "arri_logc3": "0/1",
+      "arri_logc4": "2/15",
+      "bmd_film_gen5": "0/1",
+      "canon_clog2": "0/2",
+      "canon_clog3": "0/2",
+      "dji_dlog": "0/1",
+      "fuji_flog2c": "0/1",
+      "nikon_nlog": "2/2",
+      "red_log3g10": "0/1",
+      "sony_slog3": "0/2"
+     },
+     "said_not_log": 0.1
+    },
+    "real_dev": {
+     "acc": 0.2,
+     "macro_acc": 0.2228,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "1/2",
+      "apple_log2": "1/6",
+      "arri_logc3": "1/5",
+      "arri_logc4": "0/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "4/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "1/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "4/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.1538
+    },
+    "real_dev_errors": {
+     "apple_log2 -> nikon_nlog": 3,
+     "arri_logc3 -> fuji_flog2": 2,
+     "arri_logc3 -> not_log": 2,
+     "arri_logc4 -> canon_clog3": 2,
+     "dji_dlog -> not_log": 3
+    },
+    "reencode": {
+     "acc": 0.2727,
+     "macro_acc": 0.2727,
+     "n_log": 66,
+     "n_not_log": 12,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "0/6",
+      "arri_logc3": "0/6",
+      "arri_logc4": "4/6",
+      "bmd_film_gen5": "1/6",
+      "canon_clog3": "2/6",
+      "dji_dlog": "0/6",
+      "fuji_flog2": "1/6",
+      "kine_log3": "2/6",
+      "nikon_nlog": "5/6",
+      "red_log3g10": "2/6",
+      "sony_slog3": "1/6"
+     },
+     "said_not_log": 0.2424
+    },
+    "synth_scene": {
+     "acc": 0.2764,
+     "macro_acc": 0.2764,
+     "n_log": 550,
+     "n_not_log": 50,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "7/50",
+      "arri_logc3": "15/50",
+      "arri_logc4": "14/50",
+      "bmd_film_gen5": "20/50",
+      "canon_clog3": "23/50",
+      "dji_dlog": "7/50",
+      "fuji_flog2": "13/50",
+      "kine_log3": "20/50",
+      "nikon_nlog": "15/50",
+      "red_log3g10": "18/50",
+      "sony_slog3": "0/50"
+     },
+     "said_not_log": 0.2309
+    },
+    "synth_val": 0.4376
+   },
+   "score": {
+    "composite": 0.22,
+    "real_dev": 0.2,
+    "real_dev:acc": 0.2,
+    "real_dev:not_log_detected": 1.0,
+    "real_dev_delivered": 0.1308,
+    "reencode": 0.2727,
+    "synth_scene": 0.2764,
+    "synth_scene:not_log_detected": 1.0
+   }
+  }
+ },
+ "v1_band": {
+  "composite": {
+   "max": 0.22,
+   "mean": 0.2037,
+   "min": 0.1912
+  },
+  "real_dev": {
+   "max": 0.2,
+   "mean": 0.1938,
+   "min": 0.1846
+  },
+  "real_dev:acc": {
+   "max": 0.2,
+   "mean": 0.1938,
+   "min": 0.1846
+  },
+  "real_dev:not_log_detected": {
+   "max": 1.0,
+   "mean": 0.9579,
+   "min": 0.9474
+  },
+  "real_dev_delivered": {
+   "max": 0.1692,
+   "mean": 0.1215,
+   "min": 0.0769
+  },
+  "reencode": {
+   "max": 0.2879,
+   "mean": 0.2455,
+   "min": 0.197
+  },
+  "synth_scene": {
+   "max": 0.2764,
+   "mean": 0.2542,
+   "min": 0.2382
+  },
+  "synth_scene:not_log_detected": {
+   "max": 1.0,
+   "mean": 0.976,
+   "min": 0.94
+  }
+ },
+ "v1_runs": [
+  "camera_both",
+  "camera_both_s1",
+  "camera_both_s2",
+  "camera_both_s3",
+  "camera_both_s4"
+ ],
+ "v1_seed0_composite": 0.205,
+ "v2": {
+  "v2_codec": {
+   "beats_v1": false,
+   "delivered": {
+    "h264:30": {
+     "acc": 0.1538,
+     "macro_acc": 0.1742,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 0.9474,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "2/6",
+      "arri_logc3": "0/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "4/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "2/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.1077,
+     "top2": 0.2769
+    },
+    "jpeg:70": {
+     "acc": 0.1692,
+     "macro_acc": 0.1812,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 0.9474,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "1/6",
+      "arri_logc3": "0/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "4/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "1/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "3/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.1231,
+     "top2": 0.2769
+    }
+   },
+   "eligible": false,
+   "flags": "--codec-aug 0.5",
+   "metrics": {
+    "args": {
+     "codec_aug": 0.5,
+     "graded_negatives": 0.0,
+     "optics_aug": 0.0,
+     "seed": 0,
+     "steps": 20000
+    },
+    "real_chart": {
+     "acc": 0.0667,
+     "macro_acc": 0.0833,
+     "n_log": 30,
+     "n_not_log": 0,
+     "per_class": {
+      "apple_log": "0/1",
+      "apple_log2": "0/1",
+      "arri_logc3": "0/1",
+      "arri_logc4": "0/15",
+      "bmd_film_gen5": "0/1",
+      "canon_clog2": "0/2",
+      "canon_clog3": "0/2",
+      "dji_dlog": "0/1",
+      "fuji_flog2c": "0/1",
+      "nikon_nlog": "2/2",
+      "red_log3g10": "0/1",
+      "sony_slog3": "0/2"
+     },
+     "said_not_log": 0.0
+    },
+    "real_dev": {
+     "acc": 0.0923,
+     "macro_acc": 0.0979,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 0.9474,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "0/6",
+      "arri_logc3": "0/5",
+      "arri_logc4": "0/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "2/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "3/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.1077
+    },
+    "real_dev_errors": {
+     "apple_log2 -> apple_log": 2,
+     "apple_log2 -> nikon_nlog": 2,
+     "arri_logc3 -> fuji_flog2": 2,
+     "arri_logc3 -> not_log": 2,
+     "dji_dlog -> not_log": 3
+    },
+    "reencode": {
+     "acc": 0.1818,
+     "macro_acc": 0.1818,
+     "n_log": 66,
+     "n_not_log": 12,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "1/6",
+      "arri_logc3": "0/6",
+      "arri_logc4": "1/6",
+      "bmd_film_gen5": "1/6",
+      "canon_clog3": "2/6",
+      "dji_dlog": "0/6",
+      "fuji_flog2": "2/6",
+      "kine_log3": "0/6",
+      "nikon_nlog": "4/6",
+      "red_log3g10": "1/6",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.3636
+    },
+    "synth_scene": {
+     "acc": 0.2655,
+     "macro_acc": 0.2655,
+     "n_log": 550,
+     "n_not_log": 50,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "9/50",
+      "arri_logc3": "16/50",
+      "arri_logc4": "8/50",
+      "bmd_film_gen5": "20/50",
+      "canon_clog3": "23/50",
+      "dji_dlog": "7/50",
+      "fuji_flog2": "10/50",
+      "kine_log3": "17/50",
+      "nikon_nlog": "14/50",
+      "red_log3g10": "20/50",
+      "sony_slog3": "2/50"
+     },
+     "said_not_log": 0.2636
+    },
+    "synth_val": 0.4071
+   },
+   "not_harmful": false,
+   "score": {
+    "composite": 0.1753,
+    "real_dev": 0.0923,
+    "real_dev:acc": 0.0923,
+    "real_dev:not_log_detected": 0.9474,
+    "real_dev_delivered": 0.1615,
+    "reencode": 0.1818,
+    "synth_scene": 0.2655,
+    "synth_scene:not_log_detected": 1.0
+   }
+  },
+  "v2_graded": {
+   "beats_v1": false,
+   "delivered": {
+    "h264:30": {
+     "acc": 0.0769,
+     "macro_acc": 0.0871,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "0/6",
+      "arri_logc3": "1/5",
+      "arri_logc4": "0/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "1/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "2/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.6308,
+     "top2": 0.1538
+    },
+    "jpeg:70": {
+     "acc": 0.0769,
+     "macro_acc": 0.0871,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "0/6",
+      "arri_logc3": "1/5",
+      "arri_logc4": "0/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "1/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "2/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.5538,
+     "top2": 0.1692
+    }
+   },
+   "eligible": false,
+   "flags": "--graded-negatives 0.5",
+   "metrics": {
+    "args": {
+     "codec_aug": 0.0,
+     "graded_negatives": 0.5,
+     "optics_aug": 0.0,
+     "seed": 0,
+     "steps": 20000
+    },
+    "real_chart": {
+     "acc": 0.4667,
+     "macro_acc": 0.15,
+     "n_log": 30,
+     "n_not_log": 0,
+     "per_class": {
+      "apple_log": "0/1",
+      "apple_log2": "0/1",
+      "arri_logc3": "0/1",
+      "arri_logc4": "12/15",
+      "bmd_film_gen5": "0/1",
+      "canon_clog2": "0/2",
+      "canon_clog3": "0/2",
+      "dji_dlog": "0/1",
+      "fuji_flog2c": "0/1",
+      "nikon_nlog": "2/2",
+      "red_log3g10": "0/1",
+      "sony_slog3": "0/2"
+     },
+     "said_not_log": 0.0667
+    },
+    "real_dev": {
+     "acc": 0.1538,
+     "macro_acc": 0.1523,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "1/6",
+      "arri_logc3": "1/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "2/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "4/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.2923
+    },
+    "real_dev_errors": {
+     "apple_log2 -> nikon_nlog": 2,
+     "dji_dlog -> not_log": 6,
+     "red_log3g10 -> arri_logc4": 3,
+     "red_log3g10 -> not_log": 3,
+     "sony_slog3 -> not_log": 3
+    },
+    "reencode": {
+     "acc": 0.2727,
+     "macro_acc": 0.2727,
+     "n_log": 66,
+     "n_not_log": 12,
+     "not_log_detected": 0.9167,
+     "per_class": {
+      "apple_log": "0/6",
+      "arri_logc3": "0/6",
+      "arri_logc4": "3/6",
+      "bmd_film_gen5": "2/6",
+      "canon_clog3": "3/6",
+      "dji_dlog": "0/6",
+      "fuji_flog2": "1/6",
+      "kine_log3": "2/6",
+      "nikon_nlog": "4/6",
+      "red_log3g10": "2/6",
+      "sony_slog3": "1/6"
+     },
+     "said_not_log": 0.3636
+    },
+    "synth_scene": {
+     "acc": 0.1782,
+     "macro_acc": 0.1782,
+     "n_log": 550,
+     "n_not_log": 50,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "4/50",
+      "arri_logc3": "8/50",
+      "arri_logc4": "10/50",
+      "bmd_film_gen5": "10/50",
+      "canon_clog3": "11/50",
+      "dji_dlog": "2/50",
+      "fuji_flog2": "7/50",
+      "kine_log3": "17/50",
+      "nikon_nlog": "8/50",
+      "red_log3g10": "20/50",
+      "sony_slog3": "1/50"
+     },
+     "said_not_log": 0.5218
+    },
+    "synth_val": 0.4661
+   },
+   "not_harmful": false,
+   "score": {
+    "composite": 0.1704,
+    "real_dev": 0.1538,
+    "real_dev:acc": 0.1538,
+    "real_dev:not_log_detected": 1.0,
+    "real_dev_delivered": 0.0769,
+    "reencode": 0.2727,
+    "synth_scene": 0.1782,
+    "synth_scene:not_log_detected": 1.0
+   }
+  },
+  "v2_optics": {
+   "beats_v1": false,
+   "delivered": {
+    "h264:30": {
+     "acc": 0.0462,
+     "macro_acc": 0.0332,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "0/6",
+      "arri_logc3": "0/5",
+      "arri_logc4": "0/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "1/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "0/2",
+      "red_log3g10": "2/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.6615,
+     "top2": 0.1385
+    },
+    "jpeg:70": {
+     "acc": 0.0769,
+     "macro_acc": 0.0909,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 0.9474,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "0/6",
+      "arri_logc3": "0/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "1/4",
+      "dji_dlog": "0/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "2/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.6154,
+     "top2": 0.1385
+    }
+   },
+   "eligible": false,
+   "flags": "--optics-aug 0.5",
+   "metrics": {
+    "args": {
+     "codec_aug": 0.0,
+     "graded_negatives": 0.0,
+     "optics_aug": 0.5,
+     "seed": 0,
+     "steps": 20000
+    },
+    "real_chart": {
+     "acc": 0.3,
+     "macro_acc": 0.1222,
+     "n_log": 30,
+     "n_not_log": 0,
+     "per_class": {
+      "apple_log": "0/1",
+      "apple_log2": "0/1",
+      "arri_logc3": "0/1",
+      "arri_logc4": "7/15",
+      "bmd_film_gen5": "0/1",
+      "canon_clog2": "0/2",
+      "canon_clog3": "0/2",
+      "dji_dlog": "0/1",
+      "fuji_flog2c": "0/1",
+      "nikon_nlog": "2/2",
+      "red_log3g10": "0/1",
+      "sony_slog3": "0/2"
+     },
+     "said_not_log": 0.3667
+    },
+    "real_dev": {
+     "acc": 0.1385,
+     "macro_acc": 0.1369,
+     "n_log": 65,
+     "n_not_log": 19,
+     "not_log_detected": 0.8947,
+     "per_class": {
+      "apple_log": "0/2",
+      "apple_log2": "1/6",
+      "arri_logc3": "0/5",
+      "arri_logc4": "1/4",
+      "bmd_film_gen5": "0/3",
+      "canon_clog2": "0/4",
+      "canon_clog3": "2/4",
+      "dji_dlog": "1/11",
+      "fuji_flog2c": "0/6",
+      "kine_log3": "0/1",
+      "nikon_nlog": "1/2",
+      "red_log3g10": "3/11",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.2615
+    },
+    "real_dev_errors": {
+     "apple_log2 -> fuji_flog2": 2,
+     "dji_dlog -> not_log": 5,
+     "fuji_flog2c -> fuji_flog2": 3,
+     "red_log3g10 -> not_log": 3,
+     "sony_slog3 -> not_log": 4
+    },
+    "reencode": {
+     "acc": 0.2727,
+     "macro_acc": 0.2727,
+     "n_log": 66,
+     "n_not_log": 12,
+     "not_log_detected": 1.0,
+     "per_class": {
+      "apple_log": "0/6",
+      "arri_logc3": "1/6",
+      "arri_logc4": "4/6",
+      "bmd_film_gen5": "1/6",
+      "canon_clog3": "2/6",
+      "dji_dlog": "0/6",
+      "fuji_flog2": "3/6",
+      "kine_log3": "0/6",
+      "nikon_nlog": "3/6",
+      "red_log3g10": "4/6",
+      "sony_slog3": "0/6"
+     },
+     "said_not_log": 0.3485
+    },
+    "synth_scene": {
+     "acc": 0.1873,
+     "macro_acc": 0.1873,
+     "n_log": 550,
+     "n_not_log": 50,
+     "not_log_detected": 0.98,
+     "per_class": {
+      "apple_log": "1/50",
+      "arri_logc3": "6/50",
+      "arri_logc4": "23/50",
+      "bmd_film_gen5": "11/50",
+      "canon_clog3": "7/50",
+      "dji_dlog": "5/50",
+      "fuji_flog2": "7/50",
+      "kine_log3": "11/50",
+      "nikon_nlog": "6/50",
+      "red_log3g10": "24/50",
+      "sony_slog3": "2/50"
+     },
+     "said_not_log": 0.52
+    },
+    "synth_val": 0.5154
+   },
+   "not_harmful": false,
+   "score": {
+    "composite": 0.165,
+    "real_dev": 0.1385,
+    "real_dev:acc": 0.1385,
+    "real_dev:not_log_detected": 0.8947,
+    "real_dev_delivered": 0.0615,
+    "reencode": 0.2727,
+    "synth_scene": 0.1873,
+    "synth_scene:not_log_detected": 0.98
+   }
+  }
+ }
+}

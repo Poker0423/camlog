@@ -274,3 +274,10 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   (`make analysis` + `make report`) and update Sections 5, 6.6 and 8.
 - [ ] Report (task 09): the specialist's CPU inference latency is not benchmarked (the report says so). A small
   timing script over `camlog predict` on the demo examples would give a number for the cost comparison.
+- [ ] Specialist v2 (task 22, see `docs/findings_v2_dev.md`): each variant is one seed, and real_dev cannot
+  separate a training change from seed noise. Untried follow-ups: the codec change at the delivery's own scale
+  (render at full resolution, encode, then area-resize, instead of encoding at 384x216), a lower codec
+  probability (0.1-0.25), each change with 2-3 seeds, and evaluating a variant as a 5-seed ensemble, which is how
+  the CLI ships v1.
+- [ ] `scripts/robustness.py evaluate` (task 22): clean v2 runs reproduce their recorded `preds_*.jsonl` on all but
+  0-1 clips per set (bf16 near-ties, the same effect as the robustness and calibration items above).

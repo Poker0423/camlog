@@ -192,7 +192,8 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
   patch, `tools` tier PR; not submitted)
 - Findings: [test slice](docs/findings_test.md) · [Opus vs Sol on dev](docs/findings_dev.md) ·
   [selective prediction](docs/findings_selective.md) ·
-  [specialist ablations](docs/findings_ablations.md) · [robustness to delivery degradations](docs/findings_robustness.md)
+  [specialist ablations](docs/findings_ablations.md) · [robustness to delivery degradations](docs/findings_robustness.md) ·
+  [specialist v2 data changes on dev](docs/findings_v2_dev.md) ([preregistration](docs/preregistration_v2.md))
 - [Demo script and media](docs/demo/SCRIPT.md) · [Open items](docs/TODO.md) · [Review notes](docs/review_notes.md)
   (strengths and ranked weaknesses) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 

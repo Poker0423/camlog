@@ -15,6 +15,7 @@ the same `python -m camlog...` / `python -m cameralogbench...` commands with con
 | `test_final.sh` | the single run of the frozen system on the held-out test slice | `runs/test/` |
 | `gpu_seeds.sh` | two more seeds (3 and 4) of the frozen config, then an eval-only pass on the same sets as `test_final.sh` (fixed config, nothing tuned). It imported the frozen copy of the repo, whose `--eval-only` still overwrote the recorded `args`, so their `metrics.json` show `seed: 0` and `eval_only: true` (as do those of seeds 0-2 after `test_final.sh`); the seed is the one in the run name | `runs/model/camera_both_s3`, `_s4` |
 | `train_scale.sh` | data scaling: the frozen config at 25 % / 50 % of the training panoramas (`--crop-fraction`), seed 0, dev and synthetic sets only (task 15) | `runs/model/scale_25`, `scale_50` |
+| `v2_train.sh` | specialist v2 part 1: one training-data variant of the frozen config (`--codec-aug`, `--optics-aug`, `--graded-negatives`), seed 0, dev and synthetic sets only (task 22; `make v2-dev` runs the same) | `runs/model/v2_codec`, `v2_optics`, `v2_graded` |
 
 Changes since they ran: they were moved here from `scripts/`, and the machine paths became overridable defaults
 (`CAMLOG_ROOT`, `CAMLOG_CLAUDE`, `CAMLOG_CLI_PATH`). The commands themselves are unchanged.
