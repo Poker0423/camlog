@@ -281,3 +281,7 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   the CLI ships v1.
 - [ ] `scripts/robustness.py evaluate` (task 22): clean v2 runs reproduce their recorded `preds_*.jsonl` on all but
   0-1 clips per set (bf16 near-ties, the same effect as the robustness and calibration items above).
+- [ ] Specialist v2 part 2 (task 23, see `docs/findings_v2.md`): the preregistration selected no config, so no v2
+  seeds were trained and no test evaluation ran. The task card limited part 2 to recording that, so
+  `docs/report.md` (ablation/results section) and `docs/MODEL_CARD.md` do not yet mention the v2 round; a one-line
+  note there ("a v2 data round was tried and did not beat v1 on dev", linking `findings_v2_dev.md`) would close it.
