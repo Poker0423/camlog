@@ -12,7 +12,8 @@ number marker (an HTML comment) checked by `tests/test_docs_numbers.py`:
 | calibration | `python -m camlog.calibration` | [tables/calibration.md](tables/calibration.md) | `stats/calibration.json` | [calibration.png](figures/calibration.png) |
 
 `make ablation-tables RUNS=...` regenerates all three. **The test slice was not used for anything new here.** The
-seed table reads the `real_test` scores recorded by the single evaluation of the frozen checkpoints. The scaling
+seed table reads the `real_test` scores recorded by each frozen checkpoint's single evaluation; for seeds 3 and 4
+that evaluation ran when they were trained, after the headline, and nothing was selected on it. The scaling
 runs and the temperature fit use real_dev and the synthetic sets only, and both scripts refuse a test-slice input.
 
 ## 1. Seed spread (5 seeds of the frozen config)

@@ -1,4 +1,4 @@
-"""The gradio app behind `camlog demo` (optional extra: ``pip install 'camlog[demo]'``).
+"""The gradio app behind `camlog demo` (optional extra: ``pip install -e '.[demo]'``).
 
 Upload 1-3 frames or one short clip and the page shows, for that clip:
 

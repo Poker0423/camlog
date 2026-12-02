@@ -113,10 +113,17 @@ def predict(probs: np.ndarray) -> np.ndarray:
 
 
 def remove_class(probs: np.ndarray, idx: np.ndarray, renorm: bool = True) -> np.ndarray:
-    """Zero class idx[i] for clip i in every seed (the curve_absent probe); optionally renormalise each seed."""
+    """Zero class idx[i] for clip i in every seed (the curve_absent probe); optionally renormalise each seed.
+
+    A seed that put all its (4-decimal rounded) mass on the removed class has nothing left to renormalise; it stays
+    all-zero rather than becoming NaN, so its max softmax is 0 and every threshold rule abstains on it.
+    """
     out = probs.copy()
     out[:, np.arange(probs.shape[1]), idx] = 0.0
-    return out / out.sum(-1, keepdims=True) if renorm else out
+    if not renorm:
+        return out
+    total = out.sum(-1, keepdims=True)
+    return np.divide(out, total, out=np.zeros_like(out), where=total > 0)
 
 
 def probe_scores(probs: np.ndarray, gold: np.ndarray, variant: str) -> dict[str, np.ndarray]:

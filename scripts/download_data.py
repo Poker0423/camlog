@@ -11,9 +11,10 @@
     python scripts/download_data.py --data-root data/CameraLogBench \\
         --hdri-root data_train/hdri --crops-root data_train/crops
     python scripts/download_data.py --data-root data/CameraLogBench --verify-only     # check an existing copy
+    python scripts/download_data.py --data-root data/CameraLogBench --verify-only --offline   # ... without network
 
 The data is never part of this repository: CameraLogBench is CC BY-NC 4.0 and is not redistributed here.
-Needs ``huggingface_hub`` (``pip install 'camlog[data]'``).
+Needs ``huggingface_hub`` (``pip install -e '.[data]'``).
 """
 from __future__ import annotations
 
@@ -158,7 +159,13 @@ def main(argv: list[str] | None = None) -> int:
     if not a.verify_only:
         print(f"downloading {REPO_ID}/{SUBDIR} @ {a.revision[:12]} (videos skipped) -> {root}", flush=True)
         download(root, a.revision, a.only)
-    remote = None if a.offline else remote_files(a.revision, a.only)
+    try:
+        remote = None if a.offline else remote_files(a.revision, a.only)
+    except OSError as ex:          # huggingface_hub's HTTP errors (429 rate limit, no network) are OSErrors
+        print(f"error: cannot list {REPO_ID} @ {a.revision[:12]} on the Hugging Face Hub ({type(ex).__name__}: "
+              f"{str(ex).splitlines()[0] if str(ex) else ''}).\nRate-limited or offline: set HF_TOKEN and retry, "
+              "or add --offline to check the local copy without the remote size comparison.", file=sys.stderr)
+        return 2
     problems = verify(root, remote, a.only)
     n = len(local_files(root))
     for p in problems:

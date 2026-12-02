@@ -2,10 +2,10 @@
 #
 #   make setup                     install camlog (+ model, data, plots, results, demo, dev extras) and the official benchmark code
 #                                  (TORCH_INDEX=https://download.pytorch.org/whl/cpu: CPU-only PyTorch, much smaller)
-#   make data-bench                download + verify CameraLogBench only (enough for reproduce-small and the tables)
+#   make data-bench                download + verify CameraLogBench only (enough for reproduce-small)
 #   make data                      data-bench + Poly Haven HDRIs and training crops (needed to train)
 #   make reproduce                 everything except paid agent calls (agent results come from results/agent/)
-#   make reproduce-small CKPT=...  CPU check (< 15 min): formula baseline + specialist on real_dev vs tests/expected
+#   make reproduce-small CKPT=...  CPU check (about a minute): formula baseline + specialist on real_dev vs tests/expected
 #                                  (without CKPT: split + formula baseline only)
 #
 # Variables (override on the command line, e.g. `make train RUNS=/scratch/runs DEVICE=cuda:1`):
@@ -37,7 +37,7 @@ EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
 .PHONY: help setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness v2-dev eval agent-results agent-dev agent-test analysis analysis-dev figures \
-        report-tables report report-pdf site reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
+        report-tables permutation-check report report-pdf site reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -242,6 +242,11 @@ report-tables: $(SPLITS)/real_test.jsonl  ## official scorer report of the agent
 	  else echo "$$f: differs from docs/stats/$$f (expected after retraining; see docs/REPRODUCE.md)"; fi; \
 	done
 
+# Sign-flip permutation p-values for the 9 paired tests of docs/stats/test.json, from the recorded predictions
+# (restored agent records, formula baseline, specialist preds); re-evaluates nothing.
+permutation-check:  ## docs/stats/permutation_test.{json,md}: sign-flip check of the test report's paired p-values (CPU)
+	$(PYTHON) scripts/permutation_check.py --runs $(RUNS)
+
 # The technical report: docs/stats/report_{ablations,effort}.json from RUNS (dev and synthetic sets only), then every
 # docs/tables/report_*.md, the tables inside docs/report.md and its reference list (docs/references.bib).
 report:  ## docs/report.md tables + reference list from docs/stats and RUNS (no GPU, no LLM, no test-slice run)
@@ -261,7 +266,7 @@ reproduce: data split baseline train eval agent-results analysis figures report-
 # ---- CPU-only check against tests/expected (no GPU, no model quota). Needs DATA_ROOT; the specialist part also
 # needs one of the recorded checkpoints (not published yet, see docs/REPRODUCE.md). Without CKPT the split and
 # formula-baseline checks still run and the specialist part is reported as not checked.
-reproduce-small:  ## CPU check (< 15 min): split + formula baseline + specialist on real_dev vs tests/expected
+reproduce-small:  ## CPU check (about a minute): split + formula baseline + specialist on real_dev vs tests/expected
 	@mkdir -p $(SMALL)
 	$(PYTHON) -m camlog.split --annotations $(A)/real.jsonl --out-dir $(SMALL)/splits > /dev/null
 	$(PYTHON) -m cameralogbench.evidence --annotations $(SMALL)/splits/real_dev.jsonl --data-root $(DATA_ROOT) \

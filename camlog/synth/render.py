@@ -21,15 +21,11 @@ import math
 import numpy as np
 import torch
 import torch.nn.functional as F
-from cameralogbench import curves, taxonomy
+from cameralogbench import curves
 
+from camlog.classes import CLASSES, LOG_CLASSES, NOT_LOG  # noqa: F401  (re-exported: the renderer's class list)
 from camlog.synth import augment
 
-NOT_LOG = taxonomy.NOT_LOG
-# every option with a published formula (D-Log M has none) + "not Log"
-LOG_CLASSES = [o for o in taxonomy.OPTION_SET_CURVE_EXT2
-               if o not in (taxonomy.NOT_LOG, taxonomy.UNDETERMINED, "dji_dlogm")]
-CLASSES = LOG_CLASSES + [NOT_LOG]
 ARMS = ("formula", "exposure", "camera")
 
 _K, _N, _XMIN, _XMAX = 1000.0, 16385, -0.05, 200.0

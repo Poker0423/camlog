@@ -40,7 +40,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         if no_gpu and "gpu" in it.keywords:
             it.add_marker(pytest.mark.skip(reason="no CUDA device"))
         if no_gradio and "demo" in it.keywords:
-            it.add_marker(pytest.mark.skip(reason="gradio not installed (pip install 'camlog[demo]')"))
+            it.add_marker(pytest.mark.skip(reason="gradio not installed (pip install -e '.[demo]')"))
 
 
 @pytest.fixture()

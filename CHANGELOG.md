@@ -86,6 +86,10 @@ The first version. Nothing has been tagged or published yet.
   (`.github/workflows/pages.yml`) for when the repository is public, `scripts/screenshot_site.py` (Playwright
   screenshots at desktop and mobile widths with overflow and broken-media checks), and a technical blog post
   (`docs/blog.md`) whose numbers are checked like the other prose docs.
+- **Review round 2** (`docs/review_round2.md`): a sign-flip permutation check of the test report's paired
+  p-values (`camlog.analysis.sign_flip`, `scripts/permutation_check.py`, `make permutation-check`,
+  `docs/stats/permutation_test.{json,md}`; same verdicts as the bootstrap), and the torch-free class list
+  `camlog/classes.py`.
 
 ### Changed
 
@@ -96,6 +100,11 @@ The first version. Nothing has been tagged or published yet.
 - `camlog.train --eval-only` loads the checkpoint with `weights_only=True` and its own branch layout, and keeps
   the training `args`, the loss `curve` and the evaluation sets it does not re-run in `metrics.json` (this pass's
   arguments go to `eval_args`).
+- Review round 2 fixes: `camlog.analysis` scores only the latest record per question (a resumed retry no longer
+  counts twice) and pools a system across several `--agent` files; same-named specialist runs are refused; the
+  probe's renormalisation no longer yields NaN; `camlog.train` logs the true mean over a partial window; the CLI,
+  `camlog.results` and `scripts/download_data.py` report bad input, missing extras and Hub errors as one-line
+  errors. No recorded number changed (every `docs/stats/` file regenerates byte for byte).
 
 ### Removed
 

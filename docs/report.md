@@ -39,7 +39,7 @@ compare two complementary systems on the same held-out clips.
 
 - **A clean protocol** on top of the benchmark: a seeded, curve-stratified dev/test split of the real subset;
   every prompt, tool, model and threshold chosen on dev; the test slice run once; clip-level bootstrap CIs, paired
-  tests and a Holm correction over all reported comparisons.
+  tests and a Holm correction over each slice's family of paired tests.
 - **A synthetic-only specialist**: a two-branch network trained on GPU renders of the vendors' formulas applied
   to CC0 HDR panoramas, which never sees a real frame and still beats the formula baseline
   (+0.083 [+0.031, +0.135]<!-- num:pair_specialist_formula -->). The architecture follows the paper's "small classifier" (0.14 on the 330 real clips); our
@@ -48,7 +48,8 @@ compare two complementary systems on the same held-out clips.
 - **Tool-using LLM agents**: a harness that runs the official benchmark jobs through the Claude Code and Codex
   CLIs with a hermetic per-question Model Context Protocol (MCP) server ([Anthropic, 2024](#ref-anthropic2024mcp))
   of measurement tools and, in one arm, the specialist. Tools help Opus (+0.062<!-- num:pair_full_view -->, Holm p = 0.010<!-- num:pair_full_view_holm -->), the
-  specialist as a tool helps most (+0.126<!-- num:pair_expert_view --> over frames only), and the agent adds value over the tool it is given.
+  largest gain over frames only comes with the specialist as a tool (+0.126<!-- num:pair_expert_view -->; its step over tools alone is not
+  significant after the correction), and the agent adds value over the tool it is given.
 - **A negative result on abstention**: Opus never abstains, with or without tools; GPT-6.2 Sol abstains often but
   not selectively; the specialist's reject option detects a missing answer only weakly.
 - **A failure analysis** from the agents' traces and a robustness study of the specialist, both without touching
@@ -60,8 +61,10 @@ compare two complementary systems on the same held-out clips.
 classic problem, solved from multiple exposures ([Debevec and Malik, 1997](#ref-debevec1997recovering);
 [Mitsunaga and Nayar, 1999](#ref-mitsunaga1999radiometric)), with a learned space of response functions
 ([Grossberg and Nayar, 2004](#ref-grossberg2004space)), or from a single image via edge colour distributions and
-geometric invariants ([Lin et al., 2004](#ref-lin2004radiometric); [Ng et al., 2007](#ref-ng2007using)). These
-methods recover a continuous curve, usually for display-referred photographs. Closest to us, Vazquez-Corral and
+geometric invariants ([Lin et al., 2004](#ref-lin2004radiometric); [Ng et al., 2007](#ref-ng2007using)), and
+learned networks invert the response curve from one image as a step of single-image HDR reconstruction
+([Liu et al., 2020](#ref-liu2020singlehdr)). These methods recover a continuous curve, usually for display-referred
+photographs. Closest to us, Vazquez-Corral and
 Bertalmío ([2016](#ref-vazquezcorral2016log)) estimate the Log encoding of cinema footage to stabilise colour
 between shots. CameraLogBench instead poses identification among a closed set of published curves, which makes
 the formulas usable as a training signal and as a hard consistency check.
@@ -113,9 +116,11 @@ format and scorer from the `cameralogbench` package at a pinned commit.
 of the real clips of each gold curve (seed 20261201), each graded negative following the clip it was graded from:
 84<!-- num:dev_n_clips --> dev clips (65<!-- num:dev_n_log --> Log, 19<!-- num:dev_n_notlog --> not-Log) and 323 test clips (265<!-- num:test_n_log --> Log, 58<!-- num:test_n_notlog --> not-Log). Every choice in this report (the
 specialist's realism arm and branches, the agent prompt, the tool set, the effort level, the reject thresholds and
-conformal quantiles) was made on dev. The test slice was run once with the frozen systems; all later studies (seed
-spread, data scaling, calibration, robustness, effort) use dev and the synthetic sets only, and their scripts
-refuse a test-slice input.
+conformal quantiles) was made on dev. The test slice was run once with the frozen systems. Two extra seeds of the
+frozen specialist configuration (seeds 3 and 4) were trained later and evaluated on the test slice once, like
+seeds 0-2; their test scores only describe the seed spread (Table B2) and nothing was selected on them. All other
+later studies (data scaling, calibration, robustness, effort, the v2 data round) use dev and the synthetic sets
+only, and their scripts refuse a test-slice input.
 
 **Metrics.** The primary metric is Log accuracy, the share of Log clips answered with an accepted curve. Every
 system is reduced to one score per clip (the mean over two option orders for an LLM arm, over seeds for the
@@ -123,7 +128,11 @@ specialist); 95 % CIs come from 10 000<!-- num:test_bootstrap --> clip-bootstrap
 Resampling clips rather than calls matters, because the two option orders share frames
 ([Efron and Tibshirani, 1993](#ref-efron1993introduction)). Differences are paired on the same clips (two-sided
 bootstrap p, floored at 1/B), and all p-values of one report are Holm-Bonferroni adjusted
-([Holm, 1979](#ref-holm1979simple)): 9<!-- num:test_n_pairs --> test-slice and 15<!-- num:dev_n_pairs --> dev-slice tests, all reported. Secondary metrics: top-2
+([Holm, 1979](#ref-holm1979simple)): 9<!-- num:test_n_pairs --> test-slice and 15<!-- num:dev_n_pairs --> dev-slice tests, all reported (the two effort comparisons of
+Table D3 are a separate, unadjusted dev pilot). Because the bootstrap p is an approximation, a paired sign-flip
+permutation test on the same clip scores re-checks the nine test-slice tests; it gives the same verdict at the 5 %
+level for every one of them, before and after Holm ([stats/permutation_test.md](stats/permutation_test.md)).
+Secondary metrics: top-2
 accuracy, macro recall over curves, not-Log recall and the abstention rate on the probe.
 
 **Comparability with the paper.** The paper scores every call on all 330 real Log clips, with frames attached
@@ -236,7 +245,7 @@ synthetic recipe (`formula` arm), the network reaches 0.604<!-- num:abl_formula_
 same way, but only 0.077<!-- num:abl_formula_dev --> on real_dev, near chance. Exposure and white-balance variation recovers most of the real
 accuracy (0.185<!-- num:abl_exposure_dev -->), and the full camera model gives 0.200 [0.121, 0.313]<!-- num:abl_camera_dev --> while *lowering* synth_scene accuracy to
 0.255<!-- num:abl_camera_synth_scene -->: the benchmark's synthetic set rewards fitting its recipe, not robustness. Both branches are needed (image
-alone 0.154<!-- num:abl_image_dev -->, histogram alone 0.123<!-- num:abl_hist_dev --> on real_dev), training twice as long does not help, and more panoramas help on
+alone 0.154<!-- num:abl_image_dev -->, histogram alone 0.123<!-- num:abl_hist_dev --> on real_dev), training twice as long did not help on dev, and more panoramas help on
 held-out renders without the curve flattening (0.324<!-- num:scale_synthval_25 --> with 25 % of the panoramas, 0.445<!-- num:scale_synthval_100 --> with all). Over five
 training seeds, test Log accuracy averages 0.170<!-- num:spread_test_acc_mean --> (sd 0.021<!-- num:spread_test_acc_sd -->, range 0.143<!-- num:spread_test_acc_min --> to 0.196<!-- num:spread_test_acc_max -->), so the three-seed
 headline is not a lucky draw, but neither real_dev nor synthetic validation can rank seeds; every comparison
@@ -315,6 +324,14 @@ round did not beat the original on dev (Appendix B.1), so making the renderer ma
 - **Small dev split.** 84 clips (65 Log) chose every design and calibrated every threshold. One dev clip moves Log
   accuracy by 0.015, dev cannot rank specialist seeds, and the reject threshold calibrated there under-covers on
   test. Absolute dev numbers are optimistic because prompts and tools were tuned on them.
+- **Split by clip, not by shoot.** The split is stratified by curve but not grouped by camera body or shoot (the
+  annotations name the body but carry no shoot id), so dev and test clips of one curve often come from the same
+  shoot. Choices tuned on dev may therefore transfer to test more easily than to footage from new shoots, and
+  the test slice estimates in-benchmark rather than out-of-distribution accuracy.
+- **Closed, changing models.** Opus and Sol are served models: their weights can change between runs, and we
+  cannot rule out that their training data include the public benchmark (frames and annotations are on the
+  Hugging Face Hub). The low frames-only accuracy argues against memorised labels, but does not exclude
+  contamination. The recorded outputs are the reference, not a rerun.
 - **One LLM on the test slice.** The Opus vs Sol comparison is a dev pilot with unequal option orders.
 - **Synthetic-only training.** The camera model omits codecs, grading, lens effects and real sensor noise
   structure; a contrast curve or a second compression moves the specialist substantially. It cannot answer
@@ -354,7 +371,8 @@ seen a real frame, trained on renders of the published formulas through a simple
 footage better than the training-free formula baseline and detects graded footage reliably, but its top-1 accuracy
 is close to a majority-class guess; its value lies in macro recall, not-Log detection and its use as a tool. A
 frontier LLM with frames only falls into a strong S-Log3 prior; measurement tools help, and the specialist as a
-tool helps most, with the agent overruling the specialist correctly far more often than wrongly. The clearest gap
+tool gives the largest gain over frames only (its step over tools alone is not significant after correction), with
+the agent overruling the specialist correctly far more often than wrongly. The clearest gap
 is abstention: Opus voices doubt in words but never says "cannot be determined", and neither a calibrated reject
 option on the specialist nor GPT-6.2 Sol's frequent abstentions separate a missing answer from a hard one.
 
@@ -392,6 +410,7 @@ option on the specialist nor GPT-6.2 Sol's frequent abstentions separate a missi
 - <a id="ref-lakshminarayanan2017simple"></a>Lakshminarayanan, B., Pritzel, A. and Blundell, C. (2017). Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles. *Advances in Neural Information Processing Systems* 30. <https://proceedings.neurips.cc/paper_files/paper/2017/hash/9ef2ed4b7fd2c810847ffa5fa85bce38-Abstract.html>
 - <a id="ref-lin2026measurebench"></a>Lin, F., Liu, Y., Xu, H., Chen, Y., He, Z., Zhao, M. et al. (2026). Do Vision-Language Models Measure Up? Benchmarking Visual Measurement Reading with MeasureBench. *Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)*, 38544-38553. <https://openaccess.thecvf.com/content/CVPR2026/html/Lin_Do_Vision-Language_Models_Measure_Up_Benchmarking_Visual_Measurement_Reading_with_CVPR_2026_paper.html>
 - <a id="ref-lin2004radiometric"></a>Lin, S., Gu, J., Yamazaki, S. and Shum, H. Y. (2004). Radiometric Calibration from a Single Image. *Proceedings of the IEEE Computer Society Conference on Computer Vision and Pattern Recognition (CVPR)* 2, 938-945. <https://doi.org/10.1109/CVPR.2004.1315266>
+- <a id="ref-liu2020singlehdr"></a>Liu, Y. L., Lai, W. S., Chen, Y. S., Kao, Y. L., Yang, M. H., Chuang, Y. Y. et al. (2020). Single-Image HDR Reconstruction by Learning to Reverse the Camera Pipeline. *Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)*, 1651-1660. <https://openaccess.thecvf.com/content_CVPR_2020/html/Liu_Single-Image_HDR_Reconstruction_by_Learning_to_Reverse_the_Camera_Pipeline_CVPR_2020_paper.html>
 - <a id="ref-loshchilov2019decoupled"></a>Loshchilov, I. and Hutter, F. (2019). Decoupled Weight Decay Regularization. *International Conference on Learning Representations (ICLR)*. <https://openreview.net/forum?id=Bkg6RiCqY7>
 - <a id="ref-lukas2006digital"></a>Lukáš, J., Fridrich, J. and Goljan, M. (2006). Digital Camera Identification From Sensor Pattern Noise. *IEEE Transactions on Information Forensics and Security* 1(2), 205-214. <https://doi.org/10.1109/TIFS.2006.873602>
 - <a id="ref-cameralogbench2026"></a>Ma, M., Hu, W., Wang, Q., Wang, Y., Zhao, J., Wang, Q. et al. (2026). MediaStormBench-CameraLog: Can Multimodal Models Identify a Camera's Log Curve? arXiv:2611.32172. <https://arxiv.org/abs/2611.32172>

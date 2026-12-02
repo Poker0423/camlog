@@ -4,12 +4,12 @@
 runs on a CPU in a few seconds.
 
 ```bash
-pip install 'camlog[model]'        # [model] adds PyTorch, which the specialist needs
+pip install -e '.[model]'          # in a clone; [model] adds PyTorch (cameralogbench: see the README)
 camlog predict p25.webp p50.webp p75.webp --ckpt camera_both.pt
 camlog predict clip.mov            # uses the frames at 25 / 50 / 75 % of the clip
 camlog predict clip.mov --formula-only   # no checkpoint or PyTorch needed: the formula check alone
 camlog curves                      # supported curves with their code values for black, 18 % grey and 90 % white
-camlog demo --ckpt camera_both.pt  # local web app (pip install 'camlog[model,demo]'), see below
+camlog demo --ckpt camera_both.pt  # local web app (pip install -e '.[model,demo]'), see below
 camlog train | analyse | agent ... # run the module CLIs camlog.train / camlog.analysis / camlog.agent_cli
 ```
 
@@ -40,7 +40,7 @@ Example on a real dev clip (`frames/real/R002/p{25,50,75}.webp` of CameraLogBenc
 ```text
 3 frame(s), specialist ensemble of 1 checkpoint(s)
 Prediction: undetermined  (best guess fuji_flog2, p = 0.408 < abstain threshold 0.438)
-Abstain threshold from docs/stats/selective_test.json: max softmax, 80% dev coverage
+Abstain threshold from docs/stats/selective_test.json: max softmax of the 3-checkpoint ensemble (camera_both, camera_both_s1, camera_both_s2), 80% dev coverage
 
 rank  curve       vendor    p(clip)  per frame       formula check
 1     fuji_flog2  Fujifilm  0.408    0.50 0.44 0.29  pass
@@ -64,8 +64,10 @@ That file is the machine-readable twin of [selective_test.md](stats/selective_te
 calibrated on real_dev in task 01. If the report is missing, as in an installed wheel, `auto` never abstains.
 `none` turns abstention off. Caveats:
 
-- The threshold was calibrated for the three-seed ensemble (`camera_both`, `_s1`, `_s2`). With one checkpoint
-  or other checkpoints, it is only an approximation.
+- The threshold was calibrated on the three-seed ensemble (`camera_both`, `_s1`, `_s2`; the output names them).
+  A single checkpoint is more confident than the ensemble mean, so with one `--ckpt` the CLI abstains less often
+  than the 80 % coverage target implies, and with other checkpoints the threshold is only an approximation.
+  Pass all three checkpoints to get the calibrated behaviour.
 - On test, the threshold answers fewer questions than its target (see
   [findings_selective.md](findings_selective.md)).
 
@@ -112,7 +114,7 @@ out) and the curves that are not excluded. The `--json` keys are `mode` (`"formu
 
 ![camlog demo](demo/demo.gif)
 
-A local web page around `predict` (gradio; `pip install 'camlog[model,demo]'`):
+A local web page around `predict` (gradio; `pip install -e '.[model,demo]'`):
 
 ```bash
 camlog demo --ckpt camera_both.pt camera_both_s1.pt camera_both_s2.pt    # then open http://127.0.0.1:7860

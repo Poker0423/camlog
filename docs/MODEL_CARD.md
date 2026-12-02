@@ -66,7 +66,9 @@ an LLM agent as a tool.
 AdamW (learning rate 1e-3, weight decay 1e-4), batch 192, 500 warm-up steps then cosine decay, cross-entropy
 with label smoothing 0.05, bfloat16 autocast on one CUDA GPU. The `camera` arm and the two-branch network were
 chosen over the `formula` / `exposure` arms and the single-branch variants on real_dev, never on the test slice
-([docs/architecture.md](architecture.md#devtest-protocol)).
+([docs/architecture.md](architecture.md#devtest-protocol)). A second training-data round (codec, optics and
+graded-negative augmentation) was tried under a preregistered dev rule and did not beat this configuration, so
+these weights are unchanged ([findings_v2_dev.md](findings_v2_dev.md)).
 
 ## Evaluation
 

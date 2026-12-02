@@ -51,12 +51,27 @@ def load_agent(path: Path) -> tuple[dict, dict]:
     return agent_calls(_jsonl(path))
 
 
+def latest_records(records: list[dict]) -> list[dict]:
+    """Keep the last record per (system, task, clip, option order), in file order; dry runs are dropped.
+
+    ``camlog.agent_cli`` appends a fresh record when a resumed run retries a failed call, so an output file can hold
+    an error record and its retry for the same question. Scoring both would count the retried question twice (once
+    as wrong); ``camlog.summary`` keeps the latest record too.
+    """
+    last: dict[tuple, int] = {}
+    kept = [r for r in records if not r.get("dry_run")]
+    for i, r in enumerate(kept):
+        last[(system_name(r), r["task"], r["clip_id"], r.get("rotation"))] = i
+    return [kept[i] for i in sorted(last.values())]
+
+
 def agent_calls(records: list[dict]) -> tuple[dict, dict]:
-    """Agent records -> curve calls and curve_absent calls, keyed by system name; dry runs are skipped."""
+    """Agent records -> curve calls and curve_absent calls, keyed by system name.
+
+    Dry runs are skipped and only the latest record of each question is scored (``latest_records``).
+    """
     curve, absent = defaultdict(list), defaultdict(list)
-    for r in records:
-        if r.get("dry_run"):
-            continue
+    for r in latest_records(records):
         name = system_name(r)
         call = dict(clip=r["clip_id"], gold=r["gold"]["primary"], accept=r["accept_ids"], pred=r.get("choice_id"),
                     top2=r.get("top2_ids") or [], err=bool(r.get("error")), rot=r.get("rotation"))
@@ -71,6 +86,14 @@ def load_formula(path: Path) -> list[dict]:
 
 
 def load_specialist(run_dirs: list[Path], split: str) -> dict[str, list[dict]]:
+    """Each seed's predictions as ``specialist:<run dir name>``, plus ``specialist:seeds`` pooling them all.
+
+    Systems are named by the directory's base name, so two runs with the same name would overwrite each other;
+    that is refused instead.
+    """
+    names = [d.name for d in run_dirs]
+    if len(set(names)) != len(names):
+        raise ValueError(f"specialist run directories must have distinct names, got {[str(d) for d in run_dirs]}")
     out, pooled = {}, []
     for i, d in enumerate(run_dirs):
         calls = [dict(clip=r["clip_id"], gold=r["gold"], accept=r["accept"], pred=r["pred"], top2=r["top2"],
@@ -106,11 +129,33 @@ def paired(a: np.ndarray, b: np.ndarray, B: int, rng: np.random.Generator) -> di
     """Difference a - b on the clips both systems answered: mean, 95 % CI, two-sided bootstrap p."""
     ok = ~(np.isnan(a) | np.isnan(b))
     d = (a - b)[ok]
+    if not len(d):
+        raise ValueError("paired test: the two systems share no answered clip")
     m = d[rng.integers(0, len(d), (B, len(d)))].mean(axis=1)
     p = 2 * min((m <= 0).mean(), (m >= 0).mean())
     return dict(diff=float(d.mean()), lo=float(np.percentile(m, 2.5)), hi=float(np.percentile(m, 97.5)),
                 p=float(min(1.0, max(p, 1 / len(m)))), n=int(ok.sum()),
                 a_only=int(((a > b) & ok).sum()), b_only=int(((b > a) & ok).sum()))
+
+
+def sign_flip(a: np.ndarray, b: np.ndarray, n_perm: int, rng: np.random.Generator) -> dict:
+    """Paired sign-flip permutation test of mean(a - b) = 0 on the clips both systems answered.
+
+    A second opinion on ``paired``: its p inverts a bootstrap CI centred on the observed difference, which is an
+    approximation. Under the null of exchangeable systems each clip's difference is symmetric around 0, so
+    flipping its sign at random gives the null distribution of the mean without a normal or bootstrap
+    approximation. Two-sided, with the +1 correction that keeps a Monte Carlo p valid (never 0).
+    """
+    ok = ~(np.isnan(a) | np.isnan(b))
+    d = (a - b)[ok]
+    obs = abs(d.mean()) if len(d) else 0.0
+    hits = 0
+    for start in range(0, n_perm, 10000):          # chunks bound the memory of the (perm x clips) sign matrix
+        k = min(10000, n_perm - start)
+        signs = rng.integers(0, 2, (k, len(d))) * 2 - 1
+        hits += int((np.abs((signs * d).mean(axis=1)) >= obs - 1e-12).sum())
+    return dict(diff=float(d.mean()) if len(d) else 0.0, p=(hits + 1) / (n_perm + 1), n=int(ok.sum()),
+                n_perm=n_perm)
 
 
 def holm(pvals: list[float]) -> list[float]:
@@ -426,13 +471,10 @@ def main(argv=None) -> None:
     ap.add_argument("--seed", type=int, default=20261201)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
-    curve, absent, records = {}, {}, []
-    for p in a.agent:
-        recs = [r for r in _jsonl(p) if a.rotation is None or r.get("rotation") == a.rotation]
-        records += recs
-        c, ab = agent_calls(recs)
-        curve.update(c)
-        absent.update(ab)
+    records: list[dict] = []
+    for p in a.agent:            # one pool over all files, so a system split over several files is scored whole
+        records += [r for r in _jsonl(p) if a.rotation is None or r.get("rotation") == a.rotation]
+    curve, absent = agent_calls(records)     # scores the latest record per question; --usage still sees duplicates
     if a.formula:
         curve["formula:formula"] = load_formula(a.formula)
     if a.specialist:

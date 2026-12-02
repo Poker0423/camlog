@@ -205,7 +205,7 @@ def main(argv=None) -> int:
         sched = torch.optim.lr_scheduler.LambdaLR(
             opt, lambda s: min(1.0, (s + 1) / warm) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / a.steps))))
         g = torch.Generator(device=device).manual_seed(a.seed)
-        t0, run_loss, run_acc = time.time(), 0.0, 0.0
+        t0, run_loss, run_acc, run_n = time.time(), 0.0, 0.0, 0
         for step in range(1, a.steps + 1):
             x = batch(train, a.batch, rng, device)
             cls = torch.randint(0, len(CLASSES), (a.batch,), device=device, generator=g)
@@ -220,15 +220,16 @@ def main(argv=None) -> int:
             sched.step()
             run_loss += loss.item()
             run_acc += (logits.argmax(1) == cls).float().mean().item()
+            run_n += 1                     # steps since the last log row (fewer than 500 in a final partial window)
             if step % 500 == 0 or step == a.steps:
                 net.eval()
-                row = {"step": step, "loss": round(run_loss / 500, 4), "train_acc": round(run_acc / 500, 4),
+                row = {"step": step, "loss": round(run_loss / run_n, 4), "train_acc": round(run_acc / run_n, 4),
                        "min": round((time.time() - t0) / 60, 1)}
                 if step % 2500 == 0 or step == a.steps:
                     row["val_acc"] = round(eval_synth(net, val, a.arm, device)["acc"], 4)
                 log["curve"].append(row)
                 print(json.dumps(row), flush=True)
-                run_loss = run_acc = 0.0
+                run_loss, run_acc, run_n = 0.0, 0.0, 0
         torch.save({"model": net.state_dict(), "classes": CLASSES, "branches": a.branches, "arm": a.arm,
                     "steps": a.steps, "augment": aug.as_dict()}, out / "ckpt.pt")
 

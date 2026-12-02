@@ -16,10 +16,10 @@ committed `docs/` are not overwritten. Pass `FIGURES=docs/figures STATS=docs/sta
 ## Setup
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
+python3 -m venv .venv && . .venv/bin/activate
 make setup                    # camlog[model,data,plots,results,demo,dev] + cameralogbench at the pinned commit
 make test                     # CPU test suite, no data needed
-make data-bench               # CameraLogBench only (3.3 GB), verified: enough for reproduce-small and the tables
+make data-bench               # CameraLogBench only (3.3 GB), verified: enough for reproduce-small (tables: see below)
 make data                     # ... plus Poly Haven HDRIs + training crops (about 11 GB more): needed to train
 ```
 
@@ -37,7 +37,9 @@ everything except `train` / `eval`.
   are skipped. The script compares every file's size with the Hugging Face listing of that revision, checks the
   per-folder file counts and that every frame named in the annotations exists, then prints the licence notice.
   CameraLogBench is **CC BY-NC 4.0**: non-commercial use only, with attribution, and it is never committed to
-  this repository. `python scripts/download_data.py --data-root DIR --verify-only` checks an existing copy.
+  this repository. `python scripts/download_data.py --data-root DIR --verify-only` checks an existing copy against
+  the Hugging Face listing (network needed; set `HF_TOKEN` if the Hub rate-limits you). Add `--offline` to check
+  the file counts and annotation references alone, without network.
 - **Poly Haven HDRIs** (CC0, `make data` only) are fetched by `camlog.synth.sources`. The 27 assets that the benchmark's synthetic
   scenes were built from are skipped, which left 973 panoramas (5.8 GB) when the recorded runs fetched them.
   The script then cuts them into 10630 training and 1032 validation crops (5.5 GB of float16 arrays).
@@ -127,6 +129,10 @@ lets `reproduce-small` run without a checkpoint, both modes were run again. With
 check passed again (agreement 1.000, 32 s wall time). Without `CKPT`, the split and formula checks passed in 14 s,
 with the specialist reported as not checked. Reports and logs:
 `runs/reproduce_small/20261201_fix1_{camera_both,nockpt}{/check.json,.log}`.
+
+On a machine with many cores, PyTorch starts one thread per core, and the specialist inference got slower, not
+faster, when a new user ran it unpinned on such a machine (review round 2, [review_round2.md](review_round2.md)).
+Pin it as above (`taskset -c 0-3 make reproduce-small ... WORKERS=4`) or set `OMP_NUM_THREADS=4`.
 
 ### Numerical precision matters for the specialist
 

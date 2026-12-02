@@ -53,6 +53,30 @@ def test_holm_adjustment_matches_the_step_down_rule():
     assert all(q <= min(1.0, 9 * r) for q, r in zip(adj, p, strict=True))     # never above Bonferroni
 
 
+def test_sign_flip_matches_the_exact_permutation_distribution():
+    # five clips all +1: |mean| >= 1 only when every sign agrees, 2 of 2^5 sign patterns -> exact p = 1/16
+    d = analysis.sign_flip(np.ones(5), np.zeros(5), 25000, np.random.default_rng(0))   # > one 10 000 chunk
+    assert d["diff"] == 1 and d["n"] == 5 and d["n_perm"] == 25000
+    assert d["p"] == pytest.approx(1 / 16, abs=0.005)
+
+
+def test_sign_flip_identical_systems_give_p_one_and_missing_clips_are_skipped():
+    a = np.random.default_rng(1).integers(0, 2, 40).astype(float)
+    assert analysis.sign_flip(a, a.copy(), 500, np.random.default_rng(0))["p"] == 1.0
+    b = a.copy()
+    b[:4] = np.nan
+    assert analysis.sign_flip(a, b, 10, np.random.default_rng(0))["n"] == 36
+
+
+def test_sign_flip_agrees_with_the_bootstrap_on_a_clear_and_a_null_difference():
+    rng = np.random.default_rng(2)
+    b = rng.integers(0, 2, 200).astype(float)
+    a = np.where(rng.random(200) < 0.3, 1.0, b)
+    assert analysis.sign_flip(a, b, 4000, np.random.default_rng(0))["p"] < 0.01
+    noise = rng.integers(0, 2, 200).astype(float)
+    assert analysis.sign_flip(noise, rng.permutation(noise), 4000, np.random.default_rng(0))["p"] > 0.05
+
+
 def test_boot_ci_of_a_constant_is_degenerate():
     idx = np.random.default_rng(0).integers(0, 5, (100, 5))
     assert analysis.boot_ci(np.full(5, 0.4), idx) == pytest.approx((0.4, 0.4, 0.4))
@@ -237,3 +261,36 @@ def test_main_rotation_filter_and_usage_tables(tmp_path):
     assert u["calls"]["curve_absent"] == {"got": 24, "expected": 24}
     md = out.with_suffix(".md").read_text()
     assert "option order 0 only" in md and "## Coverage of the agent runs" in md
+
+
+# ---------------------------------------------------------------- resumed runs and several input files (round 2)
+def record(clip: str, choice: str | None, rot: int = 0, tier: str = "cc_full", error: str | None = None) -> dict:
+    return dict(model="claude-opus-5-5", tier=tier, clip_id=clip, task="curve", gold={"primary": "sony_slog3"},
+                accept_ids=["sony_slog3"], choice_id=choice, top2_ids=[], error=error, rotation=rot)
+
+
+def test_a_retried_call_is_scored_once_by_its_latest_record():
+    recs = [record(f"C{i}", "sony_slog3") for i in range(4)]
+    recs.insert(1, record("C3", None, error="timeout"))           # failed first, retried on resume (appended later)
+    curve, _ = analysis.agent_calls(recs)
+    assert len(curve["opus:full"]) == 4 and all(c["pred"] == "sony_slog3" for c in curve["opus:full"])
+    assert analysis.latest_records([*recs, dict(recs[0], dry_run=True)]) == [r for r in recs if not r["error"]]
+
+
+def test_main_pools_one_system_split_over_several_files(tmp_path):
+    p1, p2 = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    p1.write_text("".join(json.dumps(record(f"C{i}", "sony_slog3")) + "\n" for i in range(8)))
+    p2.write_text("".join(json.dumps(record(f"C{i}", "arri_logc3")) + "\n" for i in range(8, 10)))
+    analysis.main(["--agent", str(p1), str(p2), "--boot", "50", "--out", str(tmp_path / "r")])
+    res = json.loads((tmp_path / "r.json").read_text())
+    assert res["n_clips"] == 10 and res["systems"]["opus:full"]["log_acc"][0] == pytest.approx(0.8)
+
+
+def test_specialist_runs_with_the_same_name_are_refused(tmp_path):
+    with pytest.raises(ValueError, match="distinct names"):
+        analysis.load_specialist([tmp_path / "v1" / "camera_both", tmp_path / "v2" / "camera_both"], "test")
+
+
+def test_paired_needs_shared_clips():
+    with pytest.raises(ValueError, match="share no"):
+        analysis.paired(np.array([1.0, np.nan]), np.array([np.nan, 0.0]), 10, np.random.default_rng(0))

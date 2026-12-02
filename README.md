@@ -34,7 +34,7 @@ Held-out real test slice: 265<!-- num:test_n_log --> Log clips and 58<!-- num:te
 95 % clip-bootstrap CIs (10 000<!-- num:test_bootstrap --> resamples) and differences are paired on the same clips; p-values are
 Holm-adjusted over all 9<!-- num:test_n_pairs --> paired tests. Source: [docs/stats/test.md](docs/stats/test.md).
 
-1. **Measurement tools help an LLM, and the specialist offered as a tool helps most.** Claude Opus 5.5's Log
+1. **Measurement tools help an LLM, and the specialist offered as a tool gives the largest gain.** Claude Opus 5.5's Log
    accuracy goes from 0.104<!-- num:acc_opus_view --> with frames only, to 0.166<!-- num:acc_opus_full --> with measurement tools, to 0.230 [0.185, 0.279]<!-- num:acc_opus_expert --> when the
    specialist is one of the tools. The paired gain from frames only to tools + specialist is
    +0.126 [+0.070, +0.181]<!-- num:pair_expert_view --> (Holm p = 0.0009<!-- num:pair_expert_view_holm -->); the step from tools to tools + specialist alone (+0.064<!-- num:pair_expert_full -->) is not significant
@@ -64,12 +64,13 @@ GitHub repository at the commit all numbers were computed with:
 
 ```bash
 git clone https://github.com/OWNER/camlog.git && cd camlog
-python -m venv .venv && . .venv/bin/activate
+python3 -m venv .venv && . .venv/bin/activate
 make setup                      # camlog with all extras + cameralogbench at the pinned commit
-make test                       # CPU test suite, no data needed (about 15 s)
+make test                       # CPU test suite, no data needed (about 30 s)
 camlog curves                   # the 15 curves with their black / 18 % grey / 90 % white code values
-camlog predict camlog/demo/examples/piazza_slog3_{1,2,3}.webp --formula-only   # works without trained weights
-camlog predict camlog/demo/examples/piazza_slog3_{1,2,3}.webp --ckpt camera_both.pt   # specialist ranking (or: clip.mov)
+camlog predict camlog/demo/examples/pines_display_{1,2,3}.webp --formula-only   # no weights needed: rules curves out
+camlog predict camlog/demo/examples/piazza_slog3_{1,2,3}.webp --ckpt camera_both.pt   # specialist ranking (needs weights)
+camlog predict my_clip.mov --formula-only   # a video works too: the frames at 25 / 50 / 75 % of its length
 camlog demo                     # local web app on http://127.0.0.1:7860
 ```
 
@@ -141,7 +142,7 @@ counts, a 12-case gallery from the traces, ideas for fixes).
 
 [docs/REPRODUCE.md](docs/REPRODUCE.md) has three levels, with measured times:
 
-- `make reproduce-small`: CPU only, 32 s on 4 cores. It rebuilds the split and checks the formula baseline (and a
+- `make reproduce-small`: CPU only, 14 s without a checkpoint and 32 s with one (4 cores). It rebuilds the split and checks the formula baseline (and a
   specialist checkpoint, if you have one) on real_dev against the expected numbers in `tests/expected/`.
 - `make reproduce`: every number except the paid agent calls. It needs a GPU and takes about 1.5 h, mostly
   training. The recorded agent outputs are restored from `results/agent/` with your own copy of the dataset,
@@ -199,7 +200,7 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
   [specialist v2 data changes on dev](docs/findings_v2_dev.md) ([preregistration](docs/preregistration_v2.md),
   [part 2: no config selected, test slice not used](docs/findings_v2.md))
 - [Demo script and media](docs/demo/SCRIPT.md) · [Open items](docs/TODO.md) · [Review notes](docs/review_notes.md)
-  (strengths and ranked weaknesses) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+  (strengths and ranked weaknesses) and [round 2](docs/review_round2.md) (referee, code and new-user passes) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ## Limitations
 
