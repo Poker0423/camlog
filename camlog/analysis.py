@@ -8,7 +8,9 @@ the specialist), so every comparison is paired on the same clips and the bootstr
         --specialist runs/model/camera_both runs/model/camera_both_s1 runs/model/camera_both_s2 \
         --out runs/analysis/test
 
-Writes <out>.json (all numbers) and <out>.md (report tables).
+Writes <out>.json (all numbers) and <out>.md (report tables). ``--usage`` adds per-system coverage (missing and
+failed calls), latency, tool-call and token statistics read from the agent records; ``--rotation N`` keeps only
+option order N of the LLM arms (to compare a one-order run with a two-order run on identical prompts).
 """
 from __future__ import annotations
 
@@ -22,6 +24,10 @@ import numpy as np
 SPECIAL = ("not_log", "undetermined")
 MODEL_SHORT = {"claude-opus-5-5": "opus", "gpt-6.2-sol": "sol"}
 ARM_ORDER = ("view", "measure", "full", "expert")
+# camlog.agent_cli's default --timeout. A call's latency_s is wall-clock from its first attempt to its record and
+# includes retry back-off and usage-guard pauses (hours when a subscription cap was hit); a latency above the
+# timeout therefore cannot be model time and is reported as a wait, not averaged in.
+WAIT_CAP_S = 1500.0
 
 
 def family(cid: str | None) -> str:
@@ -35,14 +41,23 @@ def _jsonl(p: Path) -> list[dict]:
 
 
 # ---------------------------------------------------------------- loading: one list of calls per system
+def system_name(r: dict) -> str:
+    """'opus:full' from model 'claude-opus-5-5' and tier 'cc_full' (the tier prefix names the backend)."""
+    return f"{MODEL_SHORT.get(r['model'], r['model'])}:{r['tier'].split('_', 1)[1]}"
+
+
 def load_agent(path: Path) -> tuple[dict, dict]:
     """-> curve calls and curve_absent calls, keyed by system name ('opus:full')."""
+    return agent_calls(_jsonl(path))
+
+
+def agent_calls(records: list[dict]) -> tuple[dict, dict]:
+    """Agent records -> curve calls and curve_absent calls, keyed by system name; dry runs are skipped."""
     curve, absent = defaultdict(list), defaultdict(list)
-    for r in _jsonl(path):
+    for r in records:
         if r.get("dry_run"):
             continue
-        arm = r["tier"].split("_", 1)[1]
-        name = f"{MODEL_SHORT.get(r['model'], r['model'])}:{arm}"
+        name = system_name(r)
         call = dict(clip=r["clip_id"], gold=r["gold"]["primary"], accept=r["accept_ids"], pred=r.get("choice_id"),
                     top2=r.get("top2_ids") or [], err=bool(r.get("error")), rot=r.get("rotation"))
         (curve if r["task"] == "curve" else absent)[name].append(call)
@@ -161,6 +176,125 @@ def expert_vs_specialist(expert: list[dict], spec: list[dict]) -> dict:
                 disagree_expert_right=sum(c["pred"] in c["accept"] for c, _ in dis),
                 disagree_specialist_right=sum(s in c["accept"] for c, s in dis),
                 disagree_both_wrong=sum(c["pred"] not in c["accept"] and s not in c["accept"] for c, s in dis))
+
+
+# ---------------------------------------------------------------- coverage, latency, tool use, tokens
+def tokens(usage: dict | None) -> dict:
+    """Normalise one record's ``usage`` to input (all prompt tokens), cached, output and reasoning tokens.
+
+    The two CLIs report session totals in different conventions: Claude Code (Anthropic) counts uncached input,
+    cache writes and cache reads as disjoint fields; Codex (OpenAI) reports ``input_tokens`` with
+    ``cached_input_tokens`` as a subset. Reasoning/thinking tokens are part of the output count in both. Missing
+    fields (e.g. the nested thinking count dropped by ``camlog.results export``) give None, not 0.
+    """
+    u = usage or {}
+    if not u:
+        return dict(input=None, cached=None, output=None, reasoning=None)
+    if "cached_input_tokens" in u:
+        inp, cached, reasoning = u.get("input_tokens"), u.get("cached_input_tokens"), u.get("reasoning_output_tokens")
+    else:
+        parts = [u.get(k) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")]
+        inp = sum(x for x in parts if x is not None) if any(x is not None for x in parts) else None
+        cached = u.get("cache_read_input_tokens")
+        reasoning = (u.get("output_tokens_details") or {}).get("thinking_tokens")
+    return dict(input=inp, cached=cached, output=u.get("output_tokens"), reasoning=reasoning)
+
+
+def _dist(x: list[float]) -> dict | None:
+    """Median, quartiles, 90th percentile, mean and max of x (None if empty)."""
+    if not x:
+        return None
+    a = np.asarray(x, float)
+    q25, q50, q75, q90 = np.percentile(a, [25, 50, 75, 90])
+    return dict(n=len(a), median=float(q50), q25=float(q25), q75=float(q75), p90=float(q90),
+                mean=float(a.mean()), max=float(a.max()), total=float(a.sum()))
+
+
+def usage_stats(records: list[dict], clips: set[str], log_clips: set[str], wait_cap: float = WAIT_CAP_S) -> dict:
+    """Per agent system: coverage against the analysed clips, retries, latency, tool calls, tokens and cost.
+
+    Coverage expects one ``curve`` call per clip and one ``curve_absent`` call per Log clip for each option order
+    the run used (``n_rotations``), so missing records show up as a shortfall instead of silently shrinking n.
+    Latency statistics use only calls that needed one attempt and finished within ``wait_cap`` seconds; the
+    others are counted, because their wall-clock includes retry back-off or usage-cap pauses.
+    """
+    by = defaultdict(list)
+    for r in records:
+        if not r.get("dry_run") and r["clip_id"] in clips:
+            by[system_name(r)].append(r)
+    out = {}
+    for name in sorted(by, key=sort_key):
+        rs = by[name]
+        rots = sorted({r.get("rotation") for r in rs})
+        n_rot = max(len(rots), max((r.get("n_rotations") or 1) for r in rs))
+        got = Counter((r["task"], r["clip_id"], r.get("rotation")) for r in rs)
+        tasks = Counter(r["task"] for r in rs)
+        expected = {"curve": len(clips) * len(rots), "curve_absent": len(log_clips) * len(rots)}
+        retried = [r for r in rs if (r.get("attempts") or 1) > 1]
+        waited = [r for r in rs if (r.get("attempts") or 1) == 1 and (r.get("latency_s") or 0) > wait_cap]
+        clean = [r for r in rs if (r.get("attempts") or 1) == 1 and r.get("latency_s") is not None
+                 and r["latency_s"] <= wait_cap]
+        tools = [len(r.get("tool_calls") or []) for r in rs]
+        per_tool = Counter(t for r in rs for t in (r.get("tool_calls") or []))
+        tok = [tokens(r.get("usage")) for r in rs]
+        costs = [r["cost_usd_equiv"] for r in rs if r.get("cost_usd_equiv") is not None]
+        out[name] = dict(
+            n_records=len(rs), transport=sorted({str(r.get("transport")) for r in rs}),
+            rotations=rots, n_rotations=n_rot,
+            calls={t: dict(got=tasks.get(t, 0), expected=expected[t]) for t in expected},
+            duplicates=sum(n - 1 for n in got.values() if n > 1),
+            errors=sum(bool(r.get("error")) for r in rs),
+            unparsed=sum(r.get("parse_status") not in (None, "json") for r in rs),
+            no_answer=sum(r.get("choice_id") is None for r in rs),
+            retried=len(retried), waited=len(waited),
+            latency_s=_dist([r["latency_s"] for r in clean]),
+            tool_calls=_dist(tools), zero_tool_calls=sum(t == 0 for t in tools),
+            tool_mix={t: n / len(rs) for t, n in per_tool.most_common()},
+            **{f"{k}_tokens": _dist([t[k] for t in tok if t[k] is not None]) for k in
+               ("input", "cached", "output", "reasoning")},
+            cost_usd=_dist(costs), n_cost=len(costs))
+    return out
+
+
+def render_usage(U: dict, wait_cap: float = WAIT_CAP_S) -> str:
+    """Markdown tables for usage_stats(): coverage first (what is missing or failed), then cost and latency."""
+    def med(d: dict | None, f: str = "{:.0f}") -> str:
+        return "-" if d is None else f"{f.format(d['median'])} [{f.format(d['q25'])}, {f.format(d['q75'])}]"
+
+    def mean(d: dict | None, f: str = "{:.0f}") -> str:
+        return "-" if d is None else f.format(d["mean"])
+
+    L = ["", "## Coverage of the agent runs", "",
+         "Expected = one `curve` call per clip and one `curve_absent` call per Log clip, per option order. "
+         "Retried = needed a second attempt after an error; errors = still failed after the retries.", "",
+         "| system | transport | option orders (kept / run) | curve calls | curve_absent calls | duplicates | errors | "
+         "unparsed | no answer | retried |", "|---|---|---|---|---|---|---|---|---|---|"]
+    for n, u in U.items():
+        c = u["calls"]
+        L.append(f"| {n} | {', '.join(u['transport'])} | {len(u['rotations'])} / {u['n_rotations']} | "
+                 f"{c['curve']['got']} / "
+                 f"{c['curve']['expected']} | {c['curve_absent']['got']} / {c['curve_absent']['expected']} | "
+                 f"{u['duplicates']} | {u['errors']} | {u['unparsed']} | {u['no_answer']} | {u['retried']} |")
+    L += ["", "## Latency, tool use, tokens and cost per call (curve + curve_absent)", "",
+          f"Median [quartiles] over calls. Latency is wall-clock per call (CLI start-up, model and tool time) "
+          f"over calls that needed one attempt and took at most {wait_cap:.0f} s; *waits* counts single-attempt "
+          f"calls above that, whose clock includes a usage-cap pause. Tokens are session totals as each CLI "
+          f"reports them (input includes cached prompt tokens; output includes reasoning). Cost is the CLI's "
+          f"list-price estimate; the Codex CLI reports none.", "",
+          "| system | latency s | waits | tool calls | mean tool calls | max tool calls | input tokens (k) | "
+          "cached share | output tokens | mean cost USD |", "|---|---|---|---|---|---|---|---|---|---|"]
+    for n, u in U.items():
+        it, ct = u["input_tokens"], u["cached_tokens"]
+        share = "-" if not (it and ct and it["total"]) else f"{ct['total'] / it['total']:.2f}"
+        k = None if it is None else {q: it[q] / 1000 for q in ("median", "q25", "q75")}
+        cost = "not recorded" if not u["n_cost"] else f"{u['cost_usd']['mean']:.3f} (n={u['n_cost']})"
+        L.append(f"| {n} | {med(u['latency_s'], '{:.1f}')} | {u['waited']} | {med(u['tool_calls'])} | "
+                 f"{mean(u['tool_calls'], '{:.1f}')} | {u['tool_calls']['max']:.0f} | {med(k, '{:.1f}')} | {share} | "
+                 f"{med(u['output_tokens'])} | {cost} |")
+    L += ["", "## Tool mix (mean calls per record)", ""]
+    for n, u in U.items():
+        L.append(f"- **{n}**: " + ", ".join(f"{t} {m:.1f}" for t, m in u["tool_mix"].items()))
+    return "\n".join(L) + "\n"
 
 
 # ---------------------------------------------------------------- main
@@ -285,13 +419,18 @@ def main(argv=None) -> None:
     ap.add_argument("--formula", type=Path)
     ap.add_argument("--specialist", nargs="*", default=[], type=Path)
     ap.add_argument("--only-clips", type=Path, help="restrict to clips of this annotations jsonl")
+    ap.add_argument("--rotation", type=int, help="keep only this option order of the LLM arms")
+    ap.add_argument("--usage", action="store_true",
+                    help="add coverage, latency, tool-call and token tables from the agent records")
     ap.add_argument("--boot", type=int, default=10000)
     ap.add_argument("--seed", type=int, default=20261201)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
-    curve, absent = {}, {}
+    curve, absent, records = {}, {}, []
     for p in a.agent:
-        c, ab = load_agent(p)
+        recs = [r for r in _jsonl(p) if a.rotation is None or r.get("rotation") == a.rotation]
+        records += recs
+        c, ab = agent_calls(recs)
         curve.update(c)
         absent.update(ab)
     if a.formula:
@@ -303,9 +442,18 @@ def main(argv=None) -> None:
         curve = {k: [c for c in v if c["clip"] in keep] for k, v in curve.items()}
         absent = {k: [c for c in v if c["clip"] in keep] for k, v in absent.items()}
     res = analyse(curve, absent, a.boot, a.seed, DEFAULT_PAIRS)
+    title = f"CameraLogBench real {a.split}: statistics"
+    if a.rotation is not None:
+        title += f" (LLM arms: option order {a.rotation} only)"
+    md = render(res, title)
+    if a.usage:
+        clips = {c["clip"] for calls in curve.values() for c in calls}
+        log_clips = {c["clip"] for calls in curve.values() for c in calls if c["gold"] != "not_log"}
+        res["usage"] = usage_stats(records, clips, log_clips)
+        md += render_usage(res["usage"])
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.with_suffix(".json").write_text(json.dumps(res, indent=1))
-    a.out.with_suffix(".md").write_text(render(res, f"CameraLogBench real {a.split}: statistics"))
+    a.out.with_suffix(".md").write_text(md)
     print(a.out.with_suffix(".md").read_text())
 
 

@@ -179,11 +179,11 @@ another GPU or software stack, expect `differs from docs/stats` (see Retraining)
 
 ## Agent results: recorded, not rerun
 
-The LLM-agent numbers (Claude Opus 5.5 with and without tools; GPT-6.2 Sol on part of the dev slice) came from
+The LLM-agent numbers (Claude Opus 5.5 with and without tools; GPT-6.2 Sol on the dev slice) came from
 the Claude Code and Codex CLIs on paid subscriptions. Rerunning them costs quota, and the answers would differ
 anyway (sampling, model updates). `make reproduce` therefore reads the recorded results instead.
 
-- **Shipped in the repo:** `results/agent/` (4 runs, 11.3 MB in total), see
+- **Shipped in the repo:** `results/agent/` (4 runs, 12.0 MB in total), see
   [results/README.md](../results/README.md). It holds model outputs only (answer, parsed evidence, tool-call
   names, token usage) and no image. CameraLogBench's labels are not redistributed. The fields copied from the
   annotations (gold label, accepted answers, item metadata, and the correctness flags derived from them) are

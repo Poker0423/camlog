@@ -23,10 +23,10 @@ No benchmark image is included.
 | `test__opus_med` | Claude Opus 5.5, medium | view, full, expert | 3528 (1938 + 1590) | real_test (held out, run once) |
 | `dev__opus_med` | Claude Opus 5.5, medium | view, full, expert | 894 (504 + 390) | real_dev |
 | `dev__opus` | Claude Opus 5.5, high | view, measure, full | 894 (504 + 390) | real_dev |
-| `dev__sol_med` | GPT-6.2 Sol, medium | full | 102 (59 + 43) | real_dev (partial: the run stopped at the subscription's usage cap) |
+| `dev__sol_med` | GPT-6.2 Sol, medium | view, full, expert | 447 (252 + 195) | real_dev (one option order) |
 
 Arms: `view` = frames only, `measure`/`full` = plus measurement tools, `expert` = plus the specialist as a tool.
-11.3 MB in total.
+12.0 MB in total.
 
 Restore the full records from your own copy of the dataset (`make agent-results` does this for all four runs;
 needs `pip install 'camlog[results]'`):

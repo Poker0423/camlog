@@ -35,8 +35,9 @@ p is the two-sided paired bootstrap p; p_Holm is Holm-Bonferroni adjusted over t
    report the seed mean; single-seed comparisons are not reliable.
 
 Caveats: Claude results run through the Claude Code CLI backend (frames via an MCP `view_frame` tool), not the
-paper's raw API path; both rotations share the same frames, so CIs resample clips, not calls. GPT-6.2 Sol has
-only a partial run on the dev slice (it stopped at the subscription's usage cap; `results/README.md`).
+paper's raw API path; both rotations share the same frames, so CIs resample clips, not calls. This page
+covers Opus only. The GPT-6.2 Sol comparison on the dev slice (one option order) is in
+[findings_dev.md](findings_dev.md); its test-slice run is merged separately.
 
 Multiple comparisons: the 9 paired tests share the same clips; `docs/stats/test.md` reports each raw bootstrap p
 next to its Holm-Bonferroni adjusted value (Holm, S. (1979). A Simple Sequentially Rejective Multiple Test

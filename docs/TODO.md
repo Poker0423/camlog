@@ -210,10 +210,19 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] Error analysis (task 16): the gallery's tool arguments and the `candidate_check` funnel count come from the
   per-call traces (about 5 GB, not shipped). The other counts and the case selection come from `results/agent/`
   alone. `tests/test_error_gallery.py::test_committed_doc_matches_the_recorded_runs` skips without traces.
-- [ ] Error analysis (task 16): `runs/agent/dev__sol_med.jsonl` grew while this task ran (140 -> 152 lines;
-  `results/README.md` lists 102 calls), so a Sol queue is still appending to it. Re-export `results/agent/` and
-  update the README table once that run stops; add Sol to the error analysis then (`--dev-records`). Its partial run
-  answers "undetermined" on the curve question, unlike Opus.
+- [x] Sol dev run finished (447 records, 3 arms, 1 option order). `results/agent/dev__sol_med.*` re-exported
+  (verify: 0 differences), README table updated, comparison in `docs/findings_dev.md` (task 02).
+- [ ] Error analysis (task 16): add Sol to the error analysis (`scripts/error_gallery.py --dev-records`, whose
+  help text still calls dev__sol_med partial). Sol with tools answers "undetermined" on 29 of 65 Log curve calls,
+  unlike Opus (`docs/findings_dev.md`).
+- [ ] Opus vs Sol (task 02): the dev comparison has one Sol option order; a second Sol order on dev (paid, Codex
+  quota) would remove the order-noise caveat. Merge the Sol test-slice run (task 17) into `camlog.analysis` the
+  same way (`--usage`), and quote it in `docs/findings_dev.md` / `findings_test.md`.
+- [ ] Agent records (task 02): `latency_s` is timed around the usage guard and the retry back-off
+  (`camlog.agent_cli.run_one`), so a call that waited for a usage cap records hours. `camlog.analysis --usage`
+  excludes those, but recording model time and wait time separately in the runner would be cleaner.
+- [ ] Makefile (task 02): `make analysis-dev` was written but not executed in this session (`make` was not
+  permitted); its two analysis commands and the figure command were run by hand with identical arguments.
 - [ ] Error analysis (task 16): two fix ideas can be scored on the recorded outputs without new LLM runs (abstain
   when the answer hedges; specialist not-Log veto). Calibrate both on real_dev, then report them once on test in
   `camlog.selective` style. Ideas 3 and 5 (a not-Log candidate in `candidate_check`, a prompt with an abstention

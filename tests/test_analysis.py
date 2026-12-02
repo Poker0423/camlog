@@ -185,3 +185,55 @@ def test_main_can_restrict_to_the_clips_of_a_split(tmp_path):
     for cell, n in res["systems"]["opus:view"]["confusion"].items():
         golds[cell.split("|")[0]] += n
     assert golds == {"sony_slog3": 2, "arri_logc3": 2, "dji_dlog": 2, "canon_clog3": 2, "not_log": 2}  # 2 orders
+
+
+# ---------------------------------------------------------------- usage: coverage, latency, tool calls, tokens
+def test_tokens_normalises_both_cli_conventions():
+    claude = {"input_tokens": 6, "cache_creation_input_tokens": 100, "cache_read_input_tokens": 900,
+              "output_tokens": 50, "output_tokens_details": {"thinking_tokens": 20}}
+    codex = {"input_tokens": 1000, "cached_input_tokens": 900, "output_tokens": 50, "reasoning_output_tokens": 20}
+    assert analysis.tokens(claude) == dict(input=1006, cached=900, output=50, reasoning=20)
+    assert analysis.tokens(codex) == dict(input=1000, cached=900, output=50, reasoning=20)
+    exported = {k: v for k, v in claude.items() if k != "output_tokens_details"}    # nested part dropped
+    assert analysis.tokens(exported)["reasoning"] is None
+    assert analysis.tokens(None) == dict(input=None, cached=None, output=None, reasoning=None)
+
+
+def usage_rec(clip, task, rot, *, latency=10.0, attempts=1, tools=("view_frame",), error=None, cost=None,
+              model="gpt-6.2-sol", tier="cx_full", n_rot=1):
+    return {"model": model, "tier": tier, "clip_id": clip, "task": task, "rotation": rot, "n_rotations": n_rot,
+            "latency_s": latency, "attempts": attempts, "tool_calls": list(tools), "error": error,
+            "parse_status": "json", "choice_id": "sony_slog3", "transport": "codex-cli", "cost_usd_equiv": cost,
+            "usage": {"input_tokens": 1000, "cached_input_tokens": 500, "output_tokens": 40}}
+
+
+def test_usage_stats_reports_shortfall_retries_and_waits_instead_of_hiding_them():
+    clips, log = {"A", "B", "N"}, {"A", "B"}
+    recs = [usage_rec("A", "curve", 0, latency=10, tools=["view_frame", "frame_stats"]),
+            usage_rec("B", "curve", 0, latency=30, attempts=2),              # retried: not in latency
+            usage_rec("N", "curve", 0, latency=9000),                        # usage-cap pause: a wait
+            usage_rec("A", "curve_absent", 0, latency=20, error="boom"),     # B's curve_absent is missing
+            usage_rec("Z", "curve", 0)]                                      # clip outside the analysis
+    u = analysis.usage_stats(recs, clips, log)["sol:full"]
+    assert u["calls"] == {"curve": {"got": 3, "expected": 3}, "curve_absent": {"got": 1, "expected": 2}}
+    assert u["errors"] == 1 and u["retried"] == 1 and u["waited"] == 1 and u["duplicates"] == 0
+    assert u["latency_s"]["n"] == 2 and u["latency_s"]["median"] == 15
+    assert u["tool_calls"]["max"] == 2 and u["tool_mix"] == {"view_frame": 1.0, "frame_stats": 0.25}
+    assert u["input_tokens"]["median"] == 1000 and u["n_cost"] == 0 and u["cost_usd"] is None
+    md = analysis.render_usage({"sol:full": u})
+    assert "| sol:full | codex-cli | 1 / 1 | 3 / 3 | 1 / 2 | 0 | 1 |" in md and "not recorded" in md
+
+
+def test_main_rotation_filter_and_usage_tables(tmp_path):
+    synthetic_runs(tmp_path)
+    out = tmp_path / "r0"
+    analysis.main(["--agent", str(tmp_path / "agent.jsonl"), "--boot", "100", "--rotation", "0", "--usage",
+                   "--out", str(out)])
+    res = json.loads(out.with_suffix(".json").read_text())
+    assert res["systems"]["opus:view"]["n_calls"] == 28                       # one order: one call per clip
+    assert res["systems"]["opus:view"]["rotation_consistency"] is None
+    u = res["usage"]["opus:full"]
+    assert u["rotations"] == [0] and u["calls"]["curve"] == {"got": 28, "expected": 28}
+    assert u["calls"]["curve_absent"] == {"got": 24, "expected": 24}
+    md = out.with_suffix(".md").read_text()
+    assert "option order 0 only" in md and "## Coverage of the agent runs" in md

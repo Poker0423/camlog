@@ -36,7 +36,7 @@ EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl
             real_chart=$(A)/real_chart.jsonl reencode=$(A)/reencode.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
-.PHONY: help setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness eval agent-results agent-dev agent-test analysis figures \
+.PHONY: help setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness eval agent-results agent-dev agent-test analysis analysis-dev figures \
         report-tables reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
 
 help:  ## list the targets
@@ -192,6 +192,24 @@ analysis: agent-results  ## statistics: per-clip bootstrap CIs, paired tests, se
 	    --formula $(RUNS)/test/test__formula.jsonl --specialist $(SPECIALISTS) --out $(RUNS)/analysis/test
 	$(PYTHON) -m camlog.selective --specialist $(SPECIALISTS) --agent $(RUNS)/test/test__opus_med.jsonl \
 	    --out $(RUNS)/analysis/selective_test
+
+# ---- the dev slice: Opus 5.5 (2 option orders) vs GPT-6.2 Sol (1 order), with coverage / latency / token tables.
+# The formula baseline on real_dev is the dev part of the full real-subset run (`make baseline`); dev_r0 keeps only
+# option order 0 of the LLM arms, which is the same prompt for both models.
+DEV_ANALYSIS = $(PYTHON) -m camlog.analysis --split dev \
+    --agent $(RUNS)/agent/dev__opus_med.jsonl $(RUNS)/agent/dev__sol_med.jsonl \
+    --formula $(RUNS)/baseline/real__formula.jsonl --only-clips $(SPLITS)/real_dev.jsonl \
+    --specialist $(SPECIALISTS) --usage
+
+analysis-dev: agent-results  ## dev-slice statistics incl. Sol -> RUNS/analysis/dev{,_r0}.{md,json}, FIGURES/dev_*
+	@mkdir -p $(RUNS)/analysis $(FIGURES)
+	$(DEV_ANALYSIS) --out $(RUNS)/analysis/dev > /dev/null
+	$(DEV_ANALYSIS) --rotation 0 --out $(RUNS)/analysis/dev_r0 > /dev/null
+	$(PYTHON) -m camlog.figures $(RUNS)/analysis/dev.json --split dev --prefix dev_ --out $(FIGURES)
+	@for f in dev.md dev_r0.md; do \
+	  if cmp -s $(RUNS)/analysis/$$f docs/stats/$$f; then echo "$$f: identical to docs/stats/$$f"; \
+	  else echo "$$f: differs from docs/stats/$$f"; fi; \
+	done
 
 figures:  ## report figures (needs matplotlib) -> FIGURES (make figures FIGURES=docs/figures to update the docs)
 	$(need-analysis-inputs)

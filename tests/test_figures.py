@@ -39,3 +39,19 @@ def test_paired_differences_also_renders_stats_without_holm_values(tmp_path):
         del d["p_holm"]
     figures.differences(res, tmp_path)
     assert (tmp_path / "paired_differences.png").stat().st_size > 1000
+
+
+def test_prefix_split_and_usage_panel(tmp_path):
+    """A stats file with `usage` (camlog.analysis --usage) also gets the usage figure; names take the prefix."""
+    res = json.loads(stats(tmp_path).read_text())
+    d = dict(n=4, median=10.0, q25=8.0, q75=12.0, p90=14.0, mean=10.0, max=15.0, total=40.0)
+    res["usage"] = {"opus:view": {"latency_s": d, "tool_calls": d, "input_tokens": {**d, "median": 9e3}},
+                    "opus:full": {"latency_s": None, "tool_calls": d, "input_tokens": d}}
+    path = tmp_path / "dev.json"
+    path.write_text(json.dumps(res))
+    out = tmp_path / "figs"
+    figures.main([str(path), "--out", str(out), "--prefix", "dev_", "--split", "dev"])
+    names = {p.name for p in out.iterdir()}
+    assert names == {f"dev_{n}.{ext}" for n in ("accuracy_ci", "paired_differences", "confusions", "usage")
+                     for ext in ("png", "svg")}
+    assert "Real dev slice" in (out / "dev_accuracy_ci.svg").read_text()
