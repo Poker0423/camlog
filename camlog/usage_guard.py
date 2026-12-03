@@ -41,6 +41,22 @@ CAPS = {"claude_session": int(os.environ.get("CAMLOG_CLAUDE_SESSION_CAP", "72"))
         "codex": int(os.environ.get("CAMLOG_CODEX_CAP", "98"))}
 
 
+CAPS_FILE = Path(os.environ.get("CAMLOG_CAPS_FILE", "/mnt/qiankun/camlog/caps.json"))
+
+
+def _cap(name: str) -> int:
+    """Cap for ``name``: the run-time caps file (re-read on every check) wins over the environment defaults.
+    A list value [[until_epoch, cap], ..., [null, cap]] switches caps at given times (e.g. at a weekly reset)."""
+    try:
+        v = json.loads(CAPS_FILE.read_text()).get(name)
+    except (OSError, ValueError):
+        v = None
+    if isinstance(v, list):
+        now = time.time()
+        v = next((c for until, c in v if until is None or now < until), None)
+    return int(v) if v is not None else CAPS[name]
+
+
 def _module():
     spec = importlib.util.spec_from_file_location("usage_now", USAGE_PY)
     mod = importlib.util.module_from_spec(spec)
@@ -75,13 +91,13 @@ def blocked(backend: str, model: str, u: dict) -> tuple[str, float] | None:
     checks = []
     off = now < float(os.environ.get("CAMLOG_GUARD_OFF_UNTIL", "0") or 0)
     if backend == "claude":
-        checks.append(("session", u.get("session"), 99 if off else CAPS["claude_session"]))
-        checks.append(("week", u.get("week"), 99 if off else CAPS["claude_week"]))
+        checks.append(("session", u.get("session"), 99 if off else _cap("claude_session")))
+        checks.append(("week", u.get("week"), 99 if off else _cap("claude_week")))
         if "fable" in model:
-            checks.append(("week_fable", u.get("week_fable"), 99 if off else CAPS["fable_week"]))
+            checks.append(("week_fable", u.get("week_fable"), 99 if off else _cap("fable_week")))
     else:
-        checks.append(("5h", u.get("5h"), CAPS["codex"]))
-        checks.append(("week", u.get("week"), CAPS["codex"]))
+        checks.append(("5h", u.get("5h"), _cap("codex")))
+        checks.append(("week", u.get("week"), _cap("codex")))
         lr = u.get("limit_reached")
         if lr:
             checks.append(("limit_reached", {"used": 100, "resets": None}, 0))
