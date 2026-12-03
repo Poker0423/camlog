@@ -145,8 +145,9 @@ dev only, re-calibrating per bootstrap resample. `reproduce check` verifies a re
 Claude Code and Codex run on subscription logins, not API keys. Before every attempt, `run_one` calls
 `usage_guard.wait_for_budget`: it reads plan usage through an external reader (`CAMLOG_USAGE_PY`), caches it across
 workers under a file lock (`CAMLOG_USAGE_TTL`, default 180 s), and sleeps while a cap is reached (defaults: Claude
-72 % session / 50 % weekly, Codex 98 %; env-overridable). Unreadable usage makes Claude wait (fail-safe) and lets
-Codex proceed; pauses are logged to the status file. `--no-guard` disables it; `openai` never uses it.
+72 % session / 50 % weekly, Codex 98 %; env-overridable). Unreadable usage, including no reader configured, makes
+Claude wait (fail-safe) and lets Codex proceed; pauses are logged to `CAMLOG_STATUS` (stderr if unset). No reader
+ships with camlog. `--no-guard` disables the guard; `openai` never uses it.
 **Trade-off:** unattended queues cannot exhaust a plan, but depend on an outside script and may stall for hours.
 
 ### The `tools` tier as an OpenAI-compatible loop
@@ -186,7 +187,7 @@ tier prefix, so the same model and arm on two backends would merge.
 - `cameralogbench` is not declared in `pyproject.toml` (`make setup` installs it from git).
 - Claude runs go through the Claude Code CLI with frames behind `view_frame`, not the paper's API path.
 - Claude-backend hermeticity rests on CLI flags; only Codex has an OS sandbox. The MCP server can read the disk.
-- `usage_guard`'s default reader path is specific to the original machine.
+- `usage_guard` needs an external usage reader (`CAMLOG_USAGE_PY`); none ships with camlog.
 - `camlog predict` shows the formula check beside the ranking without combining them, and runs in float32 while
   recorded evaluations used bf16 autocast (`docs/REPRODUCE.md`). Without published weights, `predict
   --formula-only` runs the formula check alone, which rules curves out but cannot rank the rest.

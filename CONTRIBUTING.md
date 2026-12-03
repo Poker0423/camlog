@@ -1,7 +1,8 @@
 # Contributing to camlog
 
 Thanks for helping. This page covers the development setup, the checks every change must pass, and the
-conventions of the code and the docs.
+conventions of the code and the docs. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md);
+report security problems privately as described in [SECURITY.md](SECURITY.md), not in an issue.
 
 ## Development setup
 
@@ -31,7 +32,8 @@ pytest -q --cov=camlog            # same, with coverage (fails below the fail_un
 
 `make lint` and `make test` run the first two. `make check-docs` runs the release checks on their own: dead
 markdown links (`scripts/check_links.py`; `--external` also requests the web links), machine paths / e-mail
-addresses / credentials (`scripts/check_hygiene.py`), and the model-card tables (`scripts/model_card.py --check`).
+addresses / credentials / internal names / benchmark data / oversized files (`scripts/check_hygiene.py`;
+`--history` scans the whole git history), and the model-card tables (`scripts/model_card.py --check`).
 `tests/test_release.py` runs the same checks inside `pytest`. If you touch `.github/workflows/`, also run `make lint-ci`
 (actionlint + shellcheck). If you touch the `Dockerfile` or `.dockerignore`, `tests/test_docker.py` checks that
 they stay consistent with the repository. The image itself is built in CI.

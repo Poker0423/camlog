@@ -234,7 +234,8 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
   [part 2: no config selected, test slice not used](docs/findings_v2.md)) ·
   [error analysis of the agents](docs/error_analysis.md)
 - [Demo script and media](docs/demo/SCRIPT.md) · [Open items](docs/TODO.md) · [Review notes](docs/review_notes.md)
-  and [round 2](docs/review_round2.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+  and [round 2](docs/review_round2.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
+  [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Release checklist](docs/RELEASE_CHECKLIST.md)
 
 ## Limitations
 

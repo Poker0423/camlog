@@ -5,6 +5,7 @@ import argparse
 import collections
 import glob
 import json
+import os
 from pathlib import Path
 
 
@@ -55,9 +56,8 @@ def agents(root: Path) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    default = Path("/mnt/qiankun/camlog") if Path("/mnt/qiankun/camlog").is_dir() else Path(".")
-    ap.add_argument("--root", type=Path, default=default,
-                    help="directory that holds runs/ (default: /mnt/qiankun/camlog if present, else the cwd)")
+    ap.add_argument("--root", type=Path, default=Path(os.environ.get("CAMLOG_ROOT") or "."),
+                    help="directory that holds runs/ (default: $CAMLOG_ROOT if set, else the cwd)")
     root = ap.parse_args(argv).root
     print(chr(10).join(["", "# Summary (dev slice only; the held-out test slice has not been touched)"]
                        + models(root) + agents(root)))

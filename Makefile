@@ -37,7 +37,8 @@ EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
 .PHONY: help overview-figure setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness v2-dev eval agent-results agent-dev agent-test analysis analysis-dev figures \
-        report-tables permutation-check report report-pdf site reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
+        report-tables permutation-check report report-pdf site reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media \
+        social-preview
 
 help:  ## list the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -304,7 +305,7 @@ lint-ci:  ## check the GitHub Actions workflows with actionlint (`pip install ac
 test:  ## default CPU test suite (no data, no GPU)
 	$(PYTHON) -m pytest -q
 
-check-docs:  ## release checks: dead markdown links, machine paths / e-mails / credentials, model-card tables
+check-docs:  ## release checks: dead links, machine paths / e-mails / credentials / benchmark data, model-card tables
 	$(PYTHON) scripts/check_links.py
 	$(PYTHON) scripts/check_hygiene.py
 	$(PYTHON) scripts/model_card.py --runs $(RUNS) --check
@@ -318,6 +319,9 @@ check-docs:  ## release checks: dead markdown links, machine paths / e-mails / c
 # network). `python scripts/site_extras.py --runs $(RUNS)` refreshes the curve samples and trace excerpts it reads.
 # SHOTS=dir also screenshots it at 1440 / 390 px, light and dark (needs Playwright's Chromium, like report-pdf).
 SHOTS ?=
+social-preview:  ## docs/figures/social_preview.png, the GitHub social preview (1280 x 640) from the curve samples
+	$(PYTHON) scripts/social_preview.py
+
 site:  ## docs/site/ project page + data.json from the generated statistics and table (SHOTS=dir: screenshots too)
 	$(PYTHON) scripts/build_site.py
 	$(if $(SHOTS),$(PYTHON) scripts/screenshot_site.py --out $(SHOTS))

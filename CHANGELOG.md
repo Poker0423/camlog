@@ -100,6 +100,14 @@ The first version. Nothing has been tagged or published yet.
   p-values (`camlog.analysis.sign_flip`, `scripts/permutation_check.py`, `make permutation-check`,
   `docs/stats/permutation_test.{json,md}`; same verdicts as the bootstrap), and the torch-free class list
   `camlog/classes.py`.
+- **Public-release preparation** (nothing published): `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1),
+  `SECURITY.md`, a question issue template, the GitHub handle as `CITATION.cff` author (name fields for the
+  maintainer to fill in), a generated social preview image (`scripts/social_preview.py`, `make social-preview`),
+  release notes for v0.1.0 (`docs/release_notes_v0.1.0.md`) and the maintainer's step-by-step
+  `docs/RELEASE_CHECKLIST.md`, which also lists the findings of the git-history scan.
+  `scripts/check_hygiene.py` now also flags internal names, committed benchmark data, media outside the figure
+  and demo directories and files above 50 MB (warning above 5 MB), and `--history` scans every blob and commit
+  message of the git history.
 
 ### Changed
 
@@ -115,6 +123,11 @@ The first version. Nothing has been tagged or published yet.
   probe's renormalisation no longer yields NaN; `camlog.train` logs the true mean over a partial window; the CLI,
   `camlog.results` and `scripts/download_data.py` report bad input, missing extras and Hub errors as one-line
   errors. No recorded number changed (every `docs/stats/` file regenerates byte for byte).
+- `camlog.usage_guard` no longer defaults to the development machine's paths: the usage reader
+  (`CAMLOG_USAGE_PY`), status log (`CAMLOG_STATUS`) and caps file (`CAMLOG_CAPS_FILE`) are unset unless
+  configured (Claude calls wait while no reader is set, as for an unreadable one; pauses go to stderr), and the
+  cache defaults to `~/.cache/camlog/`. `python -m camlog.summary --root` defaults to `$CAMLOG_ROOT` or the
+  current directory. Development-process notes moved from `docs/TODO.md` to `docs/dev/README.md`.
 
 ### Removed
 

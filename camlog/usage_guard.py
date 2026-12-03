@@ -1,27 +1,35 @@
-"""Subscription-usage guard for unattended runs (Claude Code and Codex logins on the 5090).
+"""Subscription-usage guard for unattended agent runs on Claude Code and Codex logins.
 
 Before every model call the agent runner asks ``wait_for_budget(backend, model)``. It reads the plan usage
-without spending quota (RoboDojo's ``server/usage_now.py``: ``claude -p /usage`` and the Codex app-server
-rate-limit endpoint), caches it for a few minutes, and blocks while a cap is reached, until that window resets.
+without spending quota through an external reader script (``CAMLOG_USAGE_PY``; none ships with camlog), caches it
+for a few minutes, and blocks while a cap is reached, until that window resets. Runs that do not need the guard
+pass ``--no-guard`` to ``camlog.agent_cli``.
+
+The reader is a Python file loaded by path that defines ``claude_usage()`` and ``astra_usage()`` (the Codex
+login). Each returns a dict of windows ``{"used": percent, "resets": unix time}``: ``session`` and ``week`` (and
+``week_fable``) for Claude, ``5h`` and ``week`` (and an optional ``limit_reached`` flag) for Codex. For Claude,
+``claude -p /usage`` gives these numbers; for Codex, the app-server rate-limit endpoint does.
 
 Caps (environment variables, percent of the window):
-  CAMLOG_CLAUDE_SESSION_CAP  default 72   (user rule: keep >= 25 % of the 5-hour session free; 3 points margin
-                                           because several workers spend between two checks)
+  CAMLOG_CLAUDE_SESSION_CAP  default 72   (keeps about a quarter of the 5-hour session for interactive use;
+                                           3 points margin because several workers spend between two checks)
   CAMLOG_CLAUDE_WEEK_CAP     default 50   (all-models weekly)
   CAMLOG_FABLE_WEEK_CAP      default 30   (Fable weekly bucket)
-  CAMLOG_CODEX_CAP           default 98   (ChatGPT Plus: use it up, 5-hour and weekly windows)
+  CAMLOG_CODEX_CAP           default 98   (5-hour and weekly windows)
 CAMLOG_CAPS_FILE (JSON, re-read on every check) overrides these caps at run time without restarting long runs;
 a value may be a list [[until_epoch, cap], ..., [null, cap]] to switch caps at given times.
-If usage cannot be read, Claude calls wait (fail safe) and Codex calls proceed (their own limit errors stop them).
+If usage cannot be read (including when no reader is configured), Claude calls wait (fail safe) and Codex calls
+proceed (their own limit errors stop them).
 
-CAMLOG_GUARD_OFF_UNTIL=<unix time>: until then the Claude caps are lifted to 99 % (the user allowed it for a
-window); a window that is really exhausted is still waited out instead of failing every call.
+CAMLOG_GUARD_OFF_UNTIL=<unix time>: until then the Claude caps are lifted to 99 % (for a window in which the
+plan may be used up); a window that is really exhausted is still waited out instead of failing every call.
 
-Paths (environment variables; the defaults are the development machine's and only apply where they exist):
-  CAMLOG_USAGE_PY     the usage reader script (a module with the usage functions, loaded by file path)
-  CAMLOG_USAGE_CACHE  JSON cache of the last reading, shared by all workers (default: logs/usage_cache.json
-                      under the machine's camlog root)
-  CAMLOG_STATUS       the progress log that pauses are appended to (default: STATUS.md under that root)
+Paths (environment variables):
+  CAMLOG_USAGE_PY     the usage reader script (required for the guard to let Claude calls through)
+  CAMLOG_USAGE_CACHE  JSON cache of the last reading, shared by all workers (default:
+                      ~/.cache/camlog/usage_cache.json)
+  CAMLOG_STATUS       a progress log that pauses are appended to (default: none, pauses go to stderr)
+  CAMLOG_CAPS_FILE    the run-time caps file above (default: none)
   CAMLOG_USAGE_TTL    seconds a cached reading stays valid (default 180)
 """
 from __future__ import annotations
@@ -30,27 +38,33 @@ import fcntl
 import importlib.util
 import json
 import os
+import sys
 import time
 from pathlib import Path
 
-USAGE_PY = os.environ.get("CAMLOG_USAGE_PY", "/mnt/qiankun/robodojo/server/usage_now.py")
-CACHE = Path(os.environ.get("CAMLOG_USAGE_CACHE", "/mnt/qiankun/camlog/logs/usage_cache.json"))
-STATUS = Path(os.environ.get("CAMLOG_STATUS", "/mnt/qiankun/camlog/STATUS.md"))
+
+def _env_path(name: str) -> Path | None:
+    """The path in environment variable ``name``, or None if it is unset or empty."""
+    value = os.environ.get(name, "")
+    return Path(value) if value else None
+
+
+USAGE_PY = os.environ.get("CAMLOG_USAGE_PY", "")
+CACHE = _env_path("CAMLOG_USAGE_CACHE") or Path.home() / ".cache" / "camlog" / "usage_cache.json"
+STATUS = _env_path("CAMLOG_STATUS")
 TTL = int(os.environ.get("CAMLOG_USAGE_TTL", "180"))
 CAPS = {"claude_session": int(os.environ.get("CAMLOG_CLAUDE_SESSION_CAP", "72")),
         "claude_week": int(os.environ.get("CAMLOG_CLAUDE_WEEK_CAP", "50")),
         "fable_week": int(os.environ.get("CAMLOG_FABLE_WEEK_CAP", "30")),
         "codex": int(os.environ.get("CAMLOG_CODEX_CAP", "98"))}
-
-
-CAPS_FILE = Path(os.environ.get("CAMLOG_CAPS_FILE", "/mnt/qiankun/camlog/caps.json"))
+CAPS_FILE = _env_path("CAMLOG_CAPS_FILE")
 
 
 def _cap(name: str) -> int:
     """Cap for ``name``: the run-time caps file (re-read on every check) wins over the environment defaults.
     A list value [[until_epoch, cap], ..., [null, cap]] switches caps at given times (e.g. at a weekly reset)."""
     try:
-        v = json.loads(CAPS_FILE.read_text()).get(name)
+        v = json.loads(CAPS_FILE.read_text()).get(name) if CAPS_FILE else None
     except (OSError, ValueError):
         v = None
     if isinstance(v, list):
@@ -60,6 +74,8 @@ def _cap(name: str) -> int:
 
 
 def _module():
+    if not USAGE_PY:
+        raise RuntimeError("no usage reader: set CAMLOG_USAGE_PY, or run with --no-guard")
     spec = importlib.util.spec_from_file_location("usage_now", USAGE_PY)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -111,15 +127,20 @@ def blocked(backend: str, model: str, u: dict) -> tuple[str, float] | None:
 
 
 def note(msg: str) -> None:
+    """Append ``msg`` to the progress log ``STATUS`` (stderr if none is set); never raises."""
+    line = f"- {time.strftime('%m-%d %H:%M')} {msg}\n"
+    if STATUS is None:
+        sys.stderr.write(line)
+        return
     try:
         with STATUS.open("a") as f:
-            f.write(f"- {time.strftime('%m-%d %H:%M')} {msg}\n")
+            f.write(line)
     except OSError:
         pass
 
 
 def wait_for_budget(backend: str, model: str, force: bool = False) -> None:
-    """Block until the backend's usage is under every cap. Logs each pause once to STATUS.md."""
+    """Block until the backend's usage is under every cap. Logs each pause once (see :func:`note`)."""
     announced = None
     while True:
         b = blocked(backend, model, read(backend, force))

@@ -596,8 +596,8 @@ def render(res: dict) -> str:
           "undetermined (e.g. no candidate ruled out and a low specialist probability), and allow overriding "
           "the specialist only with a cited measurement that rules its answer out.",
           "", "Limitations: one model at one effort level on the test slice; the hedge list is a heuristic; "
-          "traces exist only on this machine, so the tool arguments in the gallery cannot be regenerated from "
-          "the shipped `results/agent/` files (the counts and the case selection can)."]
+          "the traces are not published (only the record files are), so the tool arguments in the gallery "
+          "cannot be regenerated from the shipped `results/agent/` files (the counts and the case selection can)."]
     return "\n".join(L) + "\n"
 
 

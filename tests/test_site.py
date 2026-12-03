@@ -111,6 +111,14 @@ def test_bibtex_cites_camlog_and_copies_the_benchmark_entry(site: ModuleType) ->
         site.bib_entry(bib, "missing")
 
 
+def test_bibtex_author_forms_follow_citation_cff(site: ModuleType) -> None:
+    """A person by name, a person known only by a handle (the placeholder until names are filled in), an entity."""
+    cff = {"authors": [{"family-names": "Doe", "given-names": "Jane"}, {"alias": "handle42"}, {"name": "Lab X"}],
+           "title": "t", "version": "0.1.0", "license": "Apache-2.0"}
+    out = site.bibtex(cff, "@misc{cameralogbench2026,\n}\n", None)
+    assert "author  = {Doe, Jane and {handle42} and {Lab X}},\n" in out
+
+
 # ---------------------------------------------------------------- the committed page
 def test_committed_page_equals_a_fresh_build(site: ModuleType) -> None:
     """docs/site/ is what the generated files give: rerun `python scripts/build_site.py` after a regeneration."""

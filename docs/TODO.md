@@ -47,17 +47,6 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] Test coverage gaps after task 04 (default CPU suite at 90 % line coverage): `camlog.synth.sources` `fetch`
   (network download) and `crops` (multiprocessing pool over a directory of HDRIs) are untested, only their
   pure helpers `_view` / `_crops_one` are; `camlog/__main__.py` is untested.
-- [ ] Dev loop (outside this repo): the task-card front-matter parser does `v.strip().strip('"')`, which also
-  removes the closing quote of a `check:` command ending in `"` (task 04's `... -m "not data and not gpu"`), so
-  the gate ran an unterminated string and `/bin/sh` failed before pytest started. The intended command passes on
-  the task-04 branch (228 passed, 90.05 % coverage, fail-under 70). Fix in the loop: strip quotes only when they
-  wrap the whole value, or write the card's marker filter in single quotes. Since `addopts` already applies
-  `-m 'not data and not gpu'`, the filter can also just be left out.
-  Done in the task-04 fix round 2 as a workaround: the `check:` lines of `devloop/tasks/04_tests.md` and
-  `07_ci.md` (07 also ended in `"`) now use single quotes for the outer quoting. The commands are unchanged
-  otherwise, and both pass through `parse_card` + `/bin/sh` (04: 228 passed, 90.05 %; 07: `ok`). The running
-  loop parsed card 04 when the task started, so this run's gate rounds still see the broken string. The parser
-  itself (`devloop.py`, not edited) still needs the real fix.
 - [ ] Reproduction (task 05): `camlog predict` runs the specialist in float32 on the CPU, but the evaluated
   numbers come from bfloat16 autocast. On real_dev, float32 changes 4 of 84 answers of `camera_both_s1` (Log acc
   0.138 vs 0.185), while CPU bf16 autocast reproduces all recorded answers (`docs/REPRODUCE.md`). Consider bf16
@@ -183,9 +172,10 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] Legacy scripts (task 13): `scripts/legacy/*.sh` still set `HOME=/root` and source the development machine's
   venv; they are provenance, not supported entry points. Drop them once the Makefile has reproduced every run
   they made.
-- [ ] Hygiene allowlist (task 13): `camlog/usage_guard.py` and `camlog/summary.py` keep development-machine paths as
+- [x] Hygiene allowlist (task 13): `camlog/usage_guard.py` and `camlog/summary.py` keep development-machine paths as
   overridable defaults (allowed by `scripts/check_hygiene.py`). Defaults relative to a `CAMLOG_ROOT` variable
-  would remove them from the package.
+  would remove them from the package. (Done in task 30: `summary --root` defaults to `$CAMLOG_ROOT` or the cwd;
+  the usage guard has no reader, status log or caps file unless their variables are set.)
 
 - [ ] Hiring review (task 14, `docs/review_notes.md`): the Holm adjustment covers every paired test in one
   report, so adding the Sol pairs (task 17: 6 more tests in `DEFAULT_PAIRS`) will raise every adjusted p of the
@@ -363,3 +353,7 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   committed file. Only `site_curves.json` has a `--check`. The risk-coverage curves of the margin, seed-agreement
   and mutual-information scores have no bootstrap band in `docs/stats/selective_test.json` (only max softmax
   does), so the page draws those without one.
+- [ ] Public release (task 30): the repository is prepared but nothing is published. The maintainer's steps
+  (placeholders in `CODE_OF_CONDUCT.md` / `CITATION.cff` / `OWNER`, review list, the history-scan findings, Pages,
+  tag, release notes, settings) are in `docs/RELEASE_CHECKLIST.md`. Machine-specific agent runs from this checkout
+  now need `CAMLOG_USAGE_PY` etc. set (`docs/dev/README.md`).
