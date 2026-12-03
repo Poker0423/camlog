@@ -51,6 +51,9 @@ can open. To enable it: Settings -> Pages -> Source "GitHub Actions", then Actio
 1. `build`: fails if the committed `docs/site/` differs from `python scripts/build_site.py --check`; copies `docs/`
    into the artifact with the page rebuilt under `site/` with `--repo-url` (Markdown and code links go to the
    repository, since Pages serves Markdown as plain text), and adds a root `index.html` that redirects to `site/`.
+   The check covers `data.json` / `data.js` (the charts' data) too; `app.js` and `style.css` are copied as they are.
+   It needs only PyYAML (and pytest for the shared number resolver): the curve samples and trace excerpts that need
+   `cameralogbench` or the recorded traces are committed in `docs/stats/site_*.json` (`scripts/site_extras.py`).
 2. `deploy`: `actions/deploy-pages` with `pages: write` and `id-token: write` for this job only.
 
 `ci_local.sh` does not replay it (it deploys; there is nothing to check locally beyond `tests/test_site.py`).

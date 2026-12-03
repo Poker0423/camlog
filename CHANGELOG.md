@@ -86,6 +86,16 @@ The first version. Nothing has been tagged or published yet.
   (`.github/workflows/pages.yml`) for when the repository is public, `scripts/screenshot_site.py` (Playwright
   screenshots at desktop and mobile widths with overflow and broken-media checks), and a technical blog post
   (`docs/blog.md`) whose numbers are checked like the other prose docs.
+- **Interactive project page.** `docs/site/` becomes a self-contained interactive page (vanilla JS + inline SVG,
+  no library, no network request; works from `file://` and GitHub Pages; light/dark; keyboard and table views):
+  hero numbers with CIs, Log transfer curves sampled from the official formulas, an approach diagram, a results
+  explorer (slice / metric / model / arm; CI bars, paired differences, per-curve recall heatmap, confusion matrix),
+  selective prediction and agent abstention, robustness and ablations, and a viewer for four recorded agent
+  transcripts (text only). Every chart reads `docs/site/data.json` (and `data.js`, the same JSON for `file://`),
+  written by `scripts/build_site.py` from `docs/stats/`; `scripts/site_extras.py` writes the curve samples and the
+  trace excerpts it needs (`docs/stats/site_{curves,traces}.json`). `tests/test_site.py` checks data.json against
+  `docs/stats`; `scripts/screenshot_site.py` now shoots 1440 / 390 px in light and dark and fails on console
+  errors.
 - **Review round 2** (`docs/review_round2.md`): a sign-flip permutation check of the test report's paired
   p-values (`camlog.analysis.sign_flip`, `scripts/permutation_check.py`, `make permutation-check`,
   `docs/stats/permutation_test.{json,md}`; same verdicts as the bootstrap), and the torch-free class list

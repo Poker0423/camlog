@@ -1,9 +1,11 @@
 """The project page (docs/site/) is generated from the recorded results, works offline, and deploys only by hand.
 
 ``scripts/build_site.py`` fills ``scripts/site_template.html`` from docs/stats (through docs/numbers.yml),
-docs/tables/report_main.md, docs/figures/accuracy_ci.svg, CITATION.cff and docs/references.bib. These tests check
-the builder on tiny fixtures, that the committed page equals a fresh build (so a regenerated statistic cannot leave
-the page stale), that every link of the page resolves inside the repository, and the Pages workflow's trigger.
+docs/tables/report_main.md, CITATION.cff and docs/references.bib, and writes ``data.json`` / ``data.js`` (the
+charts' only input) from docs/stats, including the two files of ``scripts/site_extras.py``. These tests check the
+builder on tiny fixtures, that the committed page and data.json equal a fresh build and carry the same values as
+docs/stats (so a regenerated statistic cannot leave the page stale), that every link of the page resolves inside
+the repository, that the page's script loads nothing from the network, and the Pages workflow's trigger.
 """
 from __future__ import annotations
 
@@ -22,13 +24,25 @@ SITE = ROOT / "docs" / "site"
 ATTR = re.compile(r"""\b(href|src)="([^"]+)\"""")
 
 
-@pytest.fixture(scope="module")
-def site() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("build_site", ROOT / "scripts" / "build_site.py")
+STATS = ROOT / "docs" / "stats"
+
+
+def _script(name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture(scope="module")
+def site() -> ModuleType:
+    return _script("build_site")
+
+
+@pytest.fixture(scope="module")
+def data() -> dict:
+    return json.loads((SITE / "data.json").read_text())
 
 
 # ---------------------------------------------------------------- the builder, on fixtures
@@ -44,6 +58,7 @@ def site() -> ModuleType:
     (530, "int", "530"),
     (0.00094, "p", "p&nbsp;&lt;&nbsp;0.001"),
     (0.0805, "p", "p&nbsp;=&nbsp;0.081"),
+    ([0.23018, 0.18485, 0.27924], "range", "[0.185, 0.279]"),
 ])
 def test_fmt_writes_each_style(site: ModuleType, value: object, style: str, shown: str) -> None:
     assert site.fmt(value, style) == shown
@@ -105,7 +120,7 @@ def test_committed_page_equals_a_fresh_build(site: ModuleType) -> None:
 def test_template_has_no_hand_typed_results() -> None:
     """Results enter the page only through placeholders: the template has no decimal number of its own."""
     text = (ROOT / "scripts" / "site_template.html").read_text()
-    for name in ("Opus 5.5", "Apache-2.0", "CC BY-NC 4.0"):  # a model and two licences, not results
+    for name in ("Opus 5.5", "GPT-6.2 Sol", "Apache-2.0", "CC BY-NC 4.0"):  # two models and two licences
         text = text.replace(name, "")
     assert not re.findall(r"\d\.\d", text)
 
@@ -141,3 +156,103 @@ def test_pages_workflow_is_manual_only_and_deploys_the_built_site() -> None:
     assert "scripts/build_site.py --check" in runs
     assert "scripts/build_site.py --out _site/site --repo-url" in runs
     assert wf["jobs"]["deploy"]["permissions"] == {"pages": "write", "id-token": "write"}
+
+
+# ---------------------------------------------------------------- data.json, on fixtures
+def test_split_data_keeps_known_systems_and_every_pair(site: ModuleType) -> None:
+    ci = [0.2, 0.1, 0.3]
+    sys = {"n_calls": 10, "macro_recall": 0.2, "rotation_consistency": None, "per_curve": {"sony_slog3": 0.5},
+           "confusion": {"sony_slog3|sony_slog3": 1}, "bias": {"top": [["sony_slog3", 4]], "top_share": 0.4},
+           "absent": {"n": 8, "abstain": 0.0, "chose_notlog": 0.125, "top_wrong": []},
+           **{m: ci for m in ("log_acc", "log_top2", "log_family", "notlog_recall")}}
+    stats = {"n_clips": 12, "n_log": 10, "n_notlog": 2, "B": 100,
+             "systems": {"opus:view": sys, "unknown:arm": sys},
+             "pairs": {"opus:view - formula:formula": {"diff": 0.1, "lo": 0.0, "hi": 0.2, "p": 0.04, "p_holm": 0.08,
+                                                      "n": 10, "a_only": 3, "b_only": 2}}}
+    out = site.split_data(stats, "x.json")
+    assert list(out["systems"]) == ["opus:view"]  # only systems the page knows how to label
+    v = out["systems"]["opus:view"]
+    assert (v["model"], v["arm"], v["log_acc"], v["top_share"]) == ("opus", "view", ci, 0.4)
+    assert v["absent"] == {"n": 8, "abstain": 0.0, "chose_notlog": 0.125}
+    assert out["pairs"] == [{"a": "opus:view", "b": "formula:formula", "diff": 0.1, "lo": 0.0, "hi": 0.2, "p": 0.04,
+                             "p_holm": 0.08, "n": 10, "a_only": 3, "b_only": 2}]
+
+
+def test_thin_keeps_every_nth_point_and_the_last(site: ModuleType) -> None:
+    curve = {"coverage": [i / 11 for i in range(1, 12)], "accuracy": list(range(11))}
+    out = site._thin(curve, step=5)
+    assert out["accuracy"] == [0, 5, 10] and out["coverage"][-1] == 1.0
+    assert site._thin({"coverage": [0.5, 1.0], "accuracy": [1, 2]}, step=5)["accuracy"] == [1, 2]
+
+
+def test_rounding_keeps_structure_and_three_shown_decimals(site: ModuleType) -> None:
+    assert site._r({"a": [0.123456, 2, None, "x"], "b": {"c": 1.0000001}}) == {"a": [0.1235, 2, None, "x"],
+                                                                             "b": {"c": 1.0}}
+
+
+# ---------------------------------------------------------------- data.json, committed
+def test_data_json_carries_the_generated_stats(data: dict) -> None:
+    """Spot-check data.json against docs/stats value by value (the --check test covers the whole file)."""
+    for split in ("dev", "test"):
+        stats = json.loads((STATS / f"{split}.json").read_text())
+        d = data["splits"][split]
+        assert (d["n_log"], d["n_notlog"], d["bootstrap"]) == (stats["n_log"], stats["n_notlog"], stats["B"])
+        assert set(d["systems"]) == set(stats["systems"]) & set(data["systems"])
+        for sid, v in d["systems"].items():
+            for m in data["metrics"]:
+                assert v[m] == pytest.approx(stats["systems"][sid][m], abs=5e-5), (split, sid, m)
+            assert v["confusion"] == stats["systems"][sid]["confusion"]
+        assert len(d["pairs"]) == len(stats["pairs"])
+        for p in d["pairs"]:
+            ref = stats["pairs"][f"{p['a']} - {p['b']}"]
+            assert (p["diff"], p["p_holm"]) == pytest.approx((ref["diff"], ref["p_holm"]), abs=5e-5)
+    assert "sol:expert" in data["splits"]["dev"]["systems"]
+    sel = json.loads((STATS / "selective_test.json").read_text())
+    assert data["selective"]["full_coverage"] == pytest.approx(sel["full_coverage"]["acc_ensemble"], abs=5e-5)
+    assert data["traces"] == json.loads((STATS / "site_traces.json").read_text())
+
+
+def test_data_js_holds_the_same_json_as_data_json() -> None:
+    js = (SITE / "data.js").read_text()
+    prefix = "window.CAMLOG_DATA = "
+    body = js[js.index(prefix) + len(prefix):].rstrip().rstrip(";")
+    assert json.loads(body) == json.loads((SITE / "data.json").read_text())
+
+
+def test_page_script_loads_nothing_and_page_loads_data_before_it() -> None:
+    js = (SITE / "app.js").read_text()
+    for banned in ("fetch(", "XMLHttpRequest", "import(", "eval(", "innerHTML = D", "document.write"):
+        assert banned not in js, banned
+    assert set(re.findall(r"https?://[^\s\"'`]+", js)) == {"http://www.w3.org/2000/svg"}
+    page = (SITE / "index.html").read_text()
+    assert page.index('src="data.js"') < page.index('src="app.js"')
+
+
+# ---------------------------------------------------------------- site_extras.py
+def test_trace_excerpts_are_text_only_and_complete() -> None:
+    traces = json.loads((STATS / "site_traces.json").read_text())
+    assert 3 <= len(traces["cases"]) <= 4
+    text = json.dumps(traces)
+    assert not re.search(r"/mnt/|/home/|/root/|/tmp/|base64|data:image", text)
+    for c in traces["cases"]:
+        assert c["steps"] and c["answer"] and c["gold"] and c["pred"]
+        frames = [st for st in c["steps"] if st["tool"] == "view_frame"]
+        assert all(st["result"].startswith("[frame image") for st in frames)
+
+
+def test_result_text_replaces_frames_and_summarises_tools() -> None:
+    pytest.importorskip("cameralogbench")
+    extras = _script("site_extras")
+    eg = extras._gallery_module()
+    assert extras._result_text("view_frame", [{"type": "image", "source": {"data": "AAAA"}}], eg) == extras.FRAME_NOTE
+    payload = json.dumps({"result": json.dumps({"clip": {"sony_slog3": 0.7, "arri_logc3": 0.2, "not_log": 0.1}})})
+    assert extras._result_text("specialist_model", [{"type": "text", "text": payload}], eg) == \
+        "S-Log3 0.70, LogC3 0.20, not Log 0.10"
+    doc = json.dumps({"result": json.dumps({"explanation": "long help", "pixels": 4})})
+    assert extras._result_text("sample_region", [{"type": "text", "text": doc}], eg) == '{"pixels": 4}'
+
+
+def test_curve_samples_are_in_sync_with_the_formulas() -> None:
+    """docs/stats/site_curves.json is what the official formulas give: rerun `python scripts/site_extras.py`."""
+    pytest.importorskip("cameralogbench")
+    assert _script("site_extras").main(["--check"]) == 0

@@ -1,15 +1,19 @@
 """Build the static project page docs/site/ from the generated results, so the page cannot drift from them.
 
-The page is plain HTML + one CSS file: no framework, no CDN, no JavaScript, so it works from a file:// URL offline.
-Nothing on it is hand-typed:
+The page is plain HTML, one CSS file and one vanilla-JS file (``docs/site/style.css`` and ``docs/site/app.js``, both
+hand-written sources): no framework, no CDN, no network request, so it works from a file:// URL offline and on
+GitHub Pages. Nothing on it is hand-typed:
 
 - every number in the prose is a ``{{num:<key>:<format>}}`` placeholder in ``scripts/site_template.html``,
   resolved through ``docs/numbers.yml`` (the same key map that ``tests/test_docs_numbers.py`` checks the prose docs
   with) to a value in ``docs/stats/*.json``;
 - the headline table is ``docs/tables/report_main.md`` (written by ``scripts/make_report_tables.py``) turned into
   HTML cell by cell, with its source note as the caption;
-- the headline figure is ``docs/figures/accuracy_ci.svg`` (written by ``camlog.figures``), copied to
-  ``docs/site/assets/``;
+- every chart is drawn by ``app.js`` from ``docs/site/data.json``, which this script assembles from
+  ``docs/stats/*.json`` (per-split systems with CIs, per-curve recall, confusion counts, paired tests, selective
+  prediction, robustness, ablations) and the two files of ``scripts/site_extras.py`` (curve samples from the
+  official formulas, text excerpts of recorded agent traces). ``data.js`` holds the same JSON as a script, because
+  browsers do not let a file:// page fetch ``data.json``;
 - the BibTeX block is generated from ``CITATION.cff`` and the verified ``cameralogbench2026`` entry of
   ``docs/references.bib``.
 
@@ -19,7 +23,7 @@ The GitHub Pages workflow (``.github/workflows/pages.yml``) deploys a copy of ``
 and the code link to the repository instead.
 
 Usage:
-    python scripts/build_site.py                 # write docs/site/index.html + docs/site/assets/
+    python scripts/build_site.py                 # write docs/site/index.html, data.json, data.js
     python scripts/build_site.py --check         # exit 1 if docs/site/ is not what the generated files give
     python scripts/build_site.py --out _site/site --repo-url https://github.com/<owner>/camlog   # Pages build
 """
@@ -27,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import json
 import re
 import shutil
 import sys
@@ -39,7 +44,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
 TEMPLATE = ROOT / "scripts" / "site_template.html"
 SITE = DOCS / "site"
-FIGURE = DOCS / "figures" / "accuracy_ci.svg"
+STATS = DOCS / "stats"
+SOURCES = ("style.css", "app.js")  # hand-written files of the page, copied when --out is elsewhere
 TABLE = DOCS / "tables" / "report_main.md"
 YEAR = 2026  # year of camlog's first version (CHANGELOG.md, 0.1.0); CITATION.cff has no release date yet
 
@@ -57,9 +63,9 @@ def _triple(value: Any) -> list[float]:
 def fmt(value: Any, style: str) -> str:
     """A statistic as the page shows it.
 
-    ``est`` 3 decimals; ``ci`` estimate with its 95 % CI; ``sest`` / ``sci`` the same with an explicit sign (paired
-    differences); ``pct`` a fraction in whole percent; ``int`` an integer with a thin space between thousands;
-    ``p`` a p-value with its relation (``p < 0.001`` below that, else ``p = `` and 3 decimals).
+    ``est`` 3 decimals; ``ci`` estimate with its 95 % CI; ``range`` the CI alone; ``sest`` / ``sci`` the same with
+    an explicit sign (paired differences); ``pct`` a fraction in whole percent; ``int`` an integer with a thin
+    space between thousands; ``p`` a p-value with its relation (``p < 0.001`` below that, else ``p = `` and 3 decimals).
     """
     v = _triple(value)
     if style == "est":
@@ -68,6 +74,8 @@ def fmt(value: Any, style: str) -> str:
         return f"{v[0]:+.3f}"
     if style == "ci":
         return f"{v[0]:.3f} [{v[1]:.3f}, {v[2]:.3f}]"
+    if style == "range":
+        return f"[{v[1]:.3f}, {v[2]:.3f}]"
     if style == "sci":
         return f"{v[0]:+.3f} [{v[1]:+.3f}, {v[2]:+.3f}]"
     if style == "pct":
@@ -132,6 +140,150 @@ def bibtex(cff: dict[str, Any], references_bib: str, repo_url: str | None) -> st
     return own + "\n\n" + bib_entry(references_bib, "cameralogbench2026")
 
 
+# ---------------------------------------------------------------- data.json (the charts' only input)
+MODELS = {  # model -> (label, its systems as arm -> system id in docs/stats/{dev,test}.json)
+    "formula": ("Formula baseline", {"formula": "formula:formula"}),
+    "specialist": ("Specialist", {"seeds": "specialist:seeds", "seed0": "specialist:camera_both",
+                                  "seed1": "specialist:camera_both_s1", "seed2": "specialist:camera_both_s2"}),
+    "opus": ("Claude Opus 5.5", {"view": "opus:view", "full": "opus:full", "expert": "opus:expert"}),
+    "sol": ("GPT-6.2 Sol", {"view": "sol:view", "full": "sol:full", "expert": "sol:expert"}),
+}
+ARMS = {"formula": "training-free formula fit", "seeds": "3 seeds pooled", "seed0": "seed 0", "seed1": "seed 1",
+        "seed2": "seed 2", "view": "frames only", "full": "+ measurement tools", "expert": "+ tools + specialist"}
+METRICS = {"log_acc": "Log accuracy", "log_top2": "Log top-2 accuracy", "log_family": "brand accuracy",
+           "notlog_recall": "not-Log recall"}
+SYSTEM_KEYS = ("n_calls", "macro_recall", "rotation_consistency", "per_curve", "confusion") + tuple(METRICS)
+
+
+def _r(x: Any, nd: int = 4) -> Any:
+    """Round every float in a JSON value to ``nd`` decimals (the page shows 3), so data.json stays small."""
+    if isinstance(x, float):
+        return round(x, nd)
+    if isinstance(x, list):
+        return [_r(v, nd) for v in x]
+    if isinstance(x, dict):
+        return {k: _r(v, nd) for k, v in x.items()}
+    return x
+
+
+def _load_json(name: str, stats_dir: Path) -> Any:
+    return json.loads((stats_dir / name).read_text())
+
+
+def split_data(stats: dict[str, Any], source: str) -> dict[str, Any]:
+    """One split (dev or test): every system of ``MODELS`` that it has, and its paired tests."""
+    systems = {}
+    for model, (_, arms) in MODELS.items():
+        for arm, sid in arms.items():
+            if sid not in stats["systems"]:
+                continue
+            st = stats["systems"][sid]
+            d = {k: st.get(k) for k in SYSTEM_KEYS}
+            d.update(model=model, arm=arm, top=st["bias"]["top"], top_share=st["bias"]["top_share"])
+            if "absent" in st:
+                d["absent"] = {k: st["absent"][k] for k in ("n", "abstain", "chose_notlog")}
+            systems[sid] = d
+    pairs = [dict(a=k.split(" - ")[0], b=k.split(" - ")[1], **{f: v[f] for f in
+             ("diff", "lo", "hi", "p", "p_holm", "n", "a_only", "b_only")}) for k, v in stats["pairs"].items()]
+    return {"source": source, "n_clips": stats["n_clips"], "n_log": stats["n_log"], "n_notlog": stats["n_notlog"],
+            "bootstrap": stats["B"], "systems": systems, "pairs": pairs}
+
+
+def _thin(curve: dict[str, list[float]], step: int = 5) -> dict[str, list[float]]:
+    """Every ``step``-th point of a risk-coverage curve (and always the last, full coverage)."""
+    idx = list(range(0, len(curve["coverage"]), step))
+    if idx[-1] != len(curve["coverage"]) - 1:
+        idx.append(len(curve["coverage"]) - 1)
+    return {k: [v[i] for i in idx] for k, v in curve.items()}
+
+
+def selective_data(sel: dict[str, Any], test: dict[str, Any]) -> dict[str, Any]:
+    """Specialist reject option (risk-coverage per confidence score, dev-calibrated targets) and agent abstention."""
+    scores = {"msp": "max softmax", "margin": "top-1 minus top-2", "neg_vote_entropy": "seed agreement",
+              "neg_mutual_info": "mutual information"}
+    rc = {k: {"label": lab, "curve": _thin(sel["risk_coverage"][k]["curve"]),
+              **{m: sel["risk_coverage"][k][m] for m in ("aurc", "aurc_random", "aurc_oracle", "aurc_minus_random")}}
+          for k, lab in scores.items()}
+    targets = [{"score": k, "label": scores[k], "target": t, **{m: v[m] for m in
+                ("dev_coverage", "test_coverage_all", "test_coverage_log", "test_coverage_notlog", "test_sel_acc_log")}}
+               for k in scores for t, v in sel["selective"][k].items()]
+    agents = {sid: test["systems"][sid]["absent"] for sid in ("opus:view", "opus:full", "opus:expert")}
+    return {"source": "docs/stats/selective_test.json, docs/stats/test.json (absent)", "n_test_log": sel["n_test_log"],
+            "n_dev": sel["n_dev"], "bootstrap": sel["B"], "full_coverage": sel["full_coverage"]["acc_ensemble"],
+            "risk_coverage": rc, "targets": targets, "agents": agents,
+            "conformal": {k: {a: {m: v[m] for m in ("coverage", "mean_size")} for a, v in sel["conformal"][k].items()}
+                          for k in sel["conformal"]}}
+
+
+def robustness_data(rob: dict[str, Any]) -> dict[str, Any]:
+    """Specialist accuracy under each delivery degradation: 5-seed mean and range per level, per evaluation set."""
+    sets = {}
+    for name, st in rob["sets"].items():
+        kinds = {kind: [{"label": lv["label"], "level": lv["level"],
+                         **{m: lv["acc"][m] for m in ("mean", "min", "max")},
+                         "said_not_log": lv["said_not_log"]["mean"]} for lv in levels]
+                 for kind, levels in st["kinds"].items()}
+        sets[name] = {"n_log": st["n_log"], "n_not_log": st["n_not_log"], "kinds": kinds}
+    return {"source": "docs/stats/robustness.json", "seeds": len(rob["seeds"]), "sets": sets}
+
+
+def ablation_data(stats_dir: Path) -> dict[str, Any]:
+    """Dev-only design checks of the specialist and the agents' effort level."""
+    abl = _load_json("report_ablations.json", stats_dir)
+    scale = _load_json("data_scaling.json", stats_dir)
+    effort = _load_json("report_effort.json", stats_dir)
+    calib = _load_json("calibration.json", stats_dir)
+    seeds = _load_json("seed_spread.json", stats_dir)
+    v2 = _load_json("v2_dev.json", stats_dir)
+    return {
+        "source": "docs/stats/{report_ablations,data_scaling,report_effort,calibration,seed_spread,v2_dev}.json",
+        "n_log_dev": abl["n_log_dev"],
+        "runs": [{"run": r["run"], "arm": r["arm"], "branches": r["branches"], "steps": r["steps"],
+                  "acc": r["real_dev"]["acc"], "synth": r["synth_scene"]["acc"]} for r in abl["runs"]],
+        "scaling": [{"fraction": r["fraction"], "panoramas": r["n_panoramas"], "acc": r["real_dev"]["acc"],
+                     "synth": r["synth_scene"]["acc"]} for r in scale["rows"]],
+        "effort": {"n_log": effort["n_log"],
+                   "systems": {k: v["log_acc"] for k, v in effort["systems"].items()},
+                   "pairs": [dict(name=k, **{f: v[f] for f in ("diff", "lo", "hi", "p_holm")})
+                             for k, v in effort["pairs"].items()]},
+        "seed_spread": {k: seeds["sets"][k]["acc"]["values"] for k in ("real_dev", "real_test")},
+        "calibration": {k: {"before": v["before"]["mean"], "after": v["after"]["mean"], "n": v["n"]}
+                        for k, v in calib["summary"].items()},
+        "v2": {"selected": v2["selected"], "v1_band": v2["v1_band"]["composite"],
+               "variants": {k: {"composite": v["score"]["composite"], "flags": v["flags"]}
+                            for k, v in v2["v2"].items()}},
+    }
+
+
+def site_data(stats_dir: Path = STATS) -> dict[str, Any]:
+    """Everything the page's charts show, from docs/stats only (see the module docstring)."""
+    test = _load_json("test.json", stats_dir)
+    dev = _load_json("dev.json", stats_dir)
+    curves = _load_json("site_curves.json", stats_dir)
+    data = {
+        "generated_by": "scripts/build_site.py",
+        "models": {m: {"label": lab, "arms": list(arms)} for m, (lab, arms) in MODELS.items()},
+        "systems": {sid: {"model": m, "arm": a} for m, (_, arms) in MODELS.items() for a, sid in arms.items()},
+        "arms": ARMS, "metrics": METRICS, "names": curves["names"],
+        "curves": {k: curves[k] for k in ("source", "stops", "shown", "curves")},
+        "splits": {"dev": split_data(dev, "docs/stats/dev.json"), "test": split_data(test, "docs/stats/test.json")},
+        "reference": _load_json("report_reference.json", stats_dir),
+        "selective": selective_data(_load_json("selective_test.json", stats_dir), test),
+        "robustness": robustness_data(_load_json("robustness.json", stats_dir)),
+        "ablations": ablation_data(stats_dir),
+        "traces": _load_json("site_traces.json", stats_dir),
+    }
+    return _r(data)
+
+
+def data_files(data: dict[str, Any]) -> dict[str, bytes]:
+    """data.json, and data.js with the same JSON for file:// pages (which may not fetch data.json)."""
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=False)
+    return {"data.json": (text + "\n").encode(),
+            "data.js": ("// Generated by scripts/build_site.py: the same JSON as data.json.\n"
+                        f"window.CAMLOG_DATA = {text};\n").encode()}
+
+
 # ---------------------------------------------------------------- page
 def links(repo_url: str | None) -> dict[str, str]:
     """Link targets, relative to docs/site/. Markdown files go to GitHub when the page is deployed to Pages."""
@@ -141,7 +293,10 @@ def links(repo_url: str | None) -> dict[str, str]:
         "report_md": md("report.md"), "blog": md("blog.md"), "reproduce": md("REPRODUCE.md"),
         "architecture": md("architecture.md"), "findings": md("findings_test.md"),
         "code": repo_url or "../../README.md",
-        "report_pdf": "../report.pdf", "demo_mp4": "../demo/demo.mp4", "figure": "assets/accuracy_ci.svg",
+        "report_pdf": "../report.pdf", "demo_mp4": "../demo/demo.mp4",
+        "selective": md("findings_selective.md"), "robustness": md("findings_robustness.md"),
+        "ablations": md("findings_ablations.md"), "errors": md("error_analysis.md"),
+        "license": f"{repo_url}/blob/main/LICENSE" if repo_url else "../../LICENSE",
         # a media fragment, so browsers (also iOS Safari, which preloads nothing) show a frame before playback
         "demo_src": "../demo/demo.mp4#t=0.1",
     }
@@ -167,7 +322,8 @@ def render(template: str, key_map: dict[str, str], values: dict[str, Any], stats
 def build(repo_url: str | None = None) -> dict[str, bytes]:
     """The generated files of the site (path relative to the site directory -> content).
 
-    ``docs/site/style.css`` is a hand-written source file, not generated; it is copied when ``--out`` is elsewhere.
+    ``docs/site/style.css`` and ``docs/site/app.js`` are hand-written sources, not generated; they are copied when
+    ``--out`` is elsewhere.
     """
     cff = yaml.safe_load((ROOT / "CITATION.cff").read_text())
     values: dict[str, Any] = {
@@ -177,7 +333,7 @@ def build(repo_url: str | None = None) -> dict[str, bytes]:
         "title": html.escape(cff["title"]),
     }
     page = render(TEMPLATE.read_text(), yaml.safe_load((DOCS / "numbers.yml").read_text()), values)
-    return {"index.html": page.encode(), "assets/accuracy_ci.svg": FIGURE.read_bytes()}
+    return {"index.html": page.encode(), **data_files(site_data())}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -199,7 +355,8 @@ def main(argv: list[str] | None = None) -> int:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)
     if args.out.resolve() != SITE.resolve():
-        shutil.copy2(SITE / "style.css", args.out / "style.css")
+        for name in SOURCES:
+            shutil.copy2(SITE / name, args.out / name)
     print(f"wrote {', '.join(sorted(files))} to {args.out}")
     return 0
 
