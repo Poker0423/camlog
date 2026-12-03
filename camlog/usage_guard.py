@@ -10,6 +10,8 @@ Caps (environment variables, percent of the window):
   CAMLOG_CLAUDE_WEEK_CAP     default 50   (all-models weekly)
   CAMLOG_FABLE_WEEK_CAP      default 30   (Fable weekly bucket)
   CAMLOG_CODEX_CAP           default 98   (ChatGPT Plus: use it up, 5-hour and weekly windows)
+CAMLOG_CAPS_FILE (JSON, re-read on every check) overrides these caps at run time without restarting long runs;
+a value may be a list [[until_epoch, cap], ..., [null, cap]] to switch caps at given times.
 If usage cannot be read, Claude calls wait (fail safe) and Codex calls proceed (their own limit errors stop them).
 
 CAMLOG_GUARD_OFF_UNTIL=<unix time>: until then the Claude caps are lifted to 99 % (the user allowed it for a
