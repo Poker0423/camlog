@@ -55,6 +55,10 @@ def test_relative_links_and_anchors_resolve(doc: Path) -> None:
         if re.match(r"[a-z]+:", target):  # http(s), mailto: checked by hand, not offline
             continue
         path, _, anchor = target.partition("#")
+        route = re.fullmatch(r"\.\./\.\./actions/workflows/([\w.-]+\.yml)(?:/badge\.svg)?", path)
+        if route and doc.parent == ROOT:  # GitHub route /<owner>/<repo>/actions/... (see scripts/check_links.py)
+            assert (ROOT / ".github" / "workflows" / route.group(1)).is_file(), f"{doc.name}: no workflow {target}"
+            continue
         dest = (doc.parent / path).resolve() if path else doc
         assert dest.exists(), f"{doc.name}: link target {target} does not exist"
         if anchor:
@@ -100,8 +104,9 @@ def test_readme_results_table_matches_the_stats_rows() -> None:
     for row in rows:
         system = re.search(r"\(`([a-z]+:[a-z_]+)`\)", row).group(1)
         source = _stats_row(system)
-        cells = [c.strip() for c in row.strip("|").split("|")[1:]]
+        cells = [c.strip().strip("*") for c in row.strip("|").split("|")[1:]]  # **bold** marks the best row
         for cell in cells:
+            assert cell, f"{system}: empty cell in the README results table"
             assert cell in source, f"{system}: README cell {cell!r} is not in its docs/stats/test.md row"
 
 

@@ -36,7 +36,7 @@ EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl
             real_chart=$(A)/real_chart.jsonl reencode=$(A)/reencode.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
-.PHONY: help setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness v2-dev eval agent-results agent-dev agent-test analysis analysis-dev figures \
+.PHONY: help overview-figure setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness v2-dev eval agent-results agent-dev agent-test analysis analysis-dev figures \
         report-tables permutation-check report report-pdf site reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media
 
 help:  ## list the targets
@@ -223,6 +223,9 @@ analysis-dev: agent-results  ## dev-slice statistics incl. Sol -> RUNS/analysis/
 	  if cmp -s $(RUNS)/analysis/$$f docs/stats/$$f; then echo "$$f: identical to docs/stats/$$f"; \
 	  else echo "$$f: differs from docs/stats/$$f"; fi; \
 	done
+
+overview-figure:  ## docs/figures/overview.png, the README's pipeline figure (clip counts from docs/stats)
+	$(PYTHON) scripts/overview_figure.py
 
 figures:  ## report figures (needs matplotlib) -> FIGURES (make figures FIGURES=docs/figures to update the docs)
 	$(need-analysis-inputs)

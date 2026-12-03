@@ -110,6 +110,10 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   badges are in an HTML comment under them, with `OWNER`. Uncomment them and replace `OWNER` when the repo is
   public; the Codecov badge also needs the coverage upload from the CI item above. `OWNER` also appears in the
   `git clone` lines of `README.md` and `CONTRIBUTING.md`.
+  Task 28 (README v2): the CI badge is now live without an owner, as a GitHub-relative route
+  (`../../actions/workflows/ci.yml/badge.svg`; `scripts/check_links.py` accepts it only if the workflow file
+  exists). After the first push, check on GitHub that it renders; if not, replace it with the absolute URL above.
+  The Release, coverage and Docker badges were dropped from the README until they are true; use the block above.
 - [ ] README (task 11): `docs/report.md` and `docs/tables/` (task 09) did not exist yet, so the README links the
   findings documents and copies its results table from `docs/stats/test.md`. Once the report exists, add a
   "Technical report" link at the top and under Documentation. If `docs/tables/` replaces `docs/stats/` as the
@@ -337,3 +341,17 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   README badges item above); fill it in at publication. `scripts/record_demo.py` still shows
   `pip install 'camlog[model,demo]'` on screen in the recorded video; change the text on the next re-record
   (`make demo-media`), now that the docs say `pip install -e '.[model,demo]'`.
+- [ ] README v2 (task 28): `camlog.figures` draws the chance line at 1/16 ("chance (1/16)"), while
+  `docs/tables/report_main.md` lists a uniform guess over the 17 options (0.059). The README now names both; pick
+  one definition and use it in the figure, the report table and the docs.
+- [ ] README v2 (task 28): the README's Opus vs Sol table is the dev slice only. When Sol's test-slice run
+  (`runs/test/test__sol_med.jsonl`) is analysed (see the report item above), add its rows to the README results
+  table (rows named like `opus:expert` in backticks are already checked against `docs/stats/test.md` by
+  `tests/test_readme.py`) and drop the "not analysed yet" notes in the README.
+- [ ] README v2 (task 28): the project-page link points at `docs/site/index.html`, which GitHub shows as source.
+  Once the Pages URL exists, link the published page in the README's link bar instead.
+- [ ] Tests (found in task 28, out of its scope): `tests/test_usage_guard.py` is not hermetic since commit
+  "usage_guard: run-time caps file". `camlog.usage_guard` reads the live caps file (`CAMLOG_CAPS_FILE`, default
+  on the development machine) and `CAMLOG_*_CAP` from the environment, so 5 tests fail on the machine that runs
+  the queues. They pass with `CAMLOG_CAPS_FILE=/nonexistent` and those variables unset. Fix: a fixture
+  that points `CAPS_FILE` at `tmp_path` and clears the cap variables with `monkeypatch`.

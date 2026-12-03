@@ -78,6 +78,23 @@ def test_link_checker_finds_dead_links_and_ignores_code(links: ModuleType, tmp_p
     assert sorted(p.line for p in problems) == [5, 5, 11]
 
 
+def test_link_checker_accepts_workflow_routes_only_for_existing_workflows(links: ModuleType, tmp_path: Path) -> None:
+    """`../../actions/workflows/x.yml` from the root is GitHub's route to /owner/repo/actions: checked, not skipped."""
+    (tmp_path / ".github" / "workflows").mkdir(parents=True)
+    (tmp_path / ".github" / "workflows" / "ci.yml").write_text("name: CI\n")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "README.md").write_text(
+        "[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)\n"
+        "[gone](../../actions/workflows/release.yml) [other route](../../issues) [too far](../../../x)\n"
+    )
+    (tmp_path / "docs" / "page.md").write_text("[wrong depth](../../actions/workflows/ci.yml)\n")
+    problems = links.check_file(tmp_path / "README.md", root=tmp_path)
+    assert sorted(p.target for p in problems) == ["../../../x", "../../actions/workflows/release.yml",
+                                                  "../../issues"]
+    assert [p.target for p in links.check_file(tmp_path / "docs" / "page.md", root=tmp_path)] == [
+        "../../actions/workflows/ci.yml"]
+
+
 def test_heading_slugs_follow_github(links: ModuleType) -> None:
     assert links.slug("`camlog predict`") == "camlog-predict"
     assert links.slug("Dev/test protocol") == "devtest-protocol"

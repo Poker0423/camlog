@@ -55,3 +55,23 @@ def test_prefix_split_and_usage_panel(tmp_path):
     assert names == {f"dev_{n}.{ext}" for n in ("accuracy_ci", "paired_differences", "confusions", "usage")
                      for ext in ("png", "svg")}
     assert "Real dev slice" in (out / "dev_accuracy_ci.svg").read_text()
+
+
+def test_overview_figure_script_writes_the_readme_figure(tmp_path):
+    """scripts/overview_figure.py draws docs/figures/overview.png from the clip counts in a stats dir."""
+    import importlib.util
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("overview_figure", root / "scripts" / "overview_figure.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    stats_dir = tmp_path / "stats"
+    stats_dir.mkdir()
+    for split, n in (("dev", 7), ("test", 11)):
+        (stats_dir / f"{split}.json").write_text(json.dumps({"n_clips": n}))
+    texts = [t.get_text() for t in mod.draw(7, 11, mod.FRAMES).axes[0].texts]
+    assert any("7 dev clips" in t and "11 test clips" in t for t in texts)
+    mod.main(["--stats-dir", str(stats_dir), "--out", str(tmp_path / "figs")])
+    assert [p.name for p in (tmp_path / "figs").iterdir()] == ["overview.png"]
+    assert (tmp_path / "figs" / "overview.png").stat().st_size > 10_000

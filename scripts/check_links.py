@@ -6,6 +6,10 @@ Checks, for each ``*.md`` file that git tracks (or would track: untracked files 
   ``href=`` / ``src=`` attributes: the target file or directory exists;
 - anchors, ``path.md#heading`` or ``#heading``: the target markdown file has a heading with that GitHub anchor
   (or an explicit ``id=`` / ``name=`` attribute);
+- GitHub routes written relative to the rendered page, ``../../actions/workflows/ci.yml/badge.svg`` from a file
+  at the repository root (GitHub shows it under ``/<owner>/<repo>/blob/<branch>/``, so ``../..`` leads to
+  ``/<owner>/<repo>/``): the workflow file exists in ``.github/workflows/``. This is how the README shows the CI
+  badge without hard-coding the owner;
 - with ``--external``, http(s) links answer below HTTP 400 (needs the network, so it is off by default and not
   part of the test suite).
 
@@ -20,6 +24,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -38,6 +43,7 @@ HTML_ID = re.compile(r"""\b(?:id|name)\s*=\s*["']([^"']+)["']""")
 HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$")
 FENCE = re.compile(r"^\s{0,3}(```|~~~)")
 SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+WORKFLOW_ROUTE = re.compile(r"actions/workflows/([\w.-]+\.ya?ml)(?:/badge\.svg)?/?")
 
 
 @dataclass(frozen=True)
@@ -132,6 +138,11 @@ def check_file(md_file: Path, root: Path = ROOT, external: bool = False, timeout
             dest = root / path.lstrip("/")
         else:
             dest = md_file.parent / path
+        route = _github_route(dest, root)
+        if route is not None:
+            if not (root / ".github" / "workflows" / route).is_file():
+                problems.append(Problem(md_file, no, target, f"no workflow .github/workflows/{route}"))
+            continue
         if not dest.exists():
             problems.append(Problem(md_file, no, target, "target does not exist"))
             continue
@@ -141,6 +152,20 @@ def check_file(md_file: Path, root: Path = ROOT, external: bool = False, timeout
             if anchor.lower() not in anchors(dest):
                 problems.append(Problem(md_file, no, target, f"no heading or id for #{anchor} in {dest.name}"))
     return problems
+
+
+def _github_route(dest: Path, root: Path) -> str | None:
+    """The workflow file name if ``dest`` is a GitHub Actions route relative to a page of the repository.
+
+    GitHub renders a file at ``/<owner>/<repo>/blob/<branch>/<path>``, so a relative link that climbs exactly two
+    levels above the repository root lands on ``/<owner>/<repo>/``. Only the workflow and badge routes are
+    recognised; anything else outside the root stays a dead link.
+    """
+    rel = Path(os.path.relpath(os.path.normpath(dest), os.path.normpath(root))).as_posix()
+    if not rel.startswith("../../") or rel.startswith("../../../"):
+        return None
+    m = WORKFLOW_ROUTE.fullmatch(rel[len("../../"):])
+    return m.group(1) if m else None
 
 
 def _external_problem(url: str, timeout: float) -> str | None:
