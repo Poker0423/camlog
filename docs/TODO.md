@@ -350,8 +350,3 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   `tests/test_readme.py`) and drop the "not analysed yet" notes in the README.
 - [ ] README v2 (task 28): the project-page link points at `docs/site/index.html`, which GitHub shows as source.
   Once the Pages URL exists, link the published page in the README's link bar instead.
-- [ ] Tests (found in task 28, out of its scope): `tests/test_usage_guard.py` is not hermetic since commit
-  "usage_guard: run-time caps file". `camlog.usage_guard` reads the live caps file (`CAMLOG_CAPS_FILE`, default
-  on the development machine) and `CAMLOG_*_CAP` from the environment, so 5 tests fail on the machine that runs
-  the queues. They pass with `CAMLOG_CAPS_FILE=/nonexistent` and those variables unset. Fix: a fixture
-  that points `CAPS_FILE` at `tmp_path` and clears the cap variables with `monkeypatch`.

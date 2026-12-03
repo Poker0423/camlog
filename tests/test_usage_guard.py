@@ -36,6 +36,8 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(usage_guard, "STATUS", tmp_path / "STATUS.md")
     monkeypatch.setattr(usage_guard, "TTL", 180)
     monkeypatch.setattr(usage_guard, "CAPS", {"claude_session": 72, "claude_week": 50, "fable_week": 30, "codex": 98})
+    # The live run-time caps file would override CAPS; point it at a file that does not exist (yet).
+    monkeypatch.setattr(usage_guard, "CAPS_FILE", tmp_path / "caps.json")
     monkeypatch.setenv("FAKE_USAGE_COUNT", str(tmp_path / "count"))
     monkeypatch.delenv("CAMLOG_GUARD_OFF_UNTIL", raising=False)
     monkeypatch.delenv("FAKE_USAGE_FAIL", raising=False)
@@ -92,6 +94,31 @@ def test_guard_off_window_lifts_claude_caps_to_99(monkeypatch):
     assert usage_guard.blocked("codex", "gpt", {"5h": win(98), "week": win(1)}) is not None       # codex unaffected
     monkeypatch.setenv("CAMLOG_GUARD_OFF_UNTIL", str(time.time() - 1))                           # window over
     assert usage_guard.blocked("claude", "claude-fable-5-2", u) is not None
+
+
+def test_caps_file_overrides_defaults_and_is_reread_on_every_check():
+    u = {"session": win(80), "week": win(1)}
+    assert usage_guard.blocked("claude", "m", u) is not None                     # default session cap 72
+    usage_guard.CAPS_FILE.write_text(json.dumps({"claude_session": 85}))
+    assert usage_guard.blocked("claude", "m", u) is None
+    usage_guard.CAPS_FILE.write_text(json.dumps({"claude_session": 75}))
+    assert usage_guard.blocked("claude", "m", u)[0] == "claude session 80% >= cap 75%"
+
+
+def test_caps_file_list_switches_caps_at_the_given_times():
+    now = time.time()
+    u = {"session": win(1), "week": win(60)}
+    usage_guard.CAPS_FILE.write_text(json.dumps({"claude_week": [[now + 3600, 90], [None, 55]]}))
+    assert usage_guard.blocked("claude", "m", u) is None                         # before the switch: 90
+    usage_guard.CAPS_FILE.write_text(json.dumps({"claude_week": [[now - 1, 90], [None, 55]]}))
+    assert usage_guard.blocked("claude", "m", u)[0] == "claude week 60% >= cap 55%"
+    usage_guard.CAPS_FILE.write_text(json.dumps({"claude_week": [[now - 1, 90]]}))   # all expired: default 50
+    assert usage_guard.blocked("claude", "m", u)[0] == "claude week 60% >= cap 50%"
+
+
+def test_unreadable_caps_file_falls_back_to_defaults():
+    usage_guard.CAPS_FILE.write_text("{not json")
+    assert usage_guard.blocked("codex", "gpt", {"5h": win(98), "week": win(1)})[0] == "codex 5h 98% >= cap 98%"
 
 
 def test_read_caches_across_calls_until_the_ttl_expires(isolated, monkeypatch):
