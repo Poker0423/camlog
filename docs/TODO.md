@@ -310,8 +310,9 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] Project page (task 25): `scripts/build_site.py` imports `resolve` from `tests/test_docs_numbers.py` (one
   resolver for the prose docs and the page), so the Pages workflow installs pytest as well as PyYAML. Move
   `resolve` into a small shared module if another script needs it.
-- [ ] Project page (task 25): at 390 px the headline figure (`docs/figures/accuracy_ci.svg`, made for the report)
-  has small text; it opens full size on tap. A narrow variant would need a change in `camlog.figures`.
+- [x] Project page (task 25): at 390 px the headline figure (`docs/figures/accuracy_ci.svg`, made for the report)
+  has small text; it opens full size on tap. A narrow variant would need a change in `camlog.figures`. (Done in
+  task 29: the page draws its own responsive charts from `data.json` and no longer embeds the figure.)
 
 - [ ] Review round 2 (task 27, `docs/review_round2.md` #10): the CLI's `auto` abstain threshold belongs to the
   3-seed ensemble (`docs/stats/selective_test.json` `runs`); the output now says so, but a single `--ckpt` still
@@ -350,3 +351,15 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   `tests/test_readme.py`) and drop the "not analysed yet" notes in the README.
 - [ ] README v2 (task 28): the project-page link points at `docs/site/index.html`, which GitHub shows as source.
   Once the Pages URL exists, link the published page in the README's link bar instead.
+- [ ] Interactive page (task 29): `tests/test_site.py::test_page_links_resolve_and_load_nothing_from_the_network`
+  rejects every absolute URL, plain outbound `<a href>` links included, so the page cannot link the CameraLogBench
+  paper on arXiv (it points to its own BibTeX block instead). If outbound links are wanted, restrict that test to
+  resources that load (`src`, stylesheets) and keep it strict for those.
+- [ ] Interactive page (task 29): the GPT-6.2 Sol rows exist only for the dev slice; once
+  `runs/test/test__sol_med.jsonl` is analysed into `docs/stats/test.json` (see the README v2 item), rerunning
+  `python scripts/build_site.py` adds Sol to the test view with no page change (the explorer already handles it).
+- [ ] Interactive page (task 29): the trace excerpts (`docs/stats/site_traces.json`) can be regenerated only where
+  the recorded traces are (`runs/test/traces_opus_med`, not shipped); elsewhere `scripts/site_extras.py` keeps the
+  committed file. Only `site_curves.json` has a `--check`. The risk-coverage curves of the margin, seed-agreement
+  and mutual-information scores have no bootstrap band in `docs/stats/selective_test.json` (only max softmax
+  does), so the page draws those without one.

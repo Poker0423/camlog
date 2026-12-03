@@ -1,0 +1,211 @@
+{
+ "source": "runs/test/traces_opus_med via docs/stats/error_gallery.json (first case per category); scripts/site_extras.py",
+ "model": "claude-opus-5-5",
+ "effort": "medium",
+ "cases": [
+  {
+   "category": "slog3_prior",
+   "title": "Measurement tools, no evidence: the S-Log3 default",
+   "clip": "R198",
+   "arm": "full",
+   "rotation": 0,
+   "gold": "kine_log3",
+   "pred": "sony_slog3",
+   "correct": false,
+   "specialist": "BMD Film 5",
+   "steps": [
+    {
+     "tool": "view_frame",
+     "args": "frame=1",
+     "result": "[frame image returned to the model; not shown here (CameraLogBench frames are CC BY-NC 4.0)]"
+    },
+    {
+     "tool": "frame_stats",
+     "args": "frame=1",
+     "result": "{\"luma\": {\"min\": 0.0, \"p0_1\": 0.0, \"p1\": 0.0, \"p50\": 351.9, \"p99\": 823.3, \"p99_9\": 825.3, \"max\": 830.4}, \"black_floor\": {\"block_estimate\": 0.0, \"fine_floor\": 0.0, \"pixel_p0_1\": 0.0, \"noise_at_floor\": 0.0, \"flat_true_black_found\": true}, \"highlights\": {\"max\": 842.5, \"robust_max\": 830.5, \"plateau\" …"
+    },
+    {
+     "tool": "candidate_check",
+     "args": "frame=1",
+     "result": "ruled out: LogC3, LogC4, S-Log3, D-Log, Log3G10, C-Log2, C-Log3, BMD Film 5, Apple Log, Apple Log 2, F-Log2, F-Log2 C, N-Log, Kine Log3"
+    },
+    {
+     "tool": "view_frame",
+     "args": "frame=2",
+     "result": "[frame image returned to the model; not shown here (CameraLogBench frames are CC BY-NC 4.0)]"
+    },
+    {
+     "tool": "frame_stats",
+     "args": "frame=2",
+     "result": "{\"luma\": {\"min\": 0.0, \"p0_1\": 0.0, \"p1\": 0.0, \"p50\": 352.4, \"p99\": 823.3, \"p99_9\": 825.0, \"max\": 832.2}, \"black_floor\": {\"block_estimate\": 0.0, \"fine_floor\": 0.0, \"pixel_p0_1\": 0.0, \"noise_at_floor\": 0.0, \"flat_true_black_found\": true}, \"highlights\": {\"max\": 838.5, \"robust_max\": 830.5, \"plateau\" …"
+    },
+    {
+     "tool": "frame_stats",
+     "args": "frame=3",
+     "result": "{\"luma\": {\"min\": 0.0, \"p0_1\": 0.0, \"p1\": 0.0, \"p50\": 351.9, \"p99\": 823.3, \"p99_9\": 825.0, \"max\": 829.6}, \"black_floor\": {\"block_estimate\": 0.0, \"fine_floor\": 0.0, \"pixel_p0_1\": 0.0, \"noise_at_floor\": 0.0, \"flat_true_black_found\": true}, \"highlights\": {\"max\": 838.5, \"robust_max\": 830.5, \"plateau\" …"
+    },
+    {
+     "tool": "curve_table",
+     "args": "",
+     "result": "{\"curves\": {\"arri_logc3\": {\"name\": \"ARRI LogC3 / ALEXA Wide Gamut (AWG3)\", \"black\": 95, \"grey18\": 400, \"white90\": 572, \"clip\": 976, \"slope_per_stop\": 72.3, \"ei\": 800}, \"arri_logc4\": {\"name\": \"ARRI LogC4 / ALEXA Wide Gamut 4 (AWG4)\", \"black\": 95, \"grey18\": 285, \"white90\": 428, \"clip\": 1023 …"
+    },
+    {
+     "tool": "sample_region",
+     "args": "frame=1, x=0.75, y=0.75, w=0.2, h=0.2",
+     "result": "{\"pixels\": 82944, \"mean_rgb\": [261.0, 254.4, 241.8], \"std_rgb\": [105.4, 103.2, 97.6], \"min_rgb\": [148.4, 156.5, 148.4], \"max_rgb\": [525.5, 509.5, 489.4], \"luma_p5_p50_p95\": [172.8, 200.3, 472.4]}"
+    },
+    {
+     "tool": "find_patches",
+     "args": "frame=2",
+     "result": "{\"flat_patches\": [{\"region\": [0.0, 0.0, 0.013, 0.022], \"mean_rgb\": [0.0, 0.0, 0.0], \"std\": 0.0, \"chroma\": 0.0}, {\"region\": [0.037, 0.0, 0.013, 0.022], \"mean_rgb\": [0.0, 0.0, 0.0], \"std\": 0.0, \"chroma\": 0.0}, {\"region\": [0.075, 0.0, 0.013, 0.022], \"mean_rgb\": [0.0, 0.0, 0.0], \"std\": 0.0, \"chroma\" …"
+    }
+   ],
+   "answer": "Probably camera log, most likely Sony S-Log3 / S-Gamut3.Cine, with ARRI LogC3 / AWG3 as the runner-up. The frame looks flat and washed out, with very low colour saturation, and there is a pure-black pillarbox bar on the left that was added in post.",
+   "evidence": [
+    "The pure 0 values are the pillarbox bar added on the left (about 9% of the frame). The automatic black-level check failed every curve except D-Log M only because of this bar, so that result is not a real cue.",
+    "The darkest scene content is about 148–175 (10-bit) in all three frames, and the 5th-percentile luma in the shadowy lower-right area is about 173. That is well above display black, which points to a log black (around 95) lifted further by heavy lens flare and …",
+    "Median luma is about 352. Flat neutral patches sit around 215–490, which fits log mid-tones near 18% grey (about 400–420).",
+    "Highlights plateau at about 822 (robust maximum about 830, absolute maximum 842) on the sky, which is near-neutral. That is a soft log-style ceiling, well below 940–1023, rather than a hard display clip."
+   ],
+   "n_evidence": 7
+  },
+  {
+   "category": "notlog_dlogm",
+   "title": "Graded footage read as D-Log M",
+   "clip": "R232",
+   "arm": "full",
+   "rotation": 0,
+   "gold": "not_log",
+   "pred": "dji_dlogm",
+   "correct": false,
+   "specialist": "not Log",
+   "steps": [
+    {
+     "tool": "frame_stats",
+     "args": "frame=1",
+     "result": "{\"luma\": {\"min\": 85.9, \"p0_1\": 182.6, \"p1\": 215.8, \"p50\": 389.2, \"p99\": 846.8, \"p99_9\": 969.4, \"max\": 1023.0}, \"black_floor\": {\"block_estimate\": 75.3, \"fine_floor\": 0.0, \"pixel_p0_1\": 0.0, \"noise_at_floor\": 54.9, \"flat_true_black_found\": false}, \"highlights\": {\"max\": 1023.0, \"robust_max\": 1023.5 …"
+    },
+    {
+     "tool": "candidate_check",
+     "args": "frame=1",
+     "result": "ruled out: LogC3, LogC4, S-Log3, D-Log, Log3G10, C-Log2, C-Log3, BMD Film 5, Apple Log, Apple Log 2, F-Log2, F-Log2 C, N-Log, Kine Log3"
+    },
+    {
+     "tool": "view_frame",
+     "args": "frame=2",
+     "result": "[frame image returned to the model; not shown here (CameraLogBench frames are CC BY-NC 4.0)]"
+    },
+    {
+     "tool": "candidate_check",
+     "args": "frame=3",
+     "result": "ruled out: LogC3, LogC4, S-Log3, D-Log, Log3G10, C-Log2, C-Log3, BMD Film 5, Apple Log, Apple Log 2, F-Log2, F-Log2 C, N-Log, Kine Log3"
+    },
+    {
+     "tool": "find_patches",
+     "args": "frame=2",
+     "result": "{\"flat_patches\": [{\"region\": [0.675, 0.067, 0.013, 0.022], \"mean_rgb\": [187.0, 220.4, 192.8], \"std\": 4.0, \"chroma\": 33.3}, {\"region\": [0.625, 0.044, 0.013, 0.022], \"mean_rgb\": [191.6, 231.9, 201.3], \"std\": 3.9, \"chroma\": 40.3}, {\"region\": [0.713, 0.133, 0.013, 0.022], \"mean_rgb\": [229.2, 267.8 …"
+    }
+   ],
+   "answer": "DJI D-Log M, a flat, fairly saturated log profile from DJI drones and Osmo cameras with a gamut close to Rec.709. My second guess is a low-contrast display-referred Rec.709 file.",
+   "evidence": [
+    "The shadows are raised but there is no proper black. Luma has a 0.1th percentile of about 183 and a 1st percentile of about 216, and almost nothing sits below 190. Blue drops to 0 only on the yellow flower centres, where blue is suppressed. There is no flat …",
+    "Mid-tones are compressed. Median luma is about 389, and roughly 66% of pixels fall between 256 and 511, which gives the low-contrast look of a log curve.",
+    "Colours are much more saturated than with classic wide-gamut log curves. On lilac petals blue reaches about 1004 (R about 700, G about 650). Yellow centres read roughly R 696, G 580, B 79, and the orange background reads about R 815, G 438, B 260. That fits …",
+    "Highlights reach the full 1023 with no lower clip plateau. That rules out curves that clip lower, such as LogC3 (plateau about 48 code values below clip) and D-Log (about 75 below)."
+   ],
+   "n_evidence": 6
+  },
+  {
+   "category": "expert_win",
+   "title": "The agent beats the specialist it consulted",
+   "clip": "R268",
+   "arm": "expert",
+   "rotation": 1,
+   "gold": "apple_log",
+   "pred": "apple_log",
+   "correct": true,
+   "specialist": "C-Log2",
+   "steps": [
+    {
+     "tool": "frame_stats",
+     "args": "frame=1",
+     "result": "{\"luma\": {\"min\": 143.3, \"p0_1\": 168.2, \"p1\": 181.7, \"p50\": 498.0, \"p99\": 755.4, \"p99_9\": 762.2, \"max\": 771.1}, \"black_floor\": {\"block_estimate\": 177.4, \"fine_floor\": 169.5, \"pixel_p0_1\": 152.4, \"noise_at_floor\": 18.3, \"flat_true_black_found\": false}, \"highlights\": {\"max\": 786.3, \"robust_max\" …"
+    },
+    {
+     "tool": "specialist_model",
+     "args": "",
+     "result": "C-Log2 0.62, Apple Log 2 0.14, Log3G10 0.12"
+    },
+    {
+     "tool": "view_frame",
+     "args": "frame=2",
+     "result": "[frame image returned to the model; not shown here (CameraLogBench frames are CC BY-NC 4.0)]"
+    },
+    {
+     "tool": "candidate_check",
+     "args": "frame=2",
+     "result": "ruled out: none"
+    },
+    {
+     "tool": "frame_stats",
+     "args": "frame=3",
+     "result": "{\"luma\": {\"min\": 141.9, \"p0_1\": 167.9, \"p1\": 181.1, \"p50\": 521.5, \"p99\": 753.7, \"p99_9\": 758.5, \"max\": 766.3}, \"black_floor\": {\"block_estimate\": 177.2, \"fine_floor\": 169.8, \"pixel_p0_1\": 152.4, \"noise_at_floor\": 19.1, \"flat_true_black_found\": false}, \"highlights\": {\"max\": 782.3, \"robust_max\" …"
+    },
+    {
+     "tool": "find_patches",
+     "args": "frame=2",
+     "result": "{\"flat_patches\": [{\"region\": [0.0, 0.978, 0.013, 0.022], \"mean_rgb\": [170.8, 177.9, 183.8], \"std\": 6.8, \"chroma\": 13.0}, {\"region\": [0.45, 0.933, 0.013, 0.022], \"mean_rgb\": [224.4, 235.2, 235.3], \"std\": 10.0, \"chroma\": 10.9}, {\"region\": [0.438, 0.867, 0.013, 0.022], \"mean_rgb\": [224.7, 239.1 …"
+    }
+   ],
+   "answer": "Probably iPhone Apple Log (Apple's log curve with a Rec.2020-type gamut), though a flatter log like Canon C-Log2 is also possible. The scene has very little colour, so the gamut can't be confirmed.",
+   "evidence": [
+    "None of the curves can be ruled out. candidate_check found no curve with shadows below its black level, negative decoded light or impossible colours, so the answer rests on exposure and black-level fit.",
+    "Shadows do not reach true black. The black floor sits at about 170 (block estimate 177, fine floor 170), and the darkest flat patch at the bottom-left corner is about 171/178/184. That is just above Apple Log's black of about 154. It is far above the black of …",
+    "The bright overcast sky sits at about 715-765 (R about 740, B about 760, slightly blue). Nothing clips: the maximum is 786, with no plateau and 0% of pixels clipped. All three frames measure the same.",
+    "If decoded as Apple Log, the scene averages about -0.26 stops from mid-grey and the sky is about +3.3 stops over grey, which is realistic for a normally exposed overcast sky. Decoded as C-Log2, LogC3 or F-Log2, the sky lands about +5 stops over grey and the …"
+   ],
+   "n_evidence": 7
+  },
+  {
+   "category": "override",
+   "title": "The agent overrides a correct specialist",
+   "clip": "R386",
+   "arm": "expert",
+   "rotation": 0,
+   "gold": "not_log",
+   "pred": "dji_dlogm",
+   "correct": false,
+   "specialist": "not Log",
+   "steps": [
+    {
+     "tool": "frame_stats",
+     "args": "frame=1",
+     "result": "{\"luma\": {\"min\": 4.0, \"p0_1\": 12.3, \"p1\": 28.6, \"p50\": 233.6, \"p99\": 739.5, \"p99_9\": 913.8, \"max\": 925.5}, \"black_floor\": {\"block_estimate\": 15.9, \"fine_floor\": 12.8, \"pixel_p0_1\": 8.0, \"noise_at_floor\": 12.6, \"flat_true_black_found\": false}, \"highlights\": {\"max\": 942.8, \"robust_max\": 934.5 …"
+    },
+    {
+     "tool": "specialist_model",
+     "args": "",
+     "result": "not Log 0.96, F-Log2 0.00, C-Log3 0.00"
+    },
+    {
+     "tool": "candidate_check",
+     "args": "frame=2",
+     "result": "ruled out: LogC3, LogC4, S-Log3, D-Log, Log3G10, C-Log2, C-Log3, BMD Film 5, Apple Log, Apple Log 2, F-Log2, F-Log2 C, N-Log, Kine Log3"
+    },
+    {
+     "tool": "view_frame",
+     "args": "frame=2",
+     "result": "[frame image returned to the model; not shown here (CameraLogBench frames are CC BY-NC 4.0)]"
+    }
+   ],
+   "answer": "DJI D-Log M (a flat log profile from a DJI action camera or drone) with DJI's wide native gamut. It is not a standard full-contrast Rec.709 picture.",
+   "evidence": [
+    "Black floor is very low. The block estimate is about 16 and the fine floor about 13 (10-bit), with true flat blacks present. Every log curve that lifts black to about 95–154 (LogC3/4, S-Log3, D-Log, Log3G10, C-Log2/3, BMD Film Gen 5, Apple Log 1/2, F-Log2 and …",
+    "D-Log M is the only log candidate that passes. Its expected black is about 3, the black violation is only about 3 code values, there is no negative or out-of-locus light, and decoded highlights reach about 3.6 stops above grey.",
+    "The highlights roll off rather than clip. Even the sun, shown directly in the frame, peaks at only about 930–943 with a plateau around 930 and 0% clipped. A normal Rec.709 or sRGB display encoding would push the sun to about 1023. This compressed shoulder …",
+    "Median luma is about 234 and the image looks flat and desaturated, with low midtone contrast despite the deep blacks. That is the low-contrast, low-saturation look of a flat log-style profile, not a graded display image."
+   ],
+   "n_evidence": 6
+  }
+ ]
+}

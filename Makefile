@@ -310,13 +310,15 @@ check-docs:  ## release checks: dead markdown links, machine paths / e-mails / c
 	$(PYTHON) scripts/model_card.py --runs $(RUNS) --check
 	$(PYTHON) scripts/make_report_tables.py build --check
 	$(PYTHON) scripts/build_site.py --check
+	$(PYTHON) scripts/site_extras.py --check
 	@if [ -d $(RUNS)/model ] && [ -d $(RUNS)/agent ]; then \
 	  $(PYTHON) scripts/make_report_tables.py collect --runs $(RUNS) --check; fi
 
-# The project page: docs/site/index.html from docs/stats, docs/tables/report_main.md and docs/figures (no network).
-# SHOTS=dir also screenshots it at desktop and mobile widths (needs Playwright's Chromium, like report-pdf).
+# The project page: docs/site/{index.html,data.json,data.js} from docs/stats and docs/tables/report_main.md (no
+# network). `python scripts/site_extras.py --runs $(RUNS)` refreshes the curve samples and trace excerpts it reads.
+# SHOTS=dir also screenshots it at 1440 / 390 px, light and dark (needs Playwright's Chromium, like report-pdf).
 SHOTS ?=
-site:  ## docs/site/ project page from the generated statistics, table and figure (SHOTS=dir: screenshots too)
+site:  ## docs/site/ project page + data.json from the generated statistics and table (SHOTS=dir: screenshots too)
 	$(PYTHON) scripts/build_site.py
 	$(if $(SHOTS),$(PYTHON) scripts/screenshot_site.py --out $(SHOTS))
 

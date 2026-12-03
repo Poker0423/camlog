@@ -220,8 +220,8 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
 
 - [Technical report](docs/report.md) ([PDF](docs/report.pdf)): protocol, both methods, main results, analysis,
   limitations and verified references; every other result table with CIs is in the appendices.
-- [Project page](docs/site/index.html) (static HTML, works offline; built by `scripts/build_site.py`, published
-  by the Pages workflow) and [blog post](docs/blog.md) (a ~1200-word write-up for ML engineers).
+- [Project page](docs/site/index.html) (interactive, self-contained HTML + vanilla JS, works offline; every chart
+  drawn from `docs/site/data.json`, built by `scripts/build_site.py`, published by the Pages workflow) and [blog post](docs/blog.md) (a ~1200-word write-up for ML engineers).
 - [Architecture](docs/architecture.md): system diagram, module map, design decisions, extension points, known
   limitations.
 - [CLI](docs/cli.md) · [Docker](docs/DOCKER.md) · [CI/CD](docs/CI.md) · [Reproduction](docs/REPRODUCE.md) ·
