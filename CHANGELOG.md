@@ -49,7 +49,7 @@ The first version. Nothing has been tagged or published yet.
   taxonomy with script-computed counts over the whole test slice (dev as replication), a seeded, stratified
   12-case gallery from the traces (text only, no frames), and fix ideas.
 - **GPT-6.2 Sol on the test slice** (`docs/findings_test.md` findings 9-11, `docs/stats/test_r0.md`, report
-  Table 2): `camlog.analysis --exclude` for an unfinished arm, Opus-Sol answer agreement matched on option order,
+  Table D5): `camlog.analysis --exclude` for an unfinished arm, Opus-Sol answer agreement matched on option order,
   the S-Log3 and `undetermined` shares on Log clips, and the recorded run in `results/agent/test__sol_med.*`. The
   test family of paired tests grew from 9 to 12, which raised every Holm-adjusted p; no verdict changed.
 - **Follow-up studies of the frozen Opus agent** (`camlog.followup`, `make followup`; no LLM call, no GPU):
@@ -129,9 +129,16 @@ The first version. Nothing has been tagged or published yet.
   `scripts/check_hygiene.py` now also flags internal names, committed benchmark data, media outside the figure
   and demo directories and files above 50 MB (warning above 5 MB), and `--history` scans every blob and commit
   message of the git history.
+- **Handoff notes** (`docs/HANDOFF.md`): final state of the results (which arms are partial), the task list of
+  the development week, the decisions left to the maintainer and the short publish path. Its numbers are checked
+  by `tests/test_docs_numbers.py` like the other prose docs.
 
 ### Changed
 
+- Final integration (task 34): every statistic, figure, report table, the PDF and the project-page data were
+  regenerated from the recorded runs and came out unchanged. The report abstract now says that Sol with tools
+  abstains about as often whether the true curve is offered or not, and the demo voice-over follows the order of
+  the recorded trace (Opus measures the frame before asking the specialist).
 - The project page's effort chart shows the paired test-slice comparison (with mean cost per call) instead of the
   dev pilot, and `docs/site/data.json` keeps 6 decimals instead of 4: rounding to 4 and then to the 3 shown
   decimals displayed some values one unit off (0.14151 as 0.141).

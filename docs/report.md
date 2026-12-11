@@ -4,7 +4,7 @@
 
 ## Abstract
 
-When the metadata of Log footage is lost, a colourist must guess its curve; a wrong guess corrupts every later
+When Log footage loses its metadata, a colourist must guess its curve; a wrong guess corrupts every later
 colour operation.
 CameraLogBench asks a system to name that curve from three frames, out of 17 options. We compare two approaches on
 its real footage, tuning on a dev slice and evaluating a held-out test slice once. A
@@ -14,8 +14,8 @@ classifier trained only on synthetic renders of the published formulas reaches
 Claude Opus 5.5 agent improves from 0.104<!-- num:acc_opus_view --> with frames only to 0.166<!-- num:acc_opus_full --> with measurement tools and to
 0.230 [0.185, 0.279]<!-- num:acc_opus_expert --> with the specialist as a tool, beating that checkpoint by +0.072<!-- num:pair_expert_seed0 --> (Holm p = 0.0022<!-- num:pair_expert_seed0_holm -->).
 GPT-6.2 Sol ties Opus on identical prompts (+0.011 [−0.026, +0.049]<!-- num:r0_pair_sol_opus_expert --> with the specialist). Opus never
-answers "cannot be determined" when the true curve is removed (0 of 530<!-- num:absent_calls_opus_view --> calls per arm), Sol abstains as often
-when it is offered. More reasoning effort or more frames do not help; a colour chart in frame lifts tool-using Opus
+answers "cannot be determined" when the true curve is removed (0 of 530<!-- num:absent_calls_opus_view --> calls per arm), Sol abstains equally
+whether it is offered or not. More reasoning effort or more frames do not help; a colour chart in frame lifts tool-using Opus
 to 0.700<!-- num:gen_chart_full -->. The task remains unsolved.
 
 ## 1. Introduction

@@ -32,7 +32,7 @@ STATS = ROOT / "docs" / "stats"
 KEY_MAP = ROOT / "docs" / "numbers.yml"
 DOCS = sorted({ROOT / "README.md", ROOT / "docs" / "MODEL_CARD.md", *(ROOT / "docs").glob("findings_*.md"),
                *(ROOT / "docs").glob("preregistration_*.md"),
-               *(ROOT / "docs").glob("report.md"), ROOT / "docs" / "blog.md",
+               *(ROOT / "docs").glob("report.md"), ROOT / "docs" / "blog.md", ROOT / "docs" / "HANDOFF.md",
                *(ROOT / "docs").glob("release_notes_*.md"), ROOT / "docs" / "demo" / "SCRIPT.md"})
 
 MARKER = re.compile(r"<!--\s*num:([\w.:-]+)\s*-->")

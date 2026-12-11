@@ -1,0 +1,175 @@
+# Handoff: the offline week (2026-12-01 to 2026-12-11)
+
+Written by task 34 (final integration) on 2026-12-11 for the author. In short: the repository is consistent and
+ready to publish, apart from the placeholders and decisions listed below. Nothing has been made public, tagged,
+released or uploaded. The development loop pushed `main` of the private repository after each task, and only
+`main` is on the remote.
+
+## State at 2026-12-11
+
+- **Results merged:** every complete experiment arm in `runs/` is merged into `docs/stats/`, the report, the
+  README, the project page and the model card. Since the last merge task (32) no experiment has finished. The Sol
+  test file was last written at 08:13, before task 17 took its snapshot, and the Opus follow-up queue was done on
+  12-06.
+- **Partial run:** GPT-6.2 Sol's frames-only (`view`) arm on the test slice. It has `curve` answers for
+  233<!-- num:sol_view_curve_clips --> of 323<!-- num:test_n_clips --> clips (431 of 588 questions with `curve_absent`), and its queue
+  is still waiting for Codex quota (STATUS.md, paused until 12-11 12:13). That arm is excluded from scoring
+  everywhere (`TEST_EXCLUDE ?= sol:view` in the Makefile, "not scored" in `docs/stats/test.md`). Sol's `full` and
+  `expert` arms are complete. Task 37 merges the arm automatically once STATUS.md logs `DONE Sol test queue`.
+- **Opus follow-ups:** all complete (high effort on the test slice; low effort; one frame; chart and re-encode
+  subsets at medium and high effort). One caveat: low effort gave a valid answer to only
+  39.5 %<!-- num:efft_cov_low --> of its questions, because it mostly answered without viewing a frame. The protocol counts
+  those questions as wrong (`docs/findings_effort.md`).
+- **Regenerated and checked in this task:** test, dev, selective, effort, frames, generalisation and trace
+  statistics; the permutation check; every PNG figure; the report tables and PDF; `docs/site/data.json`; the model
+  card. Each came out byte-identical to the committed files. The exceptions are the SVGs, which differ only by
+  matplotlib's date and random IDs, and the PDF, which differs only by its timestamp. The full CI replay
+  (`scripts/ci_local.sh`), `make check-docs`, the hygiene scans (tree and history) and the link check all pass.
+- **Usage:** the Claude weekly cap (93 %) paused the Opus queue from 12-05 to 12-06. Codex hit its weekly cap
+  from 12-04 to 12-10 and has hit its 5-hour cap every few hours since (STATUS.md).
+- **Loop stall:** the development loop stalled from 12-03 11:32 to 12-11 08:42, because it could not read the
+  usage file. It was restarted by hand. Task 19 (final pass) and task 35 (morning refresh) were skipped as
+  superseded by this task.
+
+## Headline results (held-out test slice, run once)
+
+The test slice has 265<!-- num:test_n_log --> Log clips and 58<!-- num:test_n_notlog --> graded not-Log clips. Brackets are 95 % clip-bootstrap CIs.
+Sources: `docs/stats/test.md`, `test_r0.md`, `effort_test.md`, `frames_test.md` and `generalisation.md`.
+
+| system | Log accuracy |
+|---|---|
+| Formula baseline (no training) | 0.087 [0.053, 0.121]<!-- num:acc_formula --> |
+| Specialist, 3-seed mean (synthetic training only, CPU) | 0.170 [0.133, 0.211]<!-- num:acc_specialist --> |
+| Opus 5.5, frames only | 0.104 [0.072, 0.138]<!-- num:acc_opus_view --> |
+| Opus 5.5 + measurement tools | 0.166 [0.128, 0.206]<!-- num:acc_opus_full --> |
+| **Opus 5.5 + tools + specialist** | **0.230 [0.185, 0.279]<!-- num:acc_opus_expert -->** |
+| GPT-6.2 Sol + tools | 0.151 [0.109, 0.196]<!-- num:acc_sol_full --> |
+| GPT-6.2 Sol + tools + specialist | 0.223 [0.174, 0.275]<!-- num:acc_sol_expert --> |
+| Always the most frequent curve | 0.162<!-- num:ref_majority_test --> |
+
+- Opus gains +0.126 [+0.070, +0.181]<!-- num:pair_expert_view --> from frames only to tools + specialist (Holm p = 0.0012<!-- num:pair_expert_view_holm -->).
+  The step from tools to tools + specialist is not significant after correction (Holm p = 0.135<!-- num:pair_expert_full_holm -->).
+- Sol ties Opus on identical prompts: Sol − Opus is +0.011 [-0.026, +0.049]<!-- num:r0_pair_sol_opus_expert --> with the specialist and
+  -0.011 [-0.064, +0.042]<!-- num:r0_pair_sol_opus_full --> with tools only.
+- The specialist detects graded not-Log footage with 0.971<!-- num:notlog_recall_specialist --> recall.
+- Abstention fails for both models. Opus never answers `undetermined` when the true curve is removed (0 of
+  530<!-- num:absent_calls_opus_view --> calls per arm). Sol with tools abstains on 0.434<!-- num:absent_sol_full --> of those calls, but also on
+  0.449 [0.389, 0.509]<!-- num:undet_on_log_sol_full --> of Log clips whose true curve is offered.
+- Follow-ups of the frozen Opus agent:
+  - High effort changes nothing: +0.004 [-0.021, +0.028]<!-- num:efft_pair_expert --> at 1.77<!-- num:efft_ratio_cost_expert -->× the cost.
+  - One frame does as well as three: −0.011 [−0.042, +0.019]<!-- num:frm_pair -->.
+  - On the colour-chart clips the tools arm rises from 0.167<!-- num:gen_chart_view --> (frames only) to 0.700<!-- num:gen_chart_full -->. This is a
+    different subset with one frame per clip, so it is not a controlled comparison.
+
+The honest bottom line: the best system is right on fewer than a quarter of Log clips.
+
+## What was done (task list, from the development loop's log)
+
+All tasks were merged into `main` unless noted. Each task's detail is in its commit and in `CHANGELOG.md`.
+
+| task | one line |
+|---|---|
+| 00_lint_baseline | ruff/pytest config in `pyproject.toml`, the 39 ruff findings fixed, `data`/`gpu` markers. |
+| 01_abstention | Selective prediction for the specialist: a dev-calibrated reject option, risk-coverage curves, conformal sets (`camlog.selective`). |
+| 02_sol_merge | GPT-6.2 Sol on the dev slice added to the analysis (`docs/findings_dev.md`, `docs/stats/dev*.md`). |
+| 03_cli | `camlog predict` / `curves` / `demo` CLI with no LLM: specialist ranking, formula check, abstention. |
+| 04_tests | Test suite to portfolio standard. The first run failed the gate; a rerun the same day passed and was merged. |
+| 05_reproduce | One-command reproduction (`make reproduce`, `reproduce-small`) and label-free shipped agent records (`results/agent/`). |
+| 06_docker | Small CPU Docker image (`Dockerfile`, `docs/DOCKER.md`). |
+| 07_ci | GitHub Actions CI (lint, tests on Python 3.10/3.12, Docker build, release workflow), Dependabot, templates. |
+| 08_architecture | `docs/architecture.md`: module map, design decisions, extension points; `scripts/lut_error.py`. |
+| 09_report | Technical report `docs/report.md` with generated tables and verified references. |
+| 10_demo | Gradio demo app with CC0 example clips and automatically recorded demo media. |
+| 11_readme | README with a test that checks it against `docs/stats/`; `CITATION.cff`. |
+| 12_repro_audit | Fresh-clone reproducibility audit (`docs/repro_audit.md`) and the fixes it found. |
+| 13_polish | Release polish: removed machine-specific scripts, path defaults, upstream issue drafts (`docs/upstream/`). |
+| 14_hiring_review | Hiring-manager review (`docs/review_notes.md`) and its top fixes (`--formula-only`, safe checkpoint loading). |
+| 15_specialist_ablations | 5-seed spread, data scaling, temperature calibration (dev only, GPU). |
+| 16_error_gallery | Error analysis of the agent traces: failure taxonomy and a seeded 12-case gallery (`docs/error_analysis.md`). |
+| 17_sol_test_merge | Sol on the test slice merged (`full` and `expert`; `view` excluded as partial), 12-test Holm family, Table D5. |
+| 18_number_consistency | Number markers in the prose, mapped to `docs/stats` by `docs/numbers.yml` and checked by `tests/test_docs_numbers.py`. |
+| 19_final_pass | Skipped: superseded by task 34 after the loop stalled. |
+| 20_ci_local | `scripts/ci_local.sh`: replays the GitHub workflows locally (no Docker daemon). |
+| 21_robustness | Specialist robustness to JPEG/H.264, downscaling, noise and exposure (`docs/findings_robustness.md`). |
+| 22_specialist_v2_dev | Preregistered specialist v2 candidates on dev: none beat v1. |
+| 23_specialist_v2_test | No v2 config was selected, so no test evaluation ran (`docs/findings_v2.md`). |
+| 24_report_pdf | Report tightened to a 6 000-word main text plus appendices, printed to `docs/report.pdf` without TeX. |
+| 25_project_page | Static project page (`docs/site/`), blog post (`docs/blog.md`), manual Pages workflow. |
+| 26_demo_refresh | Demo video re-recorded with the final numbers; `tests/test_demo_media.py` checks every quoted number. |
+| 27_independent_review | Independent review round (`docs/review_round2.md`): scoring bugs in resumed runs fixed, new-user pass. |
+| 28_readme_v2 | README restyled after the benchmark's own README. |
+| 29_showcase_site | Interactive project page (charts from `data.json`, trace excerpts) with a value-by-value site test. |
+| 30_release_ready | Public-release preparation: hygiene scanner (tree and history), `docs/RELEASE_CHECKLIST.md`. |
+| 31_opus_extra_merge | Follow-ups merged: generalisation to `real_chart`/`reencode`, high vs medium effort (report 6.6, Appendix F). |
+| 32_opus_extra2_merge | Second follow-up batch: low effort, one frame, high effort on chart/re-encode (Table F3). |
+| 34_release_final | This task: everything regenerated and checked, abstract wording and demo script fixed, checklist refreshed, this handoff. |
+
+Queued after this task (task cards of the development loop, outside the repository; they run automatically when
+their preconditions hold):
+
+- **37_sol_view_merge** merges Sol's `view` arm once its queue finishes. This changes the test family's Holm
+  p-values again.
+- **38_seed_ensemble** is a preregistered 5-seed ensemble of the specialist. It makes **one new evaluation on the
+  test slice**, after committing a preregistration. Remove the task card if you do not want that.
+- **39_publish_audit** writes a strict pre-publication audit with a GO/NO-GO verdict
+  (`docs/PUBLISH_READINESS.md`).
+
+## Open issues that need your decision
+
+1. **Wait for Sol's `view` arm, or publish without it?** The docs are consistent either way: the arm is labelled
+   partial and excluded everywhere. Task 37 handles the merge if you wait.
+2. **Git history:** publish as is (recommended; no secrets, only workstation directory names and tool names in
+   old revisions and commit messages), squash, or rewrite with `git filter-repo`. See
+   `docs/RELEASE_CHECKLIST.md`, section 3. The two versions of the demo video already take about 15 MB of history.
+3. **Placeholders only you can fill:**
+   - your name in `CITATION.cff` (then run `make site`);
+   - the contact method in `CODE_OF_CONDUCT.md`;
+   - `OWNER` in the clone lines of `README.md` and `CONTRIBUTING.md`;
+   - the release date in `CHANGELOG.md`.
+4. **Recorded agent outputs and transcript excerpts** (`results/agent/`, `docs/site/data.json`,
+   `docs/error_analysis.md`): they ship without labels, but they discuss benchmark clips. Confirm that publishing
+   them fits CameraLogBench's CC BY-NC 4.0 terms.
+5. **Trained weights:** they are not published, so `camlog predict` needs a checkpoint that newcomers do not have.
+   Choose a licence and a host (release asset or the HF Hub), then set `WEIGHTS_URL` in `camlog/cli.py`.
+6. **Keep or delete** `scripts/legacy/*.sh` (provenance of every recorded run, with machine defaults) and
+   `docs/dev/README.md` (notes on how the repo was built).
+7. **Paid follow-ups**, if you want them (each costs subscription quota; see `docs/TODO.md`):
+   - a second Sol option order on dev;
+   - a repeat of the Opus `expert`/`full` arms for run-to-run variance;
+   - the tools arm with one frame on the test slice, to make the chart comparison controlled.
+
+The other open items, all non-blocking, are in `docs/TODO.md`.
+
+## Exact publish steps
+
+The full checklist with every checkbox is `docs/RELEASE_CHECKLIST.md`. This is the short path. Do not start
+until the loop has finished: it still pushes `main`.
+
+```bash
+git switch main && git pull
+# 1. Fill in the placeholders (open issue 3), then
+make site                                         # regenerates the BibTeX block from CITATION.cff
+ruff check camlog tests scripts && pytest -q      # gate
+make check-docs                                   # links, hygiene, model card, report, site
+python scripts/check_hygiene.py --history         # 0 failures expected
+scripts/ci_local.sh                               # full CI replay (optional; ~7 min, warm caches)
+git commit -am "Fill in release placeholders" && git push
+```
+
+2. On GitHub, in Settings:
+   - set the description, the website and the topics (text in the checklist, section 4);
+   - upload `docs/figures/social_preview.png` as the social preview;
+   - turn on private vulnerability reporting, Dependabot alerts and secret scanning;
+   - add the ruleset that protects `main`.
+3. Change the visibility to Public. Then open the repository logged out: the README, the CI badge, the mermaid
+   diagrams and *Cite this repository* should all render. Run the CI workflow once.
+4. Pages: set Source to *GitHub Actions*, run the `Pages` workflow, and open
+   `https://poker0423.github.io/camlog/site/`.
+5. Tag and release:
+
+   ```bash
+   git tag -a v0.1.0 -m "camlog 0.1.0" && git push origin v0.1.0     # starts release.yml (dists + GHCR image)
+   gh release edit v0.1.0 --notes-file docs/release_notes_v0.1.0.md
+   ```
+
+   Then make the `ghcr.io/poker0423/camlog` package public and add `## [Unreleased]` to `CHANGELOG.md`.
