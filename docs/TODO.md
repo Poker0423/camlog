@@ -387,13 +387,11 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   (placeholders in `CODE_OF_CONDUCT.md` / `CITATION.cff` / `OWNER`, review list, the history-scan findings, Pages,
   tag, release notes, settings) are in `docs/RELEASE_CHECKLIST.md`. Machine-specific agent runs from this checkout
   now need `CAMLOG_USAGE_PY` etc. set (`docs/dev/README.md`).
-- [ ] Sol on test (task 17): Sol's `view` arm was still waiting for Codex quota when this was analysed (answers for
-  233 of 323 clips in the 2026-12-11 snapshot). `results/agent/test__sol_med.*` ships that snapshot and
-  `make analysis` leaves the arm out (`TEST_EXCLUDE ?= sol:view`). When `queues/sol_test.sh` logs "DONE Sol
-  test queue": re-export (`python -m camlog.results export runs/test/test__sol_med.jsonl --out
-  results/agent/test__sol_med.jsonl`, then `verify`), run `make analysis TEST_EXCLUDE=` and `make report`, and
-  update the prose (the test family grows to 15 tests, so every p_Holm moves again). The official scorer report
-  `runs/test/test_report_sol_med.md` is written by that queue (and by `make report-tables`), not by task 17.
+- [x] Sol on test (task 17 -> task 37): the `view` arm finished on 2026-12-11 and is scored; the 15-test family,
+  `results/agent/test__sol_med.*` (re-exported, round trip verified) and the prose are updated (task 37).
+- [ ] Demo media (task 37): `docs/demo/demo.mp4` / `demo.gif` film the project page as it was before Sol's
+  `view` arm was merged (no Sol frames-only row, "only `full` and `expert` finished"). The narration in
+  `docs/demo/SCRIPT.md` is still true. Re-record with `make demo-media` (needs the checkpoints and Playwright).
 - [ ] Sol on test (task 17): the error analysis (`scripts/error_gallery.py`, `docs/error_analysis.md`) and the
   selective-prediction comparison (`camlog.selective --agent`) still read the Opus test records only; Sol's
   test traces are in `runs/test/traces_sol_med/`. Sol's unselective `undetermined` with tools (0.449 of Log clips)

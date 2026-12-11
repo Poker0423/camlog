@@ -30,7 +30,7 @@ alone? And do LLM agents do better when they can *measure* the frames instead of
 We split the real subset once, with a fixed seed and stratified by curve. 84<!-- num:dev_n_clips --> dev clips made every decision
 (prompts, tools, architectures, thresholds). The test slice of 265<!-- num:test_n_log --> Log and 58<!-- num:test_n_notlog --> graded clips was evaluated
 once. Each clip gets one score, CIs come from 10 000<!-- num:test_bootstrap --> clip-bootstrap resamples, comparisons are paired on the
-same clips, and p-values are Holm-adjusted over all 12<!-- num:test_n_pairs --> paired tests.
+same clips, and p-values are Holm-adjusted over all 15<!-- num:test_n_pairs --> paired tests.
 
 ## What worked
 
@@ -51,22 +51,28 @@ compare seed means.
 Claude Code session with its own MCP server. The `view` arm can only fetch frames. `full` adds code-value
 statistics, an eyedropper, the published curve table and a tool that decodes the frame with every candidate
 curve. `expert` adds the specialist. Claude Opus 5.5 goes from 0.104<!-- num:acc_opus_view --> to 0.166<!-- num:acc_opus_full --> to
-0.230 [0.185, 0.279]<!-- num:acc_opus_expert -->; frames only to `expert` is +0.126 [+0.070, +0.181]<!-- num:pair_expert_view --> (Holm p = 0.0012<!-- num:pair_expert_view_holm -->). The step from tools to tools + specialist alone (+0.064<!-- num:pair_expert_full -->) does not survive
-the Holm correction (p = 0.135<!-- num:pair_expert_full_holm -->), so "the specialist adds to the tools" is suggestive, not established.
+0.230 [0.185, 0.279]<!-- num:acc_opus_expert -->; frames only to `expert` is +0.126 [+0.070, +0.181]<!-- num:pair_expert_view --> (Holm p = 0.0015<!-- num:pair_expert_view_holm -->). The step from tools to tools + specialist alone (+0.064<!-- num:pair_expert_full -->) does not survive
+the Holm correction (p = 0.162<!-- num:pair_expert_full_holm -->), so "the specialist adds to the tools" is suggestive, not established.
 
 **The agent beats the tool it is given.** Opus with the specialist beats the exact checkpoint it calls by
 +0.072 [+0.038, +0.108]<!-- num:pair_expert_seed0 -->. When the two disagree, Opus is right on 47<!-- num:expert_disagree_llm_right --> calls, the specialist on
 9<!-- num:expert_disagree_specialist_right -->, and both are wrong on 106<!-- num:expert_disagree_both_wrong -->. The agent does not simply copy the hint.
 
-**A second vendor's model gets the same answer.** GPT-6.2 Sol ran the frozen protocol on the same test clips
-through the Codex CLI (one option order; its frames-only arm ran out of quota). With the specialist it scores
+**A second vendor's model gets the same answer with the specialist.** GPT-6.2 Sol ran the frozen protocol on the
+same test clips through the Codex CLI (one option order). With the specialist it scores
 0.223 [0.174, 0.275]<!-- num:acc_sol_expert -->; paired with Opus on the identical prompt, the difference is +0.011 [−0.026, +0.049]<!-- num:r0_pair_sol_opus_expert -->. The
-agent result is not a quirk of one model.
+agent-with-specialist result is not a quirk of one model.
 
 ## What did not work
 
+**"Tools help" is about Opus, not about LLMs.** From the frames alone Sol scores 0.238 [0.189, 0.291]<!-- num:acc_sol_view -->, the highest
+point estimate of any system and +0.134 [+0.085, +0.185]<!-- num:pair_sol_opus_view --> over Opus from frames. Sol's measurement tools cost it
+−0.087 [−0.125, −0.053]<!-- num:pair_sol_full_view --> (Holm p = 0.0015<!-- num:pair_sol_full_view_holm -->), and adding the specialist only wins that back. Much of Sol's frames-only
+accuracy sits on two curves (D-Log recall 0.81<!-- num:recall_sol_view_dlog -->, S-Log3 0.71<!-- num:recall_sol_view_slog3 -->), and S-Log3 is also its most common answer
+(0.272<!-- num:slog3_share_sol_view --> of Log clips against a gold share of 0.091<!-- num:test_gold_slog3_share -->), so part of that lead is a prior.
+
 **The middle step is not established.** Tools → tools + specialist is +0.064<!-- num:pair_expert_full --> (raw p = 0.027<!-- num:pair_expert_full_p -->, Holm
-0.135<!-- num:pair_expert_full_holm -->): plausible, but not a claim we can make.
+0.162<!-- num:pair_expert_full_holm -->): plausible, but not a claim we can make.
 
 **The specialist is close to a majority guess in top-1 accuracy.** Its value lies in macro recall
 (0.169<!-- num:macro_specialist --> against 0.077<!-- num:ref_majority_test_macro --> for always D-Log), in not-Log detection and in its use as a tool.
@@ -96,7 +102,7 @@ weakest of the five original seeds on the dev composite (0.175<!-- num:v2_codec_
    question gets a fresh MCP server that knows only its three frames and addresses them by number. No tool
    output or error message contains a path.
 2. **Pair, correct, and report what does not survive.** Paired tests on the same clips are much tighter than two
-   overlapping CIs. With twelve comparisons, a raw p of 0.027<!-- num:pair_expert_full_p --> is not a finding.
+   overlapping CIs. With fifteen comparisons, a raw p of 0.027<!-- num:pair_expert_full_p --> is not a finding.
 3. **Measure run-to-run variance, or say you did not.** We ran each arm once. Opus changes its answer between two
    orders of the same options on 93<!-- num:eg_flip_view -->, 113<!-- num:eg_flip_full --> and 53<!-- num:eg_flip_expert --> of 323 test clips (frames only, tools, +
    specialist). That is a lower bound on noise the bootstrap does not capture.

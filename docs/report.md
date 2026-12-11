@@ -10,13 +10,13 @@ CameraLogBench asks a system to name that curve from three frames, out of 17 opt
 its real footage, tuning on a dev slice and evaluating a held-out test slice once. A
 classifier trained only on synthetic renders of the published formulas reaches
 0.170 [0.133, 0.211]<!-- num:acc_specialist --> Log accuracy on 265<!-- num:test_n_log --> test Log clips (formula baseline 0.087<!-- num:acc_formula -->) and detects graded footage with
-0.971<!-- num:notlog_recall_specialist --> recall, yet its accuracy is barely above always answering the most frequent curve (0.162<!-- num:ref_majority_test -->). A
-Claude Opus 5.5 agent improves from 0.104<!-- num:acc_opus_view --> with frames only to 0.166<!-- num:acc_opus_full --> with measurement tools and to
-0.230 [0.185, 0.279]<!-- num:acc_opus_expert --> with the specialist as a tool, beating that checkpoint by +0.072<!-- num:pair_expert_seed0 --> (Holm p = 0.0022<!-- num:pair_expert_seed0_holm -->).
-GPT-6.2 Sol ties Opus on identical prompts (+0.011 [−0.026, +0.049]<!-- num:r0_pair_sol_opus_expert --> with the specialist). Opus never
-answers "cannot be determined" when the true curve is removed (0 of 530<!-- num:absent_calls_opus_view --> calls per arm), Sol abstains equally
-whether it is offered or not. More reasoning effort or more frames do not help; a colour chart in frame lifts tool-using Opus
-to 0.700<!-- num:gen_chart_full -->. The task remains unsolved.
+0.971<!-- num:notlog_recall_specialist --> recall, yet barely beats always answering the most frequent curve (0.162<!-- num:ref_majority_test -->). A
+Claude Opus 5.5 agent improves from 0.104<!-- num:acc_opus_view --> (frames only) to 0.166<!-- num:acc_opus_full --> (measurement tools) and
+0.230 [0.185, 0.279]<!-- num:acc_opus_expert --> with the specialist as a tool, beating that checkpoint by +0.072<!-- num:pair_expert_seed0 --> (Holm p = 0.0024<!-- num:pair_expert_seed0_holm -->).
+GPT-6.2 Sol ties Opus with the specialist (+0.011 [−0.026, +0.049]<!-- num:r0_pair_sol_opus_expert --> on identical prompts) but scores
+0.238<!-- num:acc_sol_view --> from frames alone; tools hurt it. Opus never answers "cannot be determined" when the true curve is
+removed (0 of 530<!-- num:absent_calls_opus_view --> calls per arm), Sol abstains equally whether it is offered or not. More effort or frames
+do not help; a colour chart in frame lifts tool-using Opus to 0.700<!-- num:gen_chart_full -->. The task remains unsolved.
 
 ## 1. Introduction
 
@@ -49,11 +49,10 @@ compare two complementary systems on the same held-out clips.
   conformal sets and a robustness study, with an honest account of how little the gain is in absolute terms.
 - **Tool-using LLM agents**: a harness that runs the official benchmark jobs through the Claude Code and Codex
   CLIs with a hermetic per-question Model Context Protocol (MCP) server ([Anthropic, 2024](#ref-anthropic2024mcp))
-  of measurement tools and, in one arm, the specialist. Tools help Opus (+0.062<!-- num:pair_full_view -->, Holm p = 0.014<!-- num:pair_full_view_holm -->), the
+  of measurement tools and, in one arm, the specialist. Tools help Opus (+0.062<!-- num:pair_full_view -->, Holm p = 0.016<!-- num:pair_full_view_holm -->), the
   largest gain over frames only comes with the specialist as a tool (+0.126<!-- num:pair_expert_view -->; its step over tools alone is not
   significant after the correction), and the agent adds value over the tool it is given. A second vendor's model,
-  GPT-6.2 Sol, run on the same held-out clips, is statistically indistinguishable from Opus in both arms it
-  completed.
+  GPT-6.2 Sol, ties Opus with tools but is far ahead from frames alone, where tools hurt it.
 - **A negative result on abstention**: Opus never abstains, with or without tools; GPT-6.2 Sol with tools abstains
   often but not selectively, and with the specialist rarely; the specialist's reject option detects a missing
   answer only weakly.
@@ -132,12 +131,12 @@ specialist); 95 % CIs come from 10 000<!-- num:test_bootstrap --> clip-bootstrap
 Resampling clips rather than calls matters, because the two option orders share frames
 ([Efron and Tibshirani, 1993](#ref-efron1993introduction)). Differences are paired on the same clips (two-sided
 bootstrap p, floored at 1/B), and all p-values of one report are Holm-Bonferroni adjusted
-([Holm, 1979](#ref-holm1979simple)): 12<!-- num:test_n_pairs --> test-slice and 15<!-- num:dev_n_pairs --> dev-slice tests, all reported (the two effort comparisons of
-Table D3 are a separate, unadjusted dev pilot). The test family has nine Opus/specialist tests and three GPT-6.2
-Sol tests; one family is the conservative choice, and adding Sol's tests raised every Opus p_Holm without changing
-any verdict at the 5 % level. Opus vs Sol is also re-tested on the option order both models ran
-(`docs/stats/test_r0.md`, its own family of 12<!-- num:r0_n_pairs --> tests). Because the bootstrap p is an approximation, a paired
-sign-flip permutation test on the same clip scores re-checks the twelve test-slice tests; it gives the same
+([Holm, 1979](#ref-holm1979simple)): 15<!-- num:test_n_pairs --> test-slice and 15<!-- num:dev_n_pairs --> dev-slice tests, all reported (the two effort comparisons of
+Table D3 are a separate, unadjusted dev pilot). The test family has nine Opus/specialist tests and six GPT-6.2
+Sol tests, all fixed in code before Sol ran; one family is the conservative choice; it raised every
+Opus p_Holm but changed no verdict at the 5 % level. Opus vs Sol is also re-tested on the option order
+both models ran (`docs/stats/test_r0.md`, its own family of 15<!-- num:r0_n_pairs --> tests). Because the bootstrap p is an approximation, a
+paired sign-flip permutation test on the same clip scores re-checks the 15 test-slice tests; it gives the same
 verdict at the 5 % level for every one of them, before and after Holm
 ([stats/permutation_test.md](stats/permutation_test.md)).
 Secondary metrics: top-2
@@ -200,16 +199,15 @@ official scorer. A usage guard pauses subscription backends near their caps.
 which on dev was not measurably worse and was cheaper (Appendix D). On the test slice Opus ran each medium arm once
 with two option orders per question (3528 recorded calls). Sol ran the three medium arms on dev with one option
 order and, later, the same frozen protocol on the test slice with one option order (order 0, which Opus also saw),
-arms in the order `expert`, `full`, `view` so that its subscription quota went to the headline arm first. The quota
-ran out during `view` (answers for 233<!-- num:sol_view_curve_clips --> of 323<!-- num:test_n_clips --> clips), so Sol's frames-only arm is not scored on test;
-scoring the clips it reached would compare systems on different clips.
+arms in the order `expert`, `full`, `view` so that its quota went to the headline arm first; with quota pauses the
+arms took ten days and cover all 323<!-- num:test_n_clips --> clips.
 
 ## 6. Results
 
 ### 6.1 Main result on the held-out test slice
 
 <!-- BEGIN table:report_main -->
-Held-out real test slice: 265 Log and 58 graded not-Log clips, one score per clip, 95 % clip-bootstrap CIs (10000 resamples). Opus rows average 2 option orders, GPT-6.2 Sol rows have 1 (order 0); Sol frames only is not scored (its run did not finish). Probe: share of `curve_absent` calls answered `undetermined` (the correct answer). Source: `docs/stats/test.json`; the two reference rows are computed from its gold counts.
+Held-out real test slice: 265 Log and 58 graded not-Log clips, one score per clip, 95 % clip-bootstrap CIs (10000 resamples). Opus rows average 2 option orders, GPT-6.2 Sol rows have 1 (order 0). Probe: share of `curve_absent` calls answered `undetermined` (the correct answer). Source: `docs/stats/test.json`; the two reference rows are computed from its gold counts.
 
 | system | Log acc | top-2 | macro recall | not-Log recall | probe: abstains | most common answer on Log clips |
 |---|---|---|---|---|---|---|
@@ -220,6 +218,7 @@ Held-out real test slice: 265 Log and 58 graded not-Log clips, one score per cli
 | Claude Opus 5.5, frames only | 0.104 [0.072, 0.138] | 0.268 [0.219, 0.319] | 0.071 | 0.698 [0.586, 0.810] | 0.000 | `sony_slog3` 45% |
 | Claude Opus 5.5, + measurement tools | 0.166 [0.128, 0.206] | 0.328 [0.277, 0.381] | 0.152 | 0.534 [0.414, 0.647] | 0.000 | `sony_slog3` 51% |
 | Claude Opus 5.5, + tools + specialist | 0.230 [0.185, 0.279] | 0.400 [0.345, 0.455] | 0.197 | 0.922 [0.845, 0.983] | 0.000 | `nikon_nlog` 14% |
+| GPT-6.2 Sol, frames only | 0.238 [0.189, 0.291] | 0.351 [0.294, 0.408] | 0.171 | 0.983 [0.948, 1.000] | 0.264 | `sony_slog3` 27% |
 | GPT-6.2 Sol, + measurement tools | 0.151 [0.109, 0.196] | 0.340 [0.283, 0.396] | 0.100 | 0.948 [0.879, 1.000] | 0.434 | `undetermined` 45% |
 | GPT-6.2 Sol, + tools + specialist | 0.223 [0.174, 0.275] | 0.358 [0.302, 0.419] | 0.188 | 0.983 [0.948, 1.000] | 0.121 | `nikon_nlog` 15% |
 <!-- END table:report_main -->
@@ -232,25 +231,27 @@ Three observations frame everything else. First, the task is hard: the best syst
 quarter of Log clips, and Opus with frames only (0.104<!-- num:acc_opus_view -->) is below always answering D-Log (0.162<!-- num:ref_majority_test -->), as the paper
 found for most models. Second, the specialist's accuracy (0.170<!-- num:acc_specialist -->) is close to that majority baseline; what
 separates it from a majority predictor is its macro recall (0.169<!-- num:macro_specialist --> against 0.077<!-- num:ref_majority_test_macro -->) and its not-Log detection.
-Third, only the agents with the specialist as a tool (Opus 0.230 [0.185, 0.279]<!-- num:acc_opus_expert -->, Sol 0.223 [0.174, 0.275]<!-- num:acc_sol_expert -->) have a CI
-entirely above the majority baseline.
+Third, only three systems have a CI entirely above the majority baseline: the agents with the specialist as a tool
+(Opus 0.230 [0.185, 0.279]<!-- num:acc_opus_expert -->, Sol 0.223 [0.174, 0.275]<!-- num:acc_sol_expert -->) and Sol from frames alone (0.238 [0.189, 0.291]<!-- num:acc_sol_view -->).
 
 ### 6.2 Paired comparisons
 
-Figure 2 shows all twelve paired tests of the test slice; Table A1 lists them with raw and Holm-adjusted p-values.
+Figure 2 shows all 15 paired tests of the test slice; Table A1 lists them with raw and Holm-adjusted p-values.
 
-- **Measurement tools help Opus.** Frames only → tools is +0.062<!-- num:pair_full_view --> (p = 0.0016<!-- num:pair_full_view_p -->, Holm 0.014<!-- num:pair_full_view_holm -->), and frames
-  only → tools + specialist +0.126<!-- num:pair_expert_view --> (p = 0.0001<!-- num:pair_expert_view_p -->, Holm 0.0012<!-- num:pair_expert_view_holm -->).
+- **Measurement tools help Opus.** Frames only → tools is +0.062<!-- num:pair_full_view --> (p = 0.0016<!-- num:pair_full_view_p -->, Holm 0.016<!-- num:pair_full_view_holm -->), and frames
+  only → tools + specialist +0.126<!-- num:pair_expert_view --> (p = 0.0001<!-- num:pair_expert_view_p -->, Holm 0.0015<!-- num:pair_expert_view_holm -->).
 - **The middle step is not established.** Tools → tools + specialist is +0.064<!-- num:pair_expert_full --> (p = 0.027<!-- num:pair_expert_full_p -->) for Opus and
-  +0.072<!-- num:pair_sol_expert_full --> (p = 0.014<!-- num:pair_sol_expert_full_p -->) for Sol; neither survives the correction (Holm 0.135<!-- num:pair_expert_full_holm --> and 0.097<!-- num:pair_sol_expert_full_holm -->).
-- **The specialist beats the formula baseline** (+0.083<!-- num:pair_specialist_formula -->, p = 0.0016<!-- num:pair_specialist_formula_p -->, Holm 0.014<!-- num:pair_specialist_formula_holm -->) and **ties Opus with
+  +0.072<!-- num:pair_sol_expert_full --> (p = 0.013<!-- num:pair_sol_expert_full_p -->) for Sol; neither survives the correction (Holm 0.162<!-- num:pair_expert_full_holm --> and 0.107<!-- num:pair_sol_expert_full_holm -->).
+- **The specialist beats the formula baseline** (+0.083<!-- num:pair_specialist_formula -->, p = 0.0016<!-- num:pair_specialist_formula_p -->, Holm 0.016<!-- num:pair_specialist_formula_holm -->) and **ties Opus with
   tools** (+0.004<!-- num:pair_specialist_full -->, p = 0.91<!-- num:pair_specialist_full_p -->) without any LLM call. Its edge over Opus with frames only (+0.066<!-- num:pair_specialist_view -->,
-  p = 0.020<!-- num:pair_specialist_view_p -->) does not survive Holm (0.119<!-- num:pair_specialist_view_holm -->).
+  p = 0.020<!-- num:pair_specialist_view_p -->) does not survive Holm (0.139<!-- num:pair_specialist_view_holm -->).
 - **The agent adds value over its tool.** Opus + specialist beats the exact checkpoint it was offered by
-  +0.072<!-- num:pair_expert_seed0 --> (p = 0.0002<!-- num:pair_expert_seed0_p -->, Holm 0.0022<!-- num:pair_expert_seed0_holm -->): it is right on 33<!-- num:pair_expert_seed0_better --> clips where the checkpoint is wrong and wrong on
+  +0.072<!-- num:pair_expert_seed0 --> (p = 0.0002<!-- num:pair_expert_seed0_p -->, Holm 0.0024<!-- num:pair_expert_seed0_holm -->): it is right on 33<!-- num:pair_expert_seed0_better --> clips where the checkpoint is wrong and wrong on
   5<!-- num:pair_expert_seed0_worse --> where it is right.
-- **Opus and Sol do not differ.** Against Opus's two-order mean, Sol − Opus is −0.015<!-- num:pair_sol_opus_full --> with tools and
+- **With tools, Opus and Sol do not differ.** Against Opus's two-order mean, Sol − Opus is −0.015<!-- num:pair_sol_opus_full --> with tools and
   −0.008<!-- num:pair_sol_opus_expert --> with the specialist (Holm 1.0 for both); Section 6.5 pairs them on identical prompts.
+- **From frames alone they do.** Sol − Opus is +0.134 [+0.085, +0.185]<!-- num:pair_sol_opus_view --> (Holm 0.0015<!-- num:pair_sol_opus_view_holm -->), and Sol's tools cost it
+  −0.087 [−0.125, −0.053]<!-- num:pair_sol_full_view --> (Holm 0.0015<!-- num:pair_sol_full_view_holm -->).
 
 ![Figure 2. Paired differences in Log accuracy on the test slice (95 % CIs).](figures/paired_differences.png)
 
@@ -284,9 +285,9 @@ nearly uninformative. Temperature scaling lowers the calibration error but canno
 
 
 **Opus vs Sol on the test slice.** Paired on option order 0, the identical prompt for both models, Sol − Opus is
-−0.011 [−0.064, +0.042]<!-- num:r0_pair_sol_opus_full --> with tools (p = 0.73<!-- num:r0_pair_sol_opus_full_p -->) and +0.011 [−0.026, +0.049]<!-- num:r0_pair_sol_opus_expert --> with the specialist (p = 0.62<!-- num:r0_pair_sol_opus_expert_p -->, Holm
-1.0<!-- num:r0_pair_sol_opus_expert_holm -->; Table D5). On that order Opus scores 0.162<!-- num:r0_acc_opus_full --> and 0.211<!-- num:r0_acc_opus_expert -->, a little below its two-order means. With the
-specialist the CI rules out a difference of more than about 0.05 in either direction, so the dev pilot's Sol lead
+−0.011 [−0.064, +0.042]<!-- num:r0_pair_sol_opus_full --> with tools (p = 0.72<!-- num:r0_pair_sol_opus_full_p -->) and +0.011 [−0.026, +0.049]<!-- num:r0_pair_sol_opus_expert --> with the specialist (p = 0.63<!-- num:r0_pair_sol_opus_expert_p -->, Holm
+1.0<!-- num:r0_pair_sol_opus_expert_holm -->; Table D5), but +0.140 [+0.087, +0.196]<!-- num:r0_pair_sol_opus_view --> from frames alone. On that order Opus scores 0.162<!-- num:r0_acc_opus_full --> and 0.211<!-- num:r0_acc_opus_expert -->, a little below its two-order means. With the
+specialist the CI rules out differences beyond about 0.05, so the dev pilot's Sol lead
 (below) does not hold up. The two models agree on 74 %<!-- num:r0_agree_expert --> of Log questions with the specialist, because both mostly
 follow it (Sol on 82 %<!-- num:sol_expert_agrees_specialist --> of Log clips; when they disagree Sol is right 21<!-- num:sol_expert_disagree_llm_right --> times, the specialist 4<!-- num:sol_expert_disagree_specialist_right -->), and on only
 21 %<!-- num:r0_agree_full --> with tools alone, where they fail differently: Opus falls back on S-Log3, Sol on `undetermined` (Section 7).
@@ -298,7 +299,7 @@ specialist, Table 1); not-Log recall was not among the paired tests.
 measurement tools in opposite directions: Opus improves, Sol gets worse because the tools make it abstain, answering
 `undetermined` in 29<!-- num:dev_sol_full_undet_on_log --> of 65 Log curve calls even though the true curve is offered. Neither model is clearly better
 (Sol − Opus with the specialist: +0.069 [0.000, 0.146]<!-- num:dev_pair_expert -->, Holm 0.69<!-- num:dev_pair_expert_holm -->). On test, Sol's specialist gain is less
-than half as large and does not survive the correction (Section 6.2). High reasoning effort is not measurably better
+than half as large and does not survive the correction; its frames-only lead and tool loss hold (Section 6.2). High reasoning effort is not measurably better
 for Opus (+0.023<!-- num:eff_pair_full --> with tools, p = 0.48<!-- num:eff_pair_full_p -->) but costs 0.176<!-- num:eff_cost_high_full --> instead of 0.118<!-- num:dev_cost_opus_full --> USD per call, which is why the test
 protocol uses medium effort. At medium effort Opus answers in a median 15.7<!-- num:dev_lat_opus_view --> to 23.4<!-- num:dev_lat_opus_full --> s per call; Sol makes about
 five times as many tool calls (median 31<!-- num:dev_tools_sol_full --> vs 6<!-- num:dev_tools_opus_full --> with tools). The specialist itself makes no LLM call.
@@ -321,8 +322,8 @@ In the traces the agent cites a black floor near code value 95 and a mid-grey ne
 several curves share, and then names S-Log3. The paper reports the same prior for 10 of 11 models. The specialist
 as a tool removes it: the expert arm's top answer share falls to 14 %<!-- num:top_share_opus_expert --> (prediction entropy 3.75<!-- num:entropy_opus_expert --> bits), and
 per-curve recall rises on curves the prior had absorbed (RED Log3G10, LogC3, C-Log3, N-Log; Table E1). GPT-6.2 Sol
-has the prior only weakly: with tools it answers S-Log3 on 0.136<!-- num:slog3_share_sol_full --> of Log clips against a gold share of
-0.091<!-- num:test_gold_slog3_share -->, and with the specialist both models stay below the gold share (Opus 0.058<!-- num:slog3_share_opus_expert -->, Sol 0.038<!-- num:slog3_share_sol_expert -->; Table D5).
+has a weaker prior: S-Log3 takes 0.272<!-- num:slog3_share_sol_view --> of its Log answers from frames only and 0.136<!-- num:slog3_share_sol_full --> with tools (gold share
+0.091<!-- num:test_gold_slog3_share -->); with the specialist both models stay below the gold share (Opus 0.058<!-- num:slog3_share_opus_expert -->, Sol 0.038<!-- num:slog3_share_sol_expert -->; Table D5).
 
 **Abstention failure.** No Opus arm answers `undetermined` on the probe (0 of 530<!-- num:absent_calls_opus_view --> calls per arm). This is not for
 lack of expressed doubt: in the expert arm, 353<!-- num:eg_expert_hedged_absent --> of the 530 probe answers state in words that the call is uncertain,
@@ -377,10 +378,9 @@ round did not beat the original on dev (Appendix B.1), so making the renderer ma
   cannot rule out that their training data include the public benchmark (frames and annotations are on the
   Hugging Face Hub). The low frames-only accuracy argues against memorised labels, but does not exclude
   contamination. The recorded outputs are the reference, not a rerun.
-- **Two LLMs, one incomplete.** Sol ran one option order on test (Opus two), so Opus vs Sol is paired on the
+- **Two LLMs, run differently.** Sol ran one option order on test (Opus two), so Opus vs Sol is paired on the
   shared order; Sol's per-clip scores come from one call instead of the mean of two, so they carry more
-  option-order noise. Sol's frames-only arm did
-  not finish, so the test slice cannot check its dev frames-only lead. Both are single runs of one model version
+  option-order noise. Sol's arms ran over ten days, Opus's in one pass; both are single runs of one model version
   each.
 - **Small follow-up subsets.** `reencode` has six scenes (scene-level CI, Opus with the specialist:
   0.201 [0.083, 0.396]<!-- num:gen_reenc_expert_scene_ci -->), `real_chart` 30 clips, and the specialist saw both in development.
@@ -426,7 +426,7 @@ is close to a majority-class guess; its value lies in macro recall, not-Log dete
 frontier LLM with frames only falls into a strong S-Log3 prior; measurement tools help, and the specialist as a
 tool gives the largest gain over frames only (its step over tools alone is not significant after correction), with
 the agent overruling the specialist correctly far more often than wrongly. A second vendor's model, GPT-6.2 Sol,
-lands on the same accuracy on the same clips, so the agent results are not specific to one model. The clearest gap
+matches it with the specialist but does as well from frames alone, where its tools hurt it. The clearest gap
 is abstention: Opus voices doubt in words but never says "cannot be determined", and neither a calibrated reject
 option on the specialist nor GPT-6.2 Sol's frequent abstentions with tools separate a missing answer from a hard
 one.
@@ -438,7 +438,7 @@ one.
   where it ignores a point hint.
 - **Fix the formula check**: add a not-Log candidate to `candidate_check` and report "no curve fits" explicitly,
   so that a display-referred black level stops pointing at D-Log M.
-- **Variance and breadth**: repeat each agent arm, finish Sol's frames-only arm, evaluate open-weight models through
+- **Variance and breadth**: repeat each agent arm, evaluate open-weight models through
   the OpenAI-compatible tool loop (implemented, no recorded results), and use the dataset's native 10-bit ProRes
   recordings.
 
@@ -489,22 +489,25 @@ one.
 ## Appendix A. All paired comparisons
 
 <!-- BEGIN table:report_pairs -->
-Paired differences in Log accuracy on the same clips; p is the two-sided paired bootstrap p (floored at 1/B), p (Holm) is Holm-Bonferroni adjusted over all 12 tests of the table. Source: `docs/stats/test.json`.
+Paired differences in Log accuracy on the same clips; p is the two-sided paired bootstrap p (floored at 1/B), p (Holm) is Holm-Bonferroni adjusted over all 15 tests of the table. Source: `docs/stats/test.json`.
 
 | a - b | difference [95 % CI] | p | p (Holm) | clips a better / b better |
 |---|---|---|---|---|
-| `opus:full - opus:view` | +0.062 [+0.025, +0.102] | 0.0016 | 0.0144 | 40 / 19 |
-| `opus:expert - opus:full` | +0.064 [+0.008, +0.121] | 0.0270 | 0.1350 | 50 / 33 |
-| `opus:expert - opus:view` | +0.126 [+0.070, +0.181] | 0.0001 | 0.0012 | 58 / 24 |
-| `opus:expert - specialist:seeds` | +0.060 [+0.025, +0.097] | 0.0004 | 0.0040 | 44 / 29 |
-| `opus:expert - specialist:camera_both` | +0.072 [+0.038, +0.108] | 0.0002 | 0.0022 | 33 / 5 |
-| `specialist:seeds - formula:formula` | +0.083 [+0.031, +0.135] | 0.0016 | 0.0144 | 60 / 21 |
+| `opus:full - opus:view` | +0.062 [+0.025, +0.102] | 0.0016 | 0.0160 | 40 / 19 |
+| `opus:expert - opus:full` | +0.064 [+0.008, +0.121] | 0.0270 | 0.1620 | 50 / 33 |
+| `opus:expert - opus:view` | +0.126 [+0.070, +0.181] | 0.0001 | 0.0015 | 58 / 24 |
+| `opus:expert - specialist:seeds` | +0.060 [+0.025, +0.097] | 0.0004 | 0.0044 | 44 / 29 |
+| `opus:expert - specialist:camera_both` | +0.072 [+0.038, +0.108] | 0.0002 | 0.0024 | 33 / 5 |
+| `specialist:seeds - formula:formula` | +0.083 [+0.031, +0.135] | 0.0016 | 0.0160 | 60 / 21 |
 | `opus:view - formula:formula` | +0.017 [-0.030, +0.066] | 0.5248 | 1.0000 | 35 / 23 |
-| `specialist:seeds - opus:view` | +0.066 [+0.013, +0.119] | 0.0198 | 0.1188 | 68 / 34 |
+| `specialist:seeds - opus:view` | +0.066 [+0.013, +0.119] | 0.0198 | 0.1386 | 68 / 34 |
 | `specialist:seeds - opus:full` | +0.004 [-0.056, +0.062] | 0.9054 | 1.0000 | 63 / 56 |
-| `sol:expert - sol:full` | +0.072 [+0.015, +0.125] | 0.0138 | 0.0966 | 37 / 18 |
-| `sol:full - opus:full` | -0.015 [-0.062, +0.032] | 0.5498 | 1.0000 | 28 / 34 |
-| `sol:expert - opus:expert` | -0.008 [-0.043, +0.028] | 0.7206 | 1.0000 | 16 / 23 |
+| `sol:full - sol:view` | -0.087 [-0.125, -0.053] | 0.0001 | 0.0015 | 2 / 25 |
+| `sol:expert - sol:full` | +0.072 [+0.015, +0.128] | 0.0134 | 0.1072 | 37 / 18 |
+| `sol:expert - sol:view` | -0.015 [-0.075, +0.045] | 0.6860 | 1.0000 | 34 / 38 |
+| `sol:view - opus:view` | +0.134 [+0.085, +0.185] | 0.0001 | 0.0015 | 51 / 13 |
+| `sol:full - opus:full` | -0.015 [-0.060, +0.030] | 0.5448 | 1.0000 | 28 / 34 |
+| `sol:expert - opus:expert` | -0.008 [-0.043, +0.028] | 0.7162 | 1.0000 | 16 / 23 |
 <!-- END table:report_pairs -->
 
 *Table A1. All paired tests on the test slice.*
@@ -678,8 +681,8 @@ Paired differences in Log accuracy on the same clips; p is the two-sided paired 
 
 Sol's specialist gain is 12<!-- num:dev_pair_sol_expert_full_better --> clips better and 0<!-- num:dev_pair_sol_expert_full_worse --> worse. With tools Opus improves (+0.077<!-- num:dev_pair_opus_full_view -->, p = 0.033<!-- num:dev_pair_opus_full_view_p -->, Holm
 0.39<!-- num:dev_pair_opus_full_view_holm -->) and Sol gets worse (−0.077<!-- num:dev_pair_sol_full_view -->, p = 0.010<!-- num:dev_pair_sol_full_view_p -->, Holm 0.13<!-- num:dev_pair_sol_full_view_holm -->). On identical prompts (option order 0 only), Sol − Opus
-with the specialist is +0.077<!-- num:dev_r0_pair_expert --> (p = 0.066<!-- num:dev_r0_pair_expert_p -->). Sol abstains on the probe (0.508<!-- num:dev_absent_sol_full --> with tools), unlike Opus
-(0.000<!-- num:dev_absent_opus_full -->), but almost as often when the answer *is* offered, so its abstention does not separate the two cases.
+with the specialist is +0.077<!-- num:dev_r0_pair_expert --> (p = 0.066<!-- num:dev_r0_pair_expert_p -->). Sol's abstention on dev (Table D1, Section 6.5)
+matches the test pattern (Section 7).
 
 <!-- BEGIN table:report_effort -->
 Claude Opus 5.5 on the dev slice at two reasoning efforts (same prompt version, same harness; the high-effort queue ran `view` / `measure` / `full`, the medium one `view` / `full` / `expert`). 65 Log and 19 not-Log clips, 2 option orders, 95 % clip-bootstrap CIs. Source: `docs/stats/report_effort.json` (from `runs/agent/dev__opus.jsonl`, `dev__opus_med.jsonl`).
@@ -727,10 +730,11 @@ tool calls (median 5<!-- num:dev_tools_opus_expert -->). Sol's tool calls are mo
 ### D.1 Opus vs GPT-6.2 Sol on the test slice
 
 <!-- BEGIN table:report_test_models -->
-Claude Opus 5.5 vs GPT-6.2 Sol on the held-out test slice (265 Log clips), both at medium effort. Sol ran one option order (order 0), so the comparison is paired on that order, the identical prompt for both models; the Opus column with 2 orders is the headline number of Table 1. p (Holm) is adjusted over the 12 tests of `docs/stats/test_r0.md`; *same answer* is the share of Log questions where both models chose the same option; Sol frames only is not scored (its run did not finish). Source: `docs/stats/test_r0.json` and `docs/stats/test.json`.
+Claude Opus 5.5 vs GPT-6.2 Sol on the held-out test slice (265 Log clips), both at medium effort. Sol ran one option order (order 0), so the comparison is paired on that order, the identical prompt for both models; the Opus column with 2 orders is the headline number of Table 1. p (Holm) is adjusted over the 15 tests of `docs/stats/test_r0.md`; *same answer* is the share of Log questions where both models chose the same option. Source: `docs/stats/test_r0.json` and `docs/stats/test.json`.
 
 | arm | Opus Log acc (2 orders) | Opus Log acc (order 0) | Sol Log acc (order 0) | Sol − Opus (order 0) | p (Holm) | same answer |
 |---|---|---|---|---|---|---|
+| frames only | 0.104 [0.072, 0.138] | 0.098 [0.064, 0.136] | 0.238 [0.189, 0.291] | +0.140 [+0.087, +0.196] | 0.0015 | 0.208 |
 | + measurement tools | 0.166 [0.128, 0.206] | 0.162 [0.121, 0.208] | 0.151 [0.109, 0.196] | -0.011 [-0.064, +0.042] | 1.0000 | 0.211 |
 | + tools + specialist | 0.230 [0.185, 0.279] | 0.211 [0.166, 0.264] | 0.223 [0.174, 0.275] | +0.011 [-0.026, +0.049] | 1.0000 | 0.743 |
 
@@ -741,6 +745,7 @@ Answers on Log clips when the true curve is offered (order 0): share answered `s
 | Claude Opus 5.5, frames only | 0.389 [0.328, 0.449] | 0.000 [0.000, 0.000] |
 | Claude Opus 5.5, + measurement tools | 0.543 [0.483, 0.604] | 0.000 [0.000, 0.000] |
 | Claude Opus 5.5, + tools + specialist | 0.075 [0.045, 0.109] | 0.000 [0.000, 0.000] |
+| GPT-6.2 Sol, frames only | 0.272 [0.219, 0.325] | 0.260 [0.208, 0.313] |
 | GPT-6.2 Sol, + measurement tools | 0.136 [0.098, 0.177] | 0.449 [0.389, 0.509] |
 | GPT-6.2 Sol, + tools + specialist | 0.038 [0.015, 0.060] | 0.000 [0.000, 0.000] |
 <!-- END table:report_test_models -->

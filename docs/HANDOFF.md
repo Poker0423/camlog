@@ -8,14 +8,13 @@ released or uploaded. The development loop pushed `main` of the private reposito
 ## State at 2026-12-11
 
 - **Results merged:** every complete experiment arm in `runs/` is merged into `docs/stats/`, the report, the
-  README, the project page and the model card. Since the last merge task (32) no experiment has finished. The Sol
-  test file was last written at 08:13, before task 17 took its snapshot, and the Opus follow-up queue was done on
-  12-06.
-- **Partial run:** GPT-6.2 Sol's frames-only (`view`) arm on the test slice. It has `curve` answers for
-  233<!-- num:sol_view_curve_clips --> of 323<!-- num:test_n_clips --> clips (431 of 588 questions with `curve_absent`), and its queue
-  is still waiting for Codex quota (STATUS.md, paused until 12-11 12:13). That arm is excluded from scoring
-  everywhere (`TEST_EXCLUDE ?= sol:view` in the Makefile, "not scored" in `docs/stats/test.md`). Sol's `full` and
-  `expert` arms are complete. Task 37 merges the arm automatically once STATUS.md logs `DONE Sol test queue`.
+  README, the project page and the model card. Both agent queues are done: the Opus follow-ups on 12-06, the Sol
+  test run on 12-11 (below).
+- **Sol on test, complete (update by task 37):** GPT-6.2 Sol's queue logged `DONE Sol test queue` at 12-11
+  17:41; all three arms answered every question on all 323<!-- num:test_n_clips --> clips. Task 37 scored the frames-only (`view`) arm,
+  regenerated the statistics, figures, tables, page and model card, and re-exported `results/agent/test__sol_med`.
+  The Holm family of the test slice is now the 15<!-- num:test_n_pairs --> tests fixed in `camlog.analysis.DEFAULT_PAIRS` on 12-01; the
+  larger family raised every adjusted p but changed no verdict at the 5 % level.
 - **Opus follow-ups:** all complete (high effort on the test slice; low effort; one frame; chart and re-encode
   subsets at medium and high effort). One caveat: low effort gave a valid answer to only
   39.5 %<!-- num:efft_cov_low --> of its questions, because it mostly answered without viewing a frame. The protocol counts
@@ -43,14 +42,18 @@ Sources: `docs/stats/test.md`, `test_r0.md`, `effort_test.md`, `frames_test.md` 
 | Opus 5.5, frames only | 0.104 [0.072, 0.138]<!-- num:acc_opus_view --> |
 | Opus 5.5 + measurement tools | 0.166 [0.128, 0.206]<!-- num:acc_opus_full --> |
 | **Opus 5.5 + tools + specialist** | **0.230 [0.185, 0.279]<!-- num:acc_opus_expert -->** |
+| GPT-6.2 Sol, frames only | 0.238 [0.189, 0.291]<!-- num:acc_sol_view --> |
 | GPT-6.2 Sol + tools | 0.151 [0.109, 0.196]<!-- num:acc_sol_full --> |
 | GPT-6.2 Sol + tools + specialist | 0.223 [0.174, 0.275]<!-- num:acc_sol_expert --> |
 | Always the most frequent curve | 0.162<!-- num:ref_majority_test --> |
 
-- Opus gains +0.126 [+0.070, +0.181]<!-- num:pair_expert_view --> from frames only to tools + specialist (Holm p = 0.0012<!-- num:pair_expert_view_holm -->).
-  The step from tools to tools + specialist is not significant after correction (Holm p = 0.135<!-- num:pair_expert_full_holm -->).
+- Opus gains +0.126 [+0.070, +0.181]<!-- num:pair_expert_view --> from frames only to tools + specialist (Holm p = 0.0015<!-- num:pair_expert_view_holm -->).
+  The step from tools to tools + specialist is not significant after correction (Holm p = 0.162<!-- num:pair_expert_full_holm -->).
 - Sol ties Opus on identical prompts: Sol − Opus is +0.011 [-0.026, +0.049]<!-- num:r0_pair_sol_opus_expert --> with the specialist and
   -0.011 [-0.064, +0.042]<!-- num:r0_pair_sol_opus_full --> with tools only.
+- From the frames alone Sol is far ahead of Opus: +0.140 [+0.087, +0.196]<!-- num:r0_pair_sol_opus_view --> on identical prompts (Holm p = 0.0015<!-- num:r0_pair_sol_opus_view_holm -->).
+  Tools make Sol worse, −0.087 [−0.125, −0.053]<!-- num:pair_sol_full_view -->, and the specialist only wins that back, so "tools help" holds for
+  Opus only (`docs/findings_test.md`, finding 10).
 - The specialist detects graded not-Log footage with 0.971<!-- num:notlog_recall_specialist --> recall.
 - Abstention fails for both models. Opus never answers `undetermined` when the true curve is removed (0 of
   530<!-- num:absent_calls_opus_view --> calls per arm). Sol with tools abstains on 0.434<!-- num:absent_sol_full --> of those calls, but also on
@@ -86,7 +89,7 @@ All tasks were merged into `main` unless noted. Each task's detail is in its com
 | 14_hiring_review | Hiring-manager review (`docs/review_notes.md`) and its top fixes (`--formula-only`, safe checkpoint loading). |
 | 15_specialist_ablations | 5-seed spread, data scaling, temperature calibration (dev only, GPU). |
 | 16_error_gallery | Error analysis of the agent traces: failure taxonomy and a seeded 12-case gallery (`docs/error_analysis.md`). |
-| 17_sol_test_merge | Sol on the test slice merged (`full` and `expert`; `view` excluded as partial), 12-test Holm family, Table D5. |
+| 17_sol_test_merge | Sol on the test slice merged (`full` and `expert`; `view` was still running), 12-test Holm family, Table D5. |
 | 18_number_consistency | Number markers in the prose, mapped to `docs/stats` by `docs/numbers.yml` and checked by `tests/test_docs_numbers.py`. |
 | 19_final_pass | Skipped: superseded by task 34 after the loop stalled. |
 | 20_ci_local | `scripts/ci_local.sh`: replays the GitHub workflows locally (no Docker daemon). |
@@ -103,12 +106,12 @@ All tasks were merged into `main` unless noted. Each task's detail is in its com
 | 31_opus_extra_merge | Follow-ups merged: generalisation to `real_chart`/`reencode`, high vs medium effort (report 6.6, Appendix F). |
 | 32_opus_extra2_merge | Second follow-up batch: low effort, one frame, high effort on chart/re-encode (Table F3). |
 | 34_release_final | This task: everything regenerated and checked, abstract wording and demo script fixed, checklist refreshed, this handoff. |
+| 37_sol_view_merge | Sol's finished `view` arm scored on test (15-test Holm family), all generated docs and the shipped Sol record refreshed. |
 
 Queued after this task (task cards of the development loop, outside the repository; they run automatically when
 their preconditions hold):
 
-- **37_sol_view_merge** merges Sol's `view` arm once its queue finishes. This changes the test family's Holm
-  p-values again.
+- **37_sol_view_merge** (done): Sol's `view` arm merged, see the state section above.
 - **38_seed_ensemble** (done): a preregistered 5-seed ensemble of the specialist, evaluated once on the
   recorded test predictions after the preregistration was committed. The criterion was not met (no
   demonstrated gain over the 3-seed mean), so nothing changed in the headline; see
@@ -118,24 +121,22 @@ their preconditions hold):
 
 ## Open issues that need your decision
 
-1. **Wait for Sol's `view` arm, or publish without it?** The docs are consistent either way: the arm is labelled
-   partial and excluded everywhere. Task 37 handles the merge if you wait.
-2. **Git history:** publish as is (recommended; no secrets, only workstation directory names and tool names in
+1. **Git history:** publish as is (recommended; no secrets, only workstation directory names and tool names in
    old revisions and commit messages), squash, or rewrite with `git filter-repo`. See
    `docs/RELEASE_CHECKLIST.md`, section 3. The two versions of the demo video already take about 15 MB of history.
-3. **Placeholders only you can fill:**
+2. **Placeholders only you can fill:**
    - your name in `CITATION.cff` (then run `make site`);
    - the contact method in `CODE_OF_CONDUCT.md`;
    - `OWNER` in the clone lines of `README.md` and `CONTRIBUTING.md`;
    - the release date in `CHANGELOG.md`.
-4. **Recorded agent outputs and transcript excerpts** (`results/agent/`, `docs/site/data.json`,
+3. **Recorded agent outputs and transcript excerpts** (`results/agent/`, `docs/site/data.json`,
    `docs/error_analysis.md`): they ship without labels, but they discuss benchmark clips. Confirm that publishing
    them fits CameraLogBench's CC BY-NC 4.0 terms.
-5. **Trained weights:** they are not published, so `camlog predict` needs a checkpoint that newcomers do not have.
+4. **Trained weights:** they are not published, so `camlog predict` needs a checkpoint that newcomers do not have.
    Choose a licence and a host (release asset or the HF Hub), then set `WEIGHTS_URL` in `camlog/cli.py`.
-6. **Keep or delete** `scripts/legacy/*.sh` (provenance of every recorded run, with machine defaults) and
+5. **Keep or delete** `scripts/legacy/*.sh` (provenance of every recorded run, with machine defaults) and
    `docs/dev/README.md` (notes on how the repo was built).
-7. **Paid follow-ups**, if you want them (each costs subscription quota; see `docs/TODO.md`):
+6. **Paid follow-ups**, if you want them (each costs subscription quota; see `docs/TODO.md`):
    - a second Sol option order on dev;
    - a repeat of the Opus `expert`/`full` arms for run-to-run variance;
    - the tools arm with one frame on the test slice, to make the chart comparison controlled.
@@ -149,7 +150,7 @@ until the loop has finished: it still pushes `main`.
 
 ```bash
 git switch main && git pull
-# 1. Fill in the placeholders (open issue 3), then
+# 1. Fill in the placeholders (open issue 2), then
 make site                                         # regenerates the BibTeX block from CITATION.cff
 ruff check camlog tests scripts && pytest -q      # gate
 make check-docs                                   # links, hygiene, model card, report, site

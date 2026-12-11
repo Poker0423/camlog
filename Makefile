@@ -211,9 +211,9 @@ need-analysis-inputs = @missing=; for f in $(ANALYSIS_INPUTS); do [ -f "$$f" ] |
 	echo "See 'Rebuilding the docs tables' in docs/REPRODUCE.md."; exit 1; fi
 
 # Opus ran 2 option orders on test, GPT-6.2 Sol 1 (order 0). test = Opus averaged over both orders; test_r0 = order 0
-# only, the identical prompt for both models (the pairing for Opus vs Sol). Sol's `view` arm ran out of quota before
-# it finished, so it is not scored (TEST_EXCLUDE; empty it once the arm is complete).
-TEST_EXCLUDE ?= sol:view
+# only, the identical prompt for both models (the pairing for Opus vs Sol). All three arms of both models are complete;
+# TEST_EXCLUDE=sys:arm drops an unfinished arm from the scores (empty by default).
+TEST_EXCLUDE ?=
 TEST_ANALYSIS = $(PYTHON) -m camlog.analysis --split test \
     --agent $(RUNS)/test/test__opus_med.jsonl $(RUNS)/test/test__sol_med.jsonl \
     $(if $(TEST_EXCLUDE),--exclude $(TEST_EXCLUDE)) \

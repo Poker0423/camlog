@@ -21,7 +21,7 @@ No benchmark image is included.
 | run | model, effort | arms | calls (plain + sealed) | split |
 |---|---|---|---|---|
 | `test__opus_med` | Claude Opus 5.5, medium | view, full, expert | 3528 (1938 + 1590) | real_test (held out, run once) |
-| `test__sol_med` | GPT-6.2 Sol, medium | expert, full, view (view incomplete) | 1607 (879 + 728) | real_test (held out, one option order) |
+| `test__sol_med` | GPT-6.2 Sol, medium | expert, full, view | 1764 (969 + 795) | real_test (held out, one option order) |
 | `test__opus_high` | Claude Opus 5.5, high | expert, full, view | 3528 (1938 + 1590) | real_test (follow-up after the main evaluation, nothing selected) |
 | `test__opus_low` | Claude Opus 5.5, low | expert | 2868 (1516 + 1352) | real_test (follow-up; valid answers to 464 of 1176 questions, the rest are rejected calls) |
 | `test__opus_med_single` | Claude Opus 5.5, medium, middle frame only | expert | 1176 (646 + 530) | real_test (follow-up, frame-input ablation) |
@@ -32,8 +32,8 @@ No benchmark image is included.
 | `dev__sol_med` | GPT-6.2 Sol, medium | view, full, expert | 447 (252 + 195) | real_dev (one option order) |
 
 Arms: `view` = frames only, `measure`/`full` = plus measurement tools, `expert` = plus the specialist as a tool.
-31.3 MB in total. `test__sol_med` is a snapshot taken on 2026-12-11 while its `view` arm was still waiting for
-subscription quota (answers for 233 of 323 clips); `make analysis` leaves that arm out (`TEST_EXCLUDE`).
+31.6 MB in total. `test__sol_med` is the complete run (all three arms, every clip), exported after its queue
+finished on 2026-12-11.
 
 Restore the full records from your own copy of the dataset (`make agent-results` does this for all ten runs;
 needs `pip install 'camlog[results]'`):

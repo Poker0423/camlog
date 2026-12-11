@@ -11,7 +11,8 @@ the specialist), so every comparison is paired on the same clips and the bootstr
 Writes <out>.json (all numbers) and <out>.md (report tables). ``--usage`` adds per-system coverage (missing and
 failed calls), latency, tool-call and token statistics read from the agent records; ``--rotation N`` keeps only
 option order N of the LLM arms (to compare a one-order run with a two-order run on identical prompts);
-``--exclude sol:view`` drops a system that did not finish (a partial arm would be scored on a biased clip subset).
+``--exclude SYSTEM`` (e.g. ``sol:view``) drops a system that did not finish (a partial arm would be scored on a
+biased clip subset).
 """
 from __future__ import annotations
 

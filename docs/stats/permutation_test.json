@@ -8,49 +8,49 @@
    "diff": 0.062264150943396226,
    "n": 265,
    "p_boot": 0.0016,
-   "p_boot_holm": 0.014400000000000001,
+   "p_boot_holm": 0.016,
    "p_perm": 0.0025299747002529975,
-   "p_perm_holm": 0.02023979760202398
+   "p_perm_holm": 0.02276977230227698
   },
   "opus:expert - opus:full": {
    "diff": 0.06415094339622641,
    "n": 265,
    "p_boot": 0.027,
-   "p_boot_holm": 0.135,
+   "p_boot_holm": 0.162,
    "p_perm": 0.03173968260317397,
-   "p_perm_holm": 0.15869841301586984
+   "p_perm_holm": 0.1904380956190438
   },
   "opus:expert - opus:view": {
    "diff": 0.12641509433962264,
    "n": 265,
    "p_boot": 0.0001,
-   "p_boot_holm": 0.0012000000000000001,
+   "p_boot_holm": 0.0015,
    "p_perm": 9.99990000099999e-06,
-   "p_perm_holm": 0.00011999880001199988
+   "p_perm_holm": 0.00014999850001499987
   },
   "opus:expert - specialist:seeds": {
    "diff": 0.06037735849056605,
    "n": 265,
    "p_boot": 0.0004,
-   "p_boot_holm": 0.004,
+   "p_boot_holm": 0.0044,
    "p_perm": 0.0010699893001069989,
-   "p_perm_holm": 0.010699893001069988
+   "p_perm_holm": 0.011769882301176987
   },
   "opus:expert - specialist:camera_both": {
    "diff": 0.07169811320754717,
    "n": 265,
    "p_boot": 0.0002,
-   "p_boot_holm": 0.0022,
+   "p_boot_holm": 0.0024000000000000002,
    "p_perm": 5.999940000599994e-05,
-   "p_perm_holm": 0.0006599934000659993
+   "p_perm_holm": 0.0007199928000719993
   },
   "specialist:seeds - formula:formula": {
    "diff": 0.08301886792452828,
    "n": 265,
    "p_boot": 0.0016,
-   "p_boot_holm": 0.014400000000000001,
+   "p_boot_holm": 0.016,
    "p_perm": 0.0017399826001739983,
-   "p_perm_holm": 0.015659843401565985
+   "p_perm_holm": 0.017399826001739983
   },
   "opus:view - formula:formula": {
    "diff": 0.016981132075471698,
@@ -64,9 +64,9 @@
    "diff": 0.06603773584905659,
    "n": 265,
    "p_boot": 0.0198,
-   "p_boot_holm": 0.11880000000000002,
+   "p_boot_holm": 0.1386,
    "p_perm": 0.01995980040199598,
-   "p_perm_holm": 0.1197588024119759
+   "p_perm_holm": 0.13971860281397186
   },
   "specialist:seeds - opus:full": {
    "diff": 0.0037735849056603674,
@@ -76,28 +76,52 @@
    "p_perm": 0.917230827691723,
    "p_perm_holm": 1.0
   },
+  "sol:full - sol:view": {
+   "diff": -0.08679245283018867,
+   "n": 265,
+   "p_boot": 0.0001,
+   "p_boot_holm": 0.0015,
+   "p_perm": 9.99990000099999e-06,
+   "p_perm_holm": 0.00014999850001499987
+  },
   "sol:expert - sol:full": {
    "diff": 0.07169811320754717,
    "n": 265,
-   "p_boot": 0.0138,
-   "p_boot_holm": 0.09659999999999999,
-   "p_perm": 0.013869861301386986,
-   "p_perm_holm": 0.0970890291097089
+   "p_boot": 0.0134,
+   "p_boot_holm": 0.1072,
+   "p_perm": 0.014669853301466985,
+   "p_perm_holm": 0.11735882641173588
+  },
+  "sol:expert - sol:view": {
+   "diff": -0.01509433962264151,
+   "n": 265,
+   "p_boot": 0.686,
+   "p_boot_holm": 1.0,
+   "p_perm": 0.7262427375726243,
+   "p_perm_holm": 1.0
+  },
+  "sol:view - opus:view": {
+   "diff": 0.1339622641509434,
+   "n": 265,
+   "p_boot": 0.0001,
+   "p_boot_holm": 0.0015,
+   "p_perm": 9.99990000099999e-06,
+   "p_perm_holm": 0.00014999850001499987
   },
   "sol:full - opus:full": {
    "diff": -0.01509433962264151,
    "n": 265,
-   "p_boot": 0.5498,
+   "p_boot": 0.5448,
    "p_boot_holm": 1.0,
-   "p_perm": 0.5715242847571524,
+   "p_perm": 0.5691043089569104,
    "p_perm_holm": 1.0
   },
   "sol:expert - opus:expert": {
    "diff": -0.007547169811320755,
    "n": 265,
-   "p_boot": 0.7206,
+   "p_boot": 0.7162,
    "p_boot_holm": 1.0,
-   "p_perm": 0.7620723792762072,
+   "p_perm": 0.7626323736762632,
    "p_perm_holm": 1.0
   }
  }
