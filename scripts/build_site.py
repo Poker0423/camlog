@@ -253,10 +253,12 @@ def ablation_data(stats_dir: Path) -> dict[str, Any]:
                   "acc": r["real_dev"]["acc"], "synth": r["synth_scene"]["acc"]} for r in abl["runs"]],
         "scaling": [{"fraction": r["fraction"], "panoramas": r["n_panoramas"], "acc": r["real_dev"]["acc"],
                      "synth": r["synth_scene"]["acc"]} for r in scale["rows"]],
-        # the follow-up high-effort run on the test slice (python -m camlog.followup effort), paired with medium
-        "effort": {"split": "test", "n_log": effort["n_log"],
+        # the follow-up low- and high-effort runs on the test slice (python -m camlog.followup effort), paired with
+        # medium; "answered" is the share of questions with a valid answer (a failed one is scored as wrong)
+        "effort": {"split": "test", "n_log": effort["n_log"], "levels": effort["levels"],
                    "systems": {k: v["log_acc"] for k, v in effort["systems"].items()},
                    "cost": {k: _r(u["cost_usd"]["mean"]) for k, u in effort["usage"].items()},
+                   "answered": {k: _r(c["answered_share"]) for k, c in effort["coverage"].items()},
                    "pairs": [dict(name=k, **{f: v[f] for f in ("diff", "lo", "hi", "p_holm")})
                              for k, v in effort["pairs"].items()]},
         "seed_spread": {k: seeds["sets"][k]["acc"]["values"] for k in ("real_dev", "real_test")},

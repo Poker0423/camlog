@@ -3,6 +3,9 @@
  "efforts": [
   "medium"
  ],
+ "other_efforts": [
+  "opus@high:expert"
+ ],
  "frames_modes": [
   "single"
  ],
@@ -1284,6 +1287,264 @@
       "view_frame": {
        "mean": 1.0,
        "share": 1.0
+      }
+     }
+    }
+   },
+   "other_efforts": {
+    "opus@high:expert": {
+     "base": "opus:expert",
+     "base_effort": "medium",
+     "effort": "high",
+     "system": {
+      "n_calls": 60,
+      "errors": 0,
+      "log_acc": [
+       0.7,
+       0.55,
+       0.85
+      ],
+      "log_top2": [
+       0.7833333333333333,
+       0.6333333333333333,
+       0.9166666666666666
+      ],
+      "log_family": [
+       0.75,
+       0.6,
+       0.8833333333333333
+      ],
+      "log_false_notlog": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "log_undetermined": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "log_prior": [
+       0.06666666666666667,
+       0.0,
+       0.15
+      ],
+      "notlog_recall": null,
+      "macro_recall": 0.4166666666666667,
+      "per_curve": {
+       "arri_logc4": 1.0,
+       "canon_clog3": 1.0,
+       "nikon_nlog": 1.0,
+       "fuji_flog2c": 0.0,
+       "arri_logc3": 0.0,
+       "dji_dlog": 0.0,
+       "sony_slog3": 0.0,
+       "red_log3g10": 0.5,
+       "apple_log": 1.0,
+       "apple_log2": 0.0,
+       "bmd_film_gen5": 0.5,
+       "canon_clog2": 0.0
+      },
+      "top_confusions": [
+       [
+        "sony_slog3",
+        "fuji_flog2",
+        3,
+        0.75
+       ],
+       [
+        "canon_clog2",
+        "arri_logc3",
+        3,
+        0.75
+       ],
+       [
+        "dji_dlog",
+        "sony_slog3",
+        2,
+        1.0
+       ],
+       [
+        "apple_log2",
+        "apple_log",
+        2,
+        1.0
+       ],
+       [
+        "fuji_flog2c",
+        "fuji_flog2",
+        1,
+        0.5
+       ],
+       [
+        "fuji_flog2c",
+        "arri_logc3",
+        1,
+        0.5
+       ],
+       [
+        "arri_logc3",
+        "sony_slog3",
+        1,
+        0.5
+       ],
+       [
+        "arri_logc3",
+        "fuji_flog2",
+        1,
+        0.5
+       ]
+      ],
+      "bias": {
+       "top": [
+        [
+         "arri_logc4",
+         32
+        ],
+        [
+         "fuji_flog2",
+         5
+        ],
+        [
+         "arri_logc3",
+         5
+        ]
+       ],
+       "top_share": 0.5333333333333333,
+       "entropy_bits": 2.3199025797939585,
+       "n_distinct": 9
+      },
+      "rotation_consistency": 0.8,
+      "confusion": {
+       "arri_logc4|arri_logc4": 30,
+       "canon_clog3|canon_clog3": 4,
+       "nikon_nlog|nikon_nlog": 4,
+       "fuji_flog2c|fuji_flog2": 1,
+       "fuji_flog2c|arri_logc3": 1,
+       "arri_logc3|sony_slog3": 1,
+       "arri_logc3|fuji_flog2": 1,
+       "dji_dlog|sony_slog3": 2,
+       "sony_slog3|fuji_flog2": 3,
+       "red_log3g10|arri_logc4": 1,
+       "sony_slog3|arri_logc3": 1,
+       "apple_log|apple_log": 2,
+       "red_log3g10|red_log3g10": 1,
+       "apple_log2|apple_log": 2,
+       "bmd_film_gen5|arri_logc4": 1,
+       "canon_clog2|arri_logc3": 3,
+       "canon_clog2|sony_slog3": 1,
+       "bmd_film_gen5|bmd_film_gen5": 1
+      },
+      "vs_specialist": {
+       "n": 60,
+       "agree_rate": 0.7166666666666667,
+       "acc_when_agree": 0.8372093023255814,
+       "n_disagree": 17,
+       "disagree_expert_right": 6,
+       "disagree_specialist_right": 0,
+       "disagree_both_wrong": 11
+      },
+      "acc_off_majority": 0.4
+     },
+     "pairs": {
+      "opus@high:expert - opus:expert": {
+       "diff": 0.0,
+       "lo": -0.05,
+       "hi": 0.05,
+       "p": 1.0,
+       "n": 30,
+       "a_only": 1,
+       "b_only": 1,
+       "p_holm": 1.0
+      },
+      "opus@high:expert - specialist:seeds": {
+       "diff": 0.13333333333333333,
+       "lo": 0.03888888888888889,
+       "hi": 0.24444444444444446,
+       "p": 0.0022,
+       "n": 30,
+       "a_only": 6,
+       "b_only": 0,
+       "p_holm": 0.0044
+      }
+     },
+     "tool_use": {
+      "n_calls": 60,
+      "mean_tool_calls": 13.316666666666666,
+      "tools": {
+       "candidate_check": {
+        "mean": 1.0,
+        "share": 1.0
+       },
+       "curve_table": {
+        "mean": 0.9833333333333333,
+        "share": 0.9833333333333333
+       },
+       "decode_region": {
+        "mean": 2.1,
+        "share": 0.31666666666666665
+       },
+       "find_patches": {
+        "mean": 0.8333333333333334,
+        "share": 0.8333333333333334
+       },
+       "frame_stats": {
+        "mean": 1.0,
+        "share": 1.0
+       },
+       "sample_region": {
+        "mean": 5.4,
+        "share": 0.9666666666666667
+       },
+       "specialist_model": {
+        "mean": 1.0,
+        "share": 1.0
+       },
+       "view_frame": {
+        "mean": 1.0,
+        "share": 1.0
+       }
+      }
+     },
+     "agreement": {
+      "n": 60,
+      "same_answer": 0.8166666666666667,
+      "both_right": 39,
+      "a_only_right": 3,
+      "b_only_right": 3
+     },
+     "ratios": {
+      "cost_usd_equiv": {
+       "ratio": 1.378381625281627,
+       "lo": 1.2402567743799542,
+       "hi": 1.5288160340457102,
+       "n_calls": 60,
+       "mean_a": 0.19615972666666667,
+       "mean_b": 0.1423116233333333
+      },
+      "output_tokens": {
+       "ratio": 1.5572346487240105,
+       "lo": 1.342365469168183,
+       "hi": 1.7855857522904386,
+       "n_calls": 60,
+       "mean_a": 4281.616666666667,
+       "mean_b": 2749.5
+      },
+      "tool_calls": {
+       "ratio": 1.333889816360601,
+       "lo": 1.1805969143500823,
+       "hi": 1.5099466529702692,
+       "n_calls": 60,
+       "mean_a": 13.316666666666666,
+       "mean_b": 9.983333333333333
+      },
+      "latency_s": {
+       "ratio": 1.367109939782756,
+       "lo": 1.210317105435778,
+       "hi": 1.542779471578994,
+       "n_calls": 58,
+       "mean_a": 44.89706896551724,
+       "mean_b": 32.840862068965514
       }
      }
     }
@@ -3240,6 +3501,358 @@
       }
      }
     }
+   },
+   "other_efforts": {
+    "opus@high:expert": {
+     "base": "opus:expert",
+     "base_effort": "medium",
+     "effort": "high",
+     "system": {
+      "n_calls": 168,
+      "errors": 0,
+      "log_acc": [
+       0.1875,
+       0.10416666666666667,
+       0.2777777777777778
+      ],
+      "log_top2": [
+       0.3333333333333333,
+       0.2361111111111111,
+       0.4375
+      ],
+      "log_family": [
+       0.2152777777777778,
+       0.13194444444444445,
+       0.3125
+      ],
+      "log_false_notlog": [
+       0.1597222222222222,
+       0.08333333333333333,
+       0.25
+      ],
+      "log_undetermined": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "log_prior": [
+       0.05555555555555555,
+       0.013888888888888888,
+       0.1111111111111111
+      ],
+      "notlog_recall": [
+       0.875,
+       0.6666666666666666,
+       1.0
+      ],
+      "macro_recall": 0.1875,
+      "per_curve": {
+       "not_log": 0.875,
+       "bmd_film_gen5": 0.16666666666666666,
+       "dji_dlog": 0.0,
+       "kine_log3": 0.0,
+       "canon_clog3": 0.08333333333333333,
+       "red_log3g10": 0.3333333333333333,
+       "sony_slog3": 0.16666666666666666,
+       "arri_logc4": 0.3333333333333333,
+       "nikon_nlog": 0.5833333333333334,
+       "fuji_flog2": 0.16666666666666666,
+       "apple_log": 0.08333333333333333,
+       "arri_logc3": 0.0,
+       "dji_dlogm": 0.3333333333333333
+      },
+      "top_confusions": [
+       [
+        "dji_dlog",
+        "dji_dlogm",
+        4,
+        0.3333333333333333
+       ],
+       [
+        "apple_log",
+        "dji_dlogm",
+        4,
+        0.3333333333333333
+       ],
+       [
+        "dji_dlogm",
+        "not_log",
+        4,
+        0.3333333333333333
+       ],
+       [
+        "canon_clog3",
+        "dji_dlogm",
+        3,
+        0.25
+       ],
+       [
+        "arri_logc4",
+        "dji_dlog",
+        3,
+        0.25
+       ],
+       [
+        "nikon_nlog",
+        "dji_dlogm",
+        3,
+        0.25
+       ],
+       [
+        "red_log3g10",
+        "dji_dlog",
+        3,
+        0.25
+       ],
+       [
+        "bmd_film_gen5",
+        "dji_dlogm",
+        3,
+        0.25
+       ]
+      ],
+      "bias": {
+       "top": [
+        [
+         "dji_dlogm",
+         29
+        ],
+        [
+         "not_log",
+         23
+        ],
+        [
+         "dji_dlog",
+         18
+        ]
+       ],
+       "top_share": 0.2013888888888889,
+       "entropy_bits": 3.2819010695744724,
+       "n_distinct": 13
+      },
+      "rotation_consistency": 0.8095238095238095,
+      "confusion": {
+       "not_log|not_log": 21,
+       "bmd_film_gen5|canon_clog3": 2,
+       "dji_dlog|canon_clog3": 2,
+       "kine_log3|dji_dlog": 2,
+       "canon_clog3|dji_dlog": 1,
+       "kine_log3|dji_dlogm": 2,
+       "red_log3g10|not_log": 2,
+       "canon_clog3|dji_dlogm": 3,
+       "dji_dlog|dji_dlogm": 4,
+       "sony_slog3|dji_dlogm": 2,
+       "arri_logc4|dji_dlogm": 1,
+       "nikon_nlog|dji_dlog": 1,
+       "sony_slog3|dji_dlog": 2,
+       "arri_logc4|dji_dlog": 3,
+       "dji_dlog|canon_clog2": 2,
+       "nikon_nlog|dji_dlogm": 3,
+       "red_log3g10|dji_dlog": 3,
+       "red_log3g10|kine_log3": 1,
+       "fuji_flog2|dji_dlogm": 2,
+       "apple_log|dji_dlogm": 4,
+       "arri_logc4|not_log": 2,
+       "canon_clog3|apple_log": 2,
+       "sony_slog3|canon_clog3": 2,
+       "arri_logc3|sony_slog3": 2,
+       "canon_clog3|canon_clog3": 1,
+       "bmd_film_gen5|dji_dlogm": 3,
+       "arri_logc3|canon_clog3": 2,
+       "bmd_film_gen5|dji_dlog": 1,
+       "sony_slog3|not_log": 2,
+       "bmd_film_gen5|bmd_film_gen5": 2,
+       "arri_logc4|arri_logc4": 4,
+       "apple_log|not_log": 2,
+       "dji_dlogm|dji_dlogm": 4,
+       "fuji_flog2|fuji_flog2": 2,
+       "apple_log|arri_logc4": 2,
+       "dji_dlogm|sony_slog3": 2,
+       "red_log3g10|red_log3g10": 4,
+       "canon_clog3|arri_logc4": 1,
+       "arri_logc3|dji_dlogm": 1,
+       "arri_logc3|dji_dlog": 3,
+       "nikon_nlog|nikon_nlog": 7,
+       "canon_clog3|nikon_nlog": 2,
+       "not_log|dji_dlogm": 3,
+       "apple_log|nikon_nlog": 2,
+       "dji_dlog|sony_slog3": 2,
+       "sony_slog3|sony_slog3": 2,
+       "dji_dlogm|not_log": 4,
+       "nikon_nlog|arri_logc4": 1,
+       "arri_logc3|not_log": 2,
+       "dji_dlogm|nikon_nlog": 2,
+       "dji_dlog|not_log": 2,
+       "kine_log3|not_log": 2,
+       "fuji_flog2|dji_dlog": 2,
+       "bmd_film_gen5|red_log3g10": 2,
+       "sony_slog3|canon_clog2": 2,
+       "arri_logc3|canon_clog2": 2,
+       "fuji_flog2|arri_logc4": 2,
+       "kine_log3|canon_clog3": 2,
+       "kine_log3|canon_clog2": 2,
+       "kine_log3|red_log3g10": 2,
+       "fuji_flog2|nikon_nlog": 3,
+       "apple_log|apple_log": 1,
+       "bmd_film_gen5|not_log": 2,
+       "apple_log|fuji_flog2": 1,
+       "canon_clog3|not_log": 2,
+       "arri_logc4|nikon_nlog": 2,
+       "red_log3g10|canon_clog3": 2,
+       "fuji_flog2|not_log": 1
+      },
+      "vs_specialist": {
+       "n": 144,
+       "agree_rate": 0.5833333333333334,
+       "acc_when_agree": 0.2619047619047619,
+       "n_disagree": 60,
+       "disagree_expert_right": 5,
+       "disagree_specialist_right": 8,
+       "disagree_both_wrong": 47
+      },
+      "log_acc_scene_ci": [
+       0.1875,
+       0.09027777777777778,
+       0.3402777777777778
+      ],
+      "by_variant": {
+       "fake_log": {
+        "n": 6,
+        "metric": "notlog_recall",
+        "value": 0.8333333333333334
+       },
+       "from_bmd_film_gen5": {
+        "n": 12,
+        "metric": "log_acc",
+        "value": 0.125
+       },
+       "from_dji_dlog": {
+        "n": 36,
+        "metric": "log_acc",
+        "value": 0.08333333333333333
+       },
+       "from_red_log3g10": {
+        "n": 24,
+        "metric": "log_acc",
+        "value": 0.375
+       },
+       "rec709": {
+        "n": 6,
+        "metric": "notlog_recall",
+        "value": 0.9166666666666666
+       }
+      }
+     },
+     "pairs": {
+      "opus@high:expert - opus:expert": {
+       "diff": -0.013888888888888888,
+       "lo": -0.04861111111111111,
+       "hi": 0.020833333333333332,
+       "p": 0.5382,
+       "n": 72,
+       "a_only": 2,
+       "b_only": 4,
+       "p_holm": 0.8024,
+       "scene_ci": [
+        -0.0625,
+        0.027777777777777776
+       ]
+      },
+      "opus@high:expert - specialist:seeds": {
+       "diff": -0.030092592592592584,
+       "lo": -0.09953703703703703,
+       "hi": 0.03935185185185186,
+       "p": 0.4012,
+       "n": 72,
+       "a_only": 7,
+       "b_only": 11,
+       "p_holm": 0.8024,
+       "scene_ci": [
+        -0.09953703703703703,
+        0.0300925925925926
+       ]
+      }
+     },
+     "tool_use": {
+      "n_calls": 168,
+      "mean_tool_calls": 5.744047619047619,
+      "tools": {
+       "candidate_check": {
+        "mean": 0.9880952380952381,
+        "share": 0.9880952380952381
+       },
+       "curve_table": {
+        "mean": 0.44642857142857145,
+        "share": 0.44642857142857145
+       },
+       "decode_region": {
+        "mean": 0.13690476190476192,
+        "share": 0.06547619047619048
+       },
+       "find_patches": {
+        "mean": 0.6071428571428571,
+        "share": 0.6071428571428571
+       },
+       "frame_stats": {
+        "mean": 1.0,
+        "share": 1.0
+       },
+       "sample_region": {
+        "mean": 0.5654761904761905,
+        "share": 0.3392857142857143
+       },
+       "specialist_model": {
+        "mean": 1.0,
+        "share": 1.0
+       },
+       "view_frame": {
+        "mean": 1.0,
+        "share": 1.0
+       }
+      }
+     },
+     "agreement": {
+      "n": 144,
+      "same_answer": 0.8125,
+      "both_right": 25,
+      "a_only_right": 2,
+      "b_only_right": 4
+     },
+     "ratios": {
+      "cost_usd_equiv": {
+       "ratio": 1.3949896135588205,
+       "lo": 1.3248784546215093,
+       "hi": 1.4645096513327414,
+       "n_calls": 168,
+       "mean_a": 0.10617424047619049,
+       "mean_b": 0.07611113333333332
+      },
+      "output_tokens": {
+       "ratio": 1.504589150043965,
+       "lo": 1.412962489886877,
+       "hi": 1.5978793779367366,
+       "n_calls": 168,
+       "mean_a": 1812.9761904761904,
+       "mean_b": 1204.9642857142858
+      },
+      "tool_calls": {
+       "ratio": 1.2935656836461127,
+       "lo": 1.230566534914361,
+       "hi": 1.3601649943522713,
+       "n_calls": 168,
+       "mean_a": 5.744047619047619,
+       "mean_b": 4.440476190476191
+      },
+      "latency_s": {
+       "ratio": 1.3426550393676089,
+       "lo": 1.2799866699397051,
+       "hi": 1.4074390998646675,
+       "n_calls": 168,
+       "mean_a": 25.477678571428573,
+       "mean_b": 18.975595238095234
+      }
+     }
+    }
    }
   }
  },
@@ -3309,6 +3922,18 @@
      0.9224137931034483,
      0.8448275862068966,
      0.9827586206896551
+    ]
+   },
+   "opus@high:expert": {
+    "log_acc": [
+     0.2339622641509434,
+     0.18679245283018867,
+     0.2830188679245283
+    ],
+    "notlog_recall": [
+     0.896551724137931,
+     0.8189655172413793,
+     0.9568965517241379
     ]
    }
   }

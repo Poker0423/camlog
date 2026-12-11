@@ -31,8 +31,9 @@ CROPS  := $(TRAIN_ROOT)/crops
 SEEDS  := camera_both camera_both_s1 camera_both_s2
 EXTRA_SEEDS := camera_both_s3 camera_both_s4  # trained later, for the seed spread only
 ABLATIONS := formula_both exposure_both camera_hist camera_image camera_both_long
-AGENT_RESULTS := test/test__opus_med test/test__sol_med test/test__opus_high agent/dev__opus agent/dev__opus_med \
-                 agent/dev__sol_med extra/chart_reencode__opus_med
+AGENT_RESULTS := test/test__opus_med test/test__sol_med test/test__opus_high test/test__opus_low \
+                 test/test__opus_med_single agent/dev__opus agent/dev__opus_med agent/dev__sol_med \
+                 extra/chart_reencode__opus_med extra/chart_reencode__opus_high
 EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl \
             real_chart=$(A)/real_chart.jsonl reencode=$(A)/reencode.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
@@ -243,25 +244,32 @@ analysis-dev: agent-results  ## dev-slice statistics incl. Sol -> RUNS/analysis/
 	done
 
 # ---- follow-up studies of the frozen systems, from recorded outputs only (no model call, no GPU; seconds).
-# Generalisation: Opus (medium, all arms) on the benchmark's real_chart and reencode subsets vs the specialist seeds
-# (preds_<subset>.jsonl, written by `make train`) and the formula baseline (`make baseline`). Effort: Opus at medium
-# vs high effort on the test slice, paired on clips and option orders. The per-call traces (not shipped) add model
-# time and thinking tokens; without them docs/stats/effort_traces.* stays as recorded.
-followup: agent-results  ## generalisation + reasoning effort -> STATS/{generalisation,effort_test}.*, FIGURES (STATS=docs/stats FIGURES=docs/figures: update the docs)
+# Effort: Opus at low / medium / high effort on the test slice, paired on clips and option orders (low ran the
+# expert arm only and answered 39 % of the questions; a question without a valid answer counts as wrong). Frames:
+# the expert arm at medium effort on the middle frame only vs the default three frames. Generalisation: Opus
+# (medium, all arms; high, expert arm) on the benchmark's real_chart and reencode subsets vs the specialist seeds
+# (preds_<subset>.jsonl, written by `make train`) and the formula baseline (`make baseline`). The per-call traces
+# (not shipped) add model time and thinking tokens; without them docs/stats/effort_traces.* stays as recorded.
+TRACES_EFFORT := low=$(RUNS)/test/traces_opus_low medium=$(RUNS)/test/traces_opus_med high=$(RUNS)/test/traces_opus_high
+followup: agent-results  ## effort, frames, generalisation -> STATS/{effort_test,frames_test,generalisation}.*, FIGURES (STATS=docs/stats FIGURES=docs/figures: update the docs)
 	@mkdir -p $(STATS) $(FIGURES)
+	$(PYTHON) -m camlog.followup effort --run low=$(RUNS)/test/test__opus_low.jsonl \
+	    --run medium=$(RUNS)/test/test__opus_med.jsonl --run high=$(RUNS)/test/test__opus_high.jsonl \
+	    --out $(STATS)/effort_test > /dev/null
+	$(PYTHON) -m camlog.followup frames --run k3=$(RUNS)/test/test__opus_med.jsonl \
+	    --run single=$(RUNS)/test/test__opus_med_single.jsonl --arms expert --out $(STATS)/frames_test > /dev/null
 	$(PYTHON) -m camlog.followup generalisation --agent $(RUNS)/extra/chart_reencode__opus_med.jsonl \
-	    --annotations $(A)/real_chart.jsonl $(A)/reencode.jsonl \
+	    $(RUNS)/extra/chart_reencode__opus_high.jsonl --annotations $(A)/real_chart.jsonl $(A)/reencode.jsonl \
 	    --formula $(RUNS)/baseline/real_chart__formula.jsonl $(RUNS)/baseline/reencode__formula.jsonl \
-	    --specialist $(SPECIALISTS) --test-stats docs/stats/test.json --out $(STATS)/generalisation > /dev/null
-	$(PYTHON) -m camlog.followup effort --run medium=$(RUNS)/test/test__opus_med.jsonl \
-	    --run high=$(RUNS)/test/test__opus_high.jsonl --out $(STATS)/effort_test > /dev/null
-	@if [ -d $(RUNS)/test/traces_opus_med ] && [ -d $(RUNS)/test/traces_opus_high ]; then \
-	  $(PYTHON) -m camlog.followup traces --run medium=$(RUNS)/test/traces_opus_med \
-	      --run high=$(RUNS)/test/traces_opus_high --out $(STATS)/effort_traces > /dev/null; \
+	    --specialist $(SPECIALISTS) --test-stats docs/stats/test.json --effort-stats $(STATS)/effort_test.json \
+	    --out $(STATS)/generalisation > /dev/null
+	@if [ -d $(RUNS)/test/traces_opus_low ] && [ -d $(RUNS)/test/traces_opus_med ] && [ -d $(RUNS)/test/traces_opus_high ]; then \
+	  $(PYTHON) -m camlog.followup traces $(foreach r,$(TRACES_EFFORT),--run $(r)) \
+	      --records low=$(RUNS)/test/test__opus_low.jsonl --out $(STATS)/effort_traces > /dev/null; \
 	else echo "no per-call traces in $(RUNS)/test: effort_traces not rebuilt (docs/stats/effort_traces.* is the record)"; fi
 	$(PYTHON) -m camlog.followup figures --generalisation $(STATS)/generalisation.json \
 	    --effort $(STATS)/effort_test.json --out $(FIGURES)
-	@for f in generalisation.md effort_test.md; do \
+	@for f in generalisation.md effort_test.md frames_test.md; do \
 	  if cmp -s $(STATS)/$$f docs/stats/$$f; then echo "$$f: identical to docs/stats/$$f"; \
 	  else echo "$$f: differs from docs/stats/$$f"; fi; \
 	done

@@ -484,9 +484,26 @@ gen_reenc_patches_full: generalisation.json#subsets/reencode/tool_use/opus:full/
 gen_chart_tools_full: generalisation.json#subsets/real_chart/tool_use/opus:full/mean_tool_calls
 gen_reenc_tools_full: generalisation.json#subsets/reencode/tool_use/opus:full/mean_tool_calls
 gen_chart_sample_full: generalisation.json#subsets/real_chart/tool_use/opus:full/tools/sample_region/mean
+# the expert arm at high effort (python -m camlog.followup generalisation, block other_efforts; Holm over its 2 tests)
+gen_chart_expert_high: generalisation.json#subsets/real_chart/other_efforts/opus@high:expert/system/log_acc
+gen_reenc_expert_high: generalisation.json#subsets/reencode/other_efforts/opus@high:expert/system/log_acc
+gen_chart_pair_high_med: generalisation.json#subsets/real_chart/other_efforts/opus@high:expert/pairs/opus@high:expert - opus:expert
+gen_chart_pair_high_med_holm: generalisation.json#subsets/real_chart/other_efforts/opus@high:expert/pairs/opus@high:expert - opus:expert/p_holm
+gen_reenc_pair_high_med: generalisation.json#subsets/reencode/other_efforts/opus@high:expert/pairs/opus@high:expert - opus:expert
+gen_reenc_pair_high_med_holm: generalisation.json#subsets/reencode/other_efforts/opus@high:expert/pairs/opus@high:expert - opus:expert/p_holm
+gen_chart_pair_high_spec: generalisation.json#subsets/real_chart/other_efforts/opus@high:expert/pairs/opus@high:expert - specialist:seeds
+gen_chart_pair_high_spec_holm: generalisation.json#subsets/real_chart/other_efforts/opus@high:expert/pairs/opus@high:expert - specialist:seeds/p_holm
+gen_reenc_pair_high_spec: generalisation.json#subsets/reencode/other_efforts/opus@high:expert/pairs/opus@high:expert - specialist:seeds
+gen_chart_same_high: generalisation.json#subsets/real_chart/other_efforts/opus@high:expert/agreement/same_answer
+gen_reenc_same_high: generalisation.json#subsets/reencode/other_efforts/opus@high:expert/agreement/same_answer
+gen_chart_ratio_cost_high: generalisation.json#subsets/real_chart/other_efforts/opus@high:expert/ratios/cost_usd_equiv/ratio
+gen_reenc_ratio_cost_high: generalisation.json#subsets/reencode/other_efforts/opus@high:expert/ratios/cost_usd_equiv/ratio
+gen_chart_high_disagree_llm_right: generalisation.json#subsets/real_chart/other_efforts/opus@high:expert/system/vs_specialist/disagree_expert_right
+gen_chart_high_disagree_spec_right: generalisation.json#subsets/real_chart/other_efforts/opus@high:expert/system/vs_specialist/disagree_specialist_right
+gen_reenc_notlog_expert_high: generalisation.json#subsets/reencode/other_efforts/opus@high:expert/system/notlog_recall
 
-# ---- docs/stats/effort_test.json, effort_traces.json (python -m camlog.followup effort / traces): Opus medium vs
-# high reasoning effort on the test slice, paired on clips and option orders
+# ---- docs/stats/effort_test.json, effort_traces.json (python -m camlog.followup effort / traces): Opus at low,
+# medium and high reasoning effort on the test slice, paired on clips and option orders
 efft_acc_high_view: effort_test.json#systems/high:view/log_acc
 efft_acc_high_full: effort_test.json#systems/high:full/log_acc
 efft_acc_high_expert: effort_test.json#systems/high:expert/log_acc
@@ -522,3 +539,41 @@ efft_ratio_think_view: effort_traces.json#ratios/high:view/thinking/ratio
 efft_ratio_think_expert: effort_traces.json#ratios/high:expert/thinking/ratio
 efft_think_med_expert: effort_traces.json#systems/medium:expert/thinking/median
 efft_think_high_expert: effort_traces.json#systems/high:expert/thinking/median
+efft_acc_low_expert: effort_test.json#systems/low:expert/log_acc
+efft_pair_low: effort_test.json#pairs/low:expert - medium:expert
+efft_pair_low_holm: effort_test.json#pairs/low:expert - medium:expert/p_holm
+efft_pair_low_answered: effort_test.json#pairs_answered/low:expert - medium:expert
+efft_pair_low_answered_n: effort_test.json#pairs_answered/low:expert - medium:expert/n_questions
+efft_same_low: effort_test.json#agreement/low:expert ~ medium:expert/same_answer
+efft_acc_low_answered: effort_test.json#answered/low:expert/log_acc
+efft_acc_low_answered_n_log: effort_test.json#answered/low:expert/n_log
+efft_cov_low: effort_test.json#coverage/low:expert/answered_share
+efft_cov_low_log: effort_test.json#coverage/low:expert/curve_answered_share/log
+efft_cov_low_notlog: effort_test.json#coverage/low:expert/curve_answered_share/not_log
+efft_cov_low_first: effort_test.json#coverage/low:expert/first_session_ok
+efft_cov_low_sessions: effort_test.json#coverage/low:expert/sessions
+efft_cov_low_curve: effort_test.json#coverage/low:expert/answered/curve
+efft_cov_low_curve_n: effort_test.json#coverage/low:expert/questions/curve
+efft_low_failed_spec: effort_test.json#coverage/low:expert/failed_tool_share/specialist_model
+efft_low_failed_cost: effort_test.json#coverage/low:expert/failed_cost_mean
+efft_cost_low_expert: effort_test.json#usage/low:expert/cost_usd/mean
+efft_ratio_cost_low: effort_test.json#ratios/low:expert/cost_usd_equiv/ratio
+efft_lat_low_expert: effort_test.json#usage/low:expert/latency_s/median
+efft_tools_low_expert: effort_test.json#usage/low:expert/tool_calls/median
+efft_ratio_think_low: effort_traces.json#ratios/low:expert/thinking/ratio
+efft_think_low_expert: effort_traces.json#systems/low:expert/thinking/median
+
+# ---- docs/stats/frames_test.json (python -m camlog.followup frames): Opus, expert arm, medium effort, on the
+# test slice with the middle frame only vs the default three frames, paired on clips and option orders
+frm_acc_single: frames_test.json#systems/single:expert/log_acc
+frm_acc_k3: frames_test.json#systems/k3:expert/log_acc
+frm_pair: frames_test.json#pairs/single:expert - k3:expert
+frm_pair_p: frames_test.json#pairs/single:expert - k3:expert/p
+frm_same: frames_test.json#agreement/single:expert ~ k3:expert/same_answer
+frm_notlog_single: frames_test.json#systems/single:expert/notlog_recall
+frm_prior_single: frames_test.json#systems/single:expert/log_prior
+frm_prior_k3: frames_test.json#systems/k3:expert/log_prior
+frm_ratio_cost: frames_test.json#ratios/single:expert/cost_usd_equiv/ratio
+frm_ratio_tools: frames_test.json#ratios/single:expert/tool_calls/ratio
+frm_ratio_lat: frames_test.json#ratios/single:expert/latency_s/ratio
+frm_cost_single: frames_test.json#usage/single:expert/cost_usd/mean
