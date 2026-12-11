@@ -7,7 +7,7 @@ report security problems privately as described in [SECURITY.md](SECURITY.md), n
 ## Development setup
 
 ```bash
-git clone https://github.com/OWNER/camlog.git && cd camlog
+git clone https://github.com/Poker0423/camlog.git && cd camlog
 python3 -m venv .venv && . .venv/bin/activate
 make setup                    # camlog[model,data,plots,results,demo,dev] (editable) + cameralogbench at BENCH_REF
 ```

@@ -1,8 +1,9 @@
 # Release checklist: going public and tagging v0.1.0
 
 The repository was prepared for a public release, but nothing has been published: visibility, tags, releases,
-Pages, packages and repository settings are left to the maintainer. Start with [docs/HANDOFF.md](HANDOFF.md)
-(state of the results, open decisions), then do the steps in order. Commands assume a
+Pages, packages and repository settings are left to the maintainer. Start with
+[docs/PUBLISH_READINESS.md](PUBLISH_READINESS.md) (the verdict and the decisions, with recommendations) and
+[docs/HANDOFF.md](HANDOFF.md) (state of the results), then do the steps in order. Commands assume a
 clone of `main` with the development environment (`make setup`) and the GitHub CLI (`gh`) logged in.
 
 The steps assume the repository is `github.com/Poker0423/camlog`. If it is not, also change that name in
@@ -16,8 +17,9 @@ The steps assume the repository is `github.com/Poker0423/camlog`. If it is not, 
   alternative without an address: "the maintainer, through the e-mail address on their GitHub profile".
 - [ ] [CITATION.cff](../CITATION.cff): uncomment `given-names` / `family-names` and fill in your name (keep
   `alias`), then run `make site` (the project page's BibTeX block is generated from it) and commit both.
-- [ ] Replace `OWNER` in the `git clone` lines of [README.md](../README.md) and [CONTRIBUTING.md](../CONTRIBUTING.md),
-  and decide on the extra badges kept in [docs/TODO.md](TODO.md) ("README badges").
+- [x] The `git clone` lines of [README.md](../README.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) name
+  `Poker0423/camlog` (task 39; change them if the repository moves). Decide on the extra badges kept in
+  [docs/TODO.md](TODO.md) ("README badges").
 - [ ] [CHANGELOG.md](../CHANGELOG.md): change `## [0.1.0] - Unreleased` to the release date
   (`## [0.1.0] - YYYY-MM-DD`) and delete the line "The first version. Nothing has been tagged or published yet."
 
@@ -33,7 +35,7 @@ python scripts/check_hygiene.py --history      # the whole git history (report; 
 
 The current tree scans clean: no machine paths outside documented defaults, no e-mail addresses, no credentials,
 no internal names outside provenance files, no benchmark data, no file above 50 MB (re-checked in task
-34: 0 findings). Three files are above the 5 MB warning size and are intended: `docs/demo/demo.mp4` (8.7 MB,
+39: 0 findings). Three files are above the 5 MB warning size and are intended: `docs/demo/demo.mp4` (8.7 MB,
 the demo video), `results/agent/test__opus_high.jsonl` (6.5 MB) and `results/agent/test__opus_med.jsonl` (6.0 MB),
 the recorded test-slice agent answers.
 
@@ -60,26 +62,28 @@ Then read these by hand; they are judgment calls a scanner cannot make:
 
 ## 3. Git history: findings (not rewritten)
 
-`python scripts/check_hygiene.py --history` scans all 661 blobs reachable from any ref and every commit message
-(re-run in task 34 on top of commit `0cbceec`, 76 commits; every later task adds about two). Result: **0
-failures**, so no rewrite is required.
+`python scripts/check_hygiene.py --history` scans all 739 blobs reachable from any ref and every commit message
+(re-run in task 39 on top of commit `fbf6eac`, 85 commits; every later task adds about two). Result: **0
+failures**, so no rewrite is required. Task 39 also ran the wider `scripts/publish_audit.py` (IP addresses, ssh
+ports and aliases, host names, `/root` and home-directory paths, other directory names of the machine, binary
+files); its counts are in [PUBLISH_READINESS.md](PUBLISH_READINESS.md#1-git-history).
 
 - **Credentials**: none in any revision.
 - **E-mail addresses**: none in any blob. Every commit's author and committer is the GitHub noreply address
-  `144522332+Poker0423@users.noreply.github.com`; the 42 `Co-Authored-By` trailers use `noreply@anthropic.com`.
+  `144522332+Poker0423@users.noreply.github.com`; the 48 `Co-Authored-By` trailers use `noreply@anthropic.com`.
 - **Machine paths** (informational) in old revisions of `camlog/summary.py`, `camlog/usage_guard.py`,
   `.gitignore`, `docs/TODO.md` and of the scripts removed or moved since: `sync.sh`, `scripts/codex_probe.sh`,
   `scripts/serve_qwen.sh`, `scripts/{after_queues,agent_dev,agent_s3,test_final,train_queue,train_s3}.sh`.
   They show directory names of the development workstation (no credentials). `sync.sh` also names a personal SSH
   wrapper script in the home directory (its contents were never committed).
-- **Internal names** (informational): 29 commit messages name the development tooling (28 of them end in
+- **Internal names** (informational): 31 commit messages name the development tooling (most of them end in
   "Task NN_name (... builder)", naming the tool that ran the task), and old revisions of
   `camlog/usage_guard.py`, `docs/TODO.md`, `tests/test_release.py` and the scripts above name the development
   tooling and another local project's directory.
-- **Large blobs**: none above 50 MB; above 5 MB: two versions of `docs/demo/demo.mp4` (8.7 MB current, 6.6 MB
-  superseded in task 26), `results/agent/test__opus_high.jsonl` (6.5 MB) and `results/agent/test__opus_med.jsonl`
-  (6.0 MB). The whole `.git` is about 50 MB unpacked; every re-recording of the demo adds about 13 MB of binaries
-  (Git LFS or release assets would avoid that; docs/TODO.md).
+- **Large blobs**: none above 50 MB; above 5 MB: three versions of `docs/demo/demo.mp4` (8.7 MB current, 8.7 MB
+  from task 26, 6.6 MB from task 10), `results/agent/test__opus_high.jsonl` (6.5 MB) and
+  `results/agent/test__opus_med.jsonl` (6.0 MB). A clone of `main` transfers about 47 MB; every re-recording of
+  the demo adds about 13 MB of binaries (Git LFS or release assets would avoid that; docs/TODO.md).
 - **Benchmark data**: no path in any revision matches the benchmark-data patterns (splits, frames, annotations).
 
 If you want none of the informational findings to be public, the options are (your decision; each one changes

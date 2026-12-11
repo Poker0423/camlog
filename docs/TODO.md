@@ -120,8 +120,8 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 
   Task 11: the Python and licence badges are live in `README.md`. The CI, Release, coverage (Codecov) and Docker
   badges are in an HTML comment under them, with `OWNER`. Uncomment them and replace `OWNER` when the repo is
-  public; the Codecov badge also needs the coverage upload from the CI item above. `OWNER` also appears in the
-  `git clone` lines of `README.md` and `CONTRIBUTING.md`.
+  public; the Codecov badge also needs the coverage upload from the CI item above. (The `git clone` lines of
+  `README.md` and `CONTRIBUTING.md` name `Poker0423` since task 39.)
   Task 28 (README v2): the CI badge is now live without an owner, as a GitHub-relative route
   (`../../actions/workflows/ci.yml/badge.svg`; `scripts/check_links.py` accepts it only if the workflow file
   exists). After the first push, check on GitHub that it renders; if not, replace it with the absolute URL above.
@@ -357,8 +357,8 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   (all real clips, test included) passes and gets an ECE in `report`. Refuse any annotations file that shares a
   clip id with `splits/real_test.jsonl`. Also `analysis.pred_bias` / `expert_vs_specialist` divide by zero when a
   restricted run has no Log calls (`--only-clips` with negatives only); return None there.
-- [ ] Review round 2: README's `git clone https://github.com/OWNER/camlog.git` still fails literally (see the
-  README badges item above); fill it in at publication. `scripts/record_demo.py` still shows
+- [ ] Review round 2: README's `git clone` line had an `OWNER` placeholder (filled in with `Poker0423` in task 39;
+  it works once the repository is public). `scripts/record_demo.py` still shows
   `pip install 'camlog[model,demo]'` on screen in the recorded video; change the text on the next re-record
   (`make demo-media`), now that the docs say `pip install -e '.[model,demo]'`. (The video part is done in
   task 26: the end card shows `pip install -e '.[model,demo]'`.)
@@ -417,3 +417,10 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   absolute `--runs` path lands in `docs/stats/ensemble_test.json`. The repository copy was shortened by hand to
   `runs` (noted in its `log.command_note`). A future preregistered command should log paths relative to the
   repository or the runs directory.
+- [ ] Publish audit (task 39): the decisions left to the author are in `docs/PUBLISH_READINESS.md` (section 4):
+  the Code of Conduct contact (must, before going public), the CITATION name, the weights (licence, release
+  asset, `WEIGHTS_URL`), the history, Pages, open Dependabot PRs (not checked: no GitHub access in the loop) and
+  v0.1.0.
+- [ ] Publish audit (task 39): `scripts/check_hygiene.py` spells out the internal names it looks for (one of them
+  is another local project's name), so the gate itself names them. Reading the list from an environment variable
+  or a file outside the repository would avoid that, at the cost of a weaker default check in CI.

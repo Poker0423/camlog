@@ -482,8 +482,10 @@ def coverage(records: list[dict]) -> dict:
                 first_session_ok=float(np.mean([not r.get("error") and (r.get("attempts") or 1) == 1
                                                 for r in first.values()])) if first else None,
                 errors=dict(Counter(str(r["error"]) for r in failed)),
-                failed_tool_share={t: n / len(failed) for t, n in
-                                   Counter(t for r in failed for t in set(r.get("tool_calls") or [])).most_common()},
+                # most called first, ties by name: iterating a set of str follows the per-process hash seed
+                failed_tool_share={t: n / len(failed) for t, n in sorted(
+                    Counter(t for r in failed for t in set(r.get("tool_calls") or [])).items(),
+                    key=lambda kv: (-kv[1], kv[0]))},
                 failed_cost_mean=float(np.mean(costs)) if costs else None)
 
 

@@ -1,9 +1,32 @@
 # Handoff: the offline week (2026-12-01 to 2026-12-11)
 
-Written by task 34 (final integration) on 2026-12-11 for the author. In short: the repository is consistent and
-ready to publish, apart from the placeholders and decisions listed below. Nothing has been made public, tagged,
-released or uploaded. The development loop pushed `main` of the private repository after each task, and only
-`main` is on the remote.
+Written by task 34 (final integration) on 2026-12-11 for the author, and brought up to date by task 39 (the
+pre-publication audit) the same day. In short: the repository is consistent and ready to publish, apart from the
+placeholders and decisions listed below. The verdict and the full checklist are in
+[PUBLISH_READINESS.md](PUBLISH_READINESS.md). Nothing has been made public, tagged, released or uploaded. The
+development loop pushed `main` of the private repository after each task, and only `main` is on the remote.
+
+## What changed since task 34
+
+- **Task 37 (Sol `view` arm):** Sol's frames-only arm finished and was scored. The test slice's Holm family grew
+  to 15<!-- num:test_n_pairs --> tests, every generated document and the shipped Sol record were refreshed, and
+  the demo media were re-recorded. Details in the state section below.
+- **Task 38 (5-seed ensemble):** preregistered (`dafc83c`) before its one evaluation on the recorded test
+  predictions. The criterion was not met, so the headline stays the 3-seed mean and `camlog predict` is unchanged
+  ([findings_ensemble.md](findings_ensemble.md)).
+- **Task 39 (this audit):**
+  - [PUBLISH_READINESS.md](PUBLISH_READINESS.md) gives the verdict. `scripts/publish_audit.py` is the wider
+    history scan behind it.
+  - Fixed a reproducibility bug: tied tool shares in `docs/stats/effort_test.*` were ordered by string hash.
+    Values are unchanged; only the order of two tools changed.
+  - Filled the `OWNER` placeholder in the clone lines.
+  - Added a sentence to the README licence section about the 12<!-- num:eg_gallery_n --> gold labels quoted by
+    the error gallery.
+  - Regenerated the test, dev, selective and follow-up statistics, the report tables, the permutation check, the
+    PDF, the page and the model card from `runs/`, and compared them with the committed files. All were
+    byte-identical except `effort_test.*` (the bug above) and the PDF (its timestamp only), so the committed PDF
+    was kept. The ablation, robustness, ensemble and error-gallery statistics were not re-run (GPU, or a single
+    preregistered evaluation).
 
 ## State at 2026-12-11
 
@@ -109,27 +132,20 @@ All tasks were merged into `main` unless noted. Each task's detail is in its com
 | 32_opus_extra2_merge | Second follow-up batch: low effort, one frame, high effort on chart/re-encode (Table F3). |
 | 34_release_final | This task: everything regenerated and checked, abstract wording and demo script fixed, checklist refreshed, this handoff. |
 | 37_sol_view_merge | Sol's finished `view` arm scored on test (15-test Holm family), all generated docs and the shipped Sol record refreshed. |
+| 38_seed_ensemble | Preregistered 5-seed ensemble of the specialist, one evaluation on the recorded test predictions: criterion not met, headline unchanged. |
+| 39_publish_audit | Pre-publication audit (`docs/PUBLISH_READINESS.md`, `scripts/publish_audit.py`), tie-order fix in `camlog.followup`, `OWNER` filled in. |
 
-Queued after this task (task cards of the development loop, outside the repository; they run automatically when
-their preconditions hold):
-
-- **37_sol_view_merge** (done): Sol's `view` arm merged, see the state section above.
-- **38_seed_ensemble** (done): a preregistered 5-seed ensemble of the specialist, evaluated once on the
-  recorded test predictions after the preregistration was committed. The criterion was not met (no
-  demonstrated gain over the 3-seed mean), so nothing changed in the headline; see
-  [findings_ensemble.md](findings_ensemble.md).
-- **39_publish_audit** writes a strict pre-publication audit with a GO/NO-GO verdict
-  (`docs/PUBLISH_READINESS.md`).
+No further task was queued when this was written.
 
 ## Open issues that need your decision
 
-1. **Git history:** publish as is (recommended; no secrets, only workstation directory names and tool names in
-   old revisions and commit messages), squash, or rewrite with `git filter-repo`. See
-   `docs/RELEASE_CHECKLIST.md`, section 3. The two versions of the demo video already take about 15 MB of history.
+1. **Git history:** publish as is, squash, or rewrite with `git filter-repo`. The recommendation, with pros and
+   cons, is in [PUBLISH_READINESS.md](PUBLISH_READINESS.md#4-author-decisions). The history holds no secrets,
+   only workstation directory names and tool names in old revisions and commit messages. The three versions of
+   the demo video take about 24 MB of history.
 2. **Placeholders only you can fill:**
    - your name in `CITATION.cff` (then run `make site`);
    - the contact method in `CODE_OF_CONDUCT.md`;
-   - `OWNER` in the clone lines of `README.md` and `CONTRIBUTING.md`;
    - the release date in `CHANGELOG.md`.
 3. **Recorded agent outputs and transcript excerpts** (`results/agent/`, `docs/site/data.json`,
    `docs/error_analysis.md`): they ship without labels, but they discuss benchmark clips. Confirm that publishing

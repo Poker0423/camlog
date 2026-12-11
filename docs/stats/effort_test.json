@@ -748,8 +748,8 @@
     "model answered without viewing a frame": 712
    },
    "failed_tool_share": {
-    "specialist_model": 1.0,
     "frame_stats": 1.0,
+    "specialist_model": 1.0,
     "candidate_check": 0.16853932584269662,
     "curve_table": 0.004213483146067416
    },

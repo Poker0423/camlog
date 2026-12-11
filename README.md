@@ -184,7 +184,7 @@ the main confusions, selective prediction and conformal sets are in [docs/stats/
 ## Quick start
 
 ```bash
-git clone https://github.com/OWNER/camlog.git && cd camlog       # OWNER: see docs/TODO.md until it is public
+git clone https://github.com/Poker0423/camlog.git && cd camlog
 python3 -m venv .venv && . .venv/bin/activate && make setup     # camlog + extras + cameralogbench (pinned)
 camlog predict camlog/demo/examples/pines_display_{1,2,3}.webp --formula-only   # no weights, no data needed
 ```
@@ -340,6 +340,9 @@ repository" button). Please also cite the benchmark:
 - **CameraLogBench data**: CC BY-NC 4.0, from its authors. It is **not redistributed** here. `make data`
   downloads it from the Hugging Face Hub at a pinned revision, and the recorded agent outputs in `results/agent/`
   have the label fields removed and the label-revealing parts encrypted ([results/README.md](results/README.md)).
+  The one exception is the error gallery ([docs/error_analysis.md](docs/error_analysis.md)), which quotes the clip
+  id and gold label of 12<!-- num:eg_gallery_n --> test clips, with attribution and under CC BY-NC 4.0; the
+  project page shows 4<!-- num:site_traces_n --> of them.
 - **Training HDRIs**: CC0 1.0, from [Poly Haven](https://polyhaven.com), fetched by script. The demo's example
   clips (and the frames in the overview figure) are camlog renders of three of them
   ([licence note](camlog/demo/examples/LICENSE.md)).

@@ -135,12 +135,21 @@ The first version. Nothing has been tagged or published yet.
   `scripts/check_hygiene.py` now also flags internal names, committed benchmark data, media outside the figure
   and demo directories and files above 50 MB (warning above 5 MB), and `--history` scans every blob and commit
   message of the git history.
+- **Pre-publication audit** (`docs/PUBLISH_READINESS.md`, task 39): verdict and checklist for making the
+  repository public, from `scripts/publish_audit.py`, a report-only scan of the tree and of every blob and commit
+  message in the history for credentials, e-mail addresses, IP addresses, ssh ports and aliases, host names,
+  machine paths and run-time names (other directories on a shared machine), also inside binary files.
 - **Handoff notes** (`docs/HANDOFF.md`): final state of the results, the task list of
   the development week, the decisions left to the maintainer and the short publish path. Its numbers are checked
   by `tests/test_docs_numbers.py` like the other prose docs.
 
 ### Changed
 
+- `camlog.followup.coverage` orders tied tool shares by name: they followed the per-process string-hash order,
+  so `docs/stats/effort_test.*` could come out with two tools swapped from one run to the next (task 39; no value
+  changed).
+- The `git clone` lines of the README and CONTRIBUTING name `Poker0423/camlog` instead of `OWNER`, and the
+  README's licence section states that the error gallery quotes the gold labels of 12 test clips.
 - Final integration (task 34): every statistic, figure, report table, the PDF and the project-page data were
   regenerated from the recorded runs and came out unchanged. The report abstract now says that Sol with tools
   abstains about as often whether the true curve is offered or not, and the demo voice-over follows the order of

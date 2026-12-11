@@ -216,6 +216,7 @@ def test_effort_scores_failed_questions_as_wrong_and_pairs_answered_ones_apart()
     assert cov["sessions"] == 10 * n_fail + sum(1 if i % 3 == 2 else 2 for i in range(n_q) if i % 3)
     assert cov["first_session_ok"] == pytest.approx(sum(i % 3 == 2 for i in range(n_q)) / n_q)
     assert cov["failed_tool_share"] == {"frame_stats": 1.0, "specialist_model": 1.0}
+    assert list(cov["failed_tool_share"]) == ["frame_stats", "specialist_model"]  # ties by name, not hash order
     assert cov["failed_cost_mean"] == pytest.approx(0.03)
     assert res["coverage"]["medium:full"]["answered_share"] == 1.0
     # protocol score: failed = wrong, so low is below medium; on answered questions they are the same answers
