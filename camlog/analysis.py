@@ -89,11 +89,12 @@ def load_formula(path: Path) -> list[dict]:
             for r in _jsonl(path) if r["task"] == "curve"]
 
 
-def load_specialist(run_dirs: list[Path], split: str) -> dict[str, list[dict]]:
+def load_specialist(run_dirs: list[Path], split: str, preds: str | None = None) -> dict[str, list[dict]]:
     """Each seed's predictions as ``specialist:<run dir name>``, plus ``specialist:seeds`` pooling them all.
 
-    Systems are named by the directory's base name, so two runs with the same name would overwrite each other;
-    that is refused instead.
+    Reads ``preds_real_<split>.jsonl`` from each run directory, or the file named by ``preds`` (the benchmark's
+    other subsets are stored as ``preds_<subset>.jsonl``). Systems are named by the directory's base name, so two
+    runs with the same name would overwrite each other; that is refused instead.
     """
     names = [d.name for d in run_dirs]
     if len(set(names)) != len(names):
@@ -101,7 +102,7 @@ def load_specialist(run_dirs: list[Path], split: str) -> dict[str, list[dict]]:
     out, pooled = {}, []
     for i, d in enumerate(run_dirs):
         calls = [dict(clip=r["clip_id"], gold=r["gold"], accept=r["accept"], pred=r["pred"], top2=r["top2"],
-                      err=False, rot=i, probs=r["probs"]) for r in _jsonl(d / f"preds_real_{split}.jsonl")]
+                      err=False, rot=i, probs=r["probs"]) for r in _jsonl(d / (preds or f"preds_real_{split}.jsonl"))]
         out[f"specialist:{d.name}"] = calls
         pooled += calls
     if len(run_dirs) > 1:
@@ -390,7 +391,9 @@ def analyse(curve: dict[str, list[dict]], absent: dict[str, list[dict]], B: int,
     neg_clips = [c for c in clips if gold[c] == "not_log"]
     rng = np.random.default_rng(seed)
     idx_log = rng.integers(0, len(log_clips), (B, len(log_clips)))
-    idx_neg = rng.integers(0, len(neg_clips), (B, len(neg_clips)))
+    # a subset without not-Log clips (the benchmark's real_chart) has no not-Log recall; drawing no indices for it
+    # keeps the random stream, and so every CI, identical to earlier runs on sets that have both kinds
+    idx_neg = rng.integers(0, len(neg_clips), (B, len(neg_clips))) if neg_clips else None
     res = dict(n_clips=len(clips), n_log=len(log_clips), n_notlog=len(neg_clips), B=B,
                gold_prior_share=float(np.mean([gold[c] == PRIOR for c in log_clips])), systems={}, pairs={})
     scores = {}

@@ -357,6 +357,61 @@ def t_effort(s: dict) -> list[str]:
             *table(["a - b (paired, dev)", "difference [95 % CI]", "p", "clips a better / b better"], prow)]
 
 
+def t_generalisation(s: dict) -> list[str]:
+    """Opus arms vs the specialist and the formula baseline on the benchmark's real_chart and reencode subsets."""
+    g = s["generalisation.json"]
+    subs, ref = g["subsets"], g["test_reference"]
+    names = ["formula:formula", "specialist:seeds", "opus:view", "opus:full", "opus:expert"]
+    rows = [[label(n), ci(ref["systems"][n]["log_acc"]),
+             *(ci(x["systems"][n]["log_acc"]) for x in subs.values())] for n in names]
+
+    def maj(m: dict) -> str:
+        return f"{num(m['acc'])} (`{m['curve']}`)" if m["curve"] else f"{num(m['acc'])} ({m['n_tied']} curves tied)"
+    rows.append(["Always the most frequent gold curve", maj(ref["majority"]), *(maj(x["majority"])
+                                                                               for x in subs.values())])
+    prow = [[k, f"`{p}`", signed_ci(d), pval(d["p_holm"]), f"{d['a_only']} / {d['b_only']}"]
+            for k, x in subs.items() for p, d in x["pairs"].items()
+            if p in ("opus:expert - specialist:seeds", "opus:full - opus:view", "opus:expert - opus:full")]
+    rec = subs["reencode"]
+    return [f"Log accuracy on the benchmark's two other real subsets, with the test slice (Table 1) for reference. "
+            f"`real_chart`: {subs['real_chart']['n_log']} Log clips of colour charts shot in camera; `reencode`: "
+            f"{rec['n_log']} Log and {rec['n_notlog']} not-Log frames re-encoded from {rec['n_scenes']} source scenes. "
+            f"Opus ran at {'/'.join(g['efforts'])} effort with 2 option orders on a single frame per item (these "
+            "subsets ship one); the specialist and the formula baseline saw the same frame. 95 % clip-bootstrap "
+            "CIs. Source: `docs/stats/generalisation.json`.", "",
+            *table(["system", f"test slice ({ref['n_log']})", *(f"`{k}` ({x['n_log']})" for k, x in subs.items())],
+                   rows), "",
+            *table(["subset", "a - b (paired)", "difference [95 % CI]", "p (Holm, per subset)",
+                    "clips a better / b better"], prow)]
+
+
+def t_effort_test(s: dict) -> list[str]:
+    """Opus at medium vs high reasoning effort on the test slice, paired, with per-call cost."""
+    e, t = s["effort_test.json"], s["effort_traces.json"]
+    rows = []
+    for n, sy in e["systems"].items():
+        eff, arm = n.split(":")
+        u, tr = e["usage"][n], t["systems"][n]
+        rows.append([eff, ARM_NAME[arm], ci(sy["log_acc"]), num(sy["notlog_recall"][0]), num(sy["absent"]["abstain"]),
+                     num(u["tool_calls"]["median"], 0), num(tr["thinking"]["median"], 0),
+                     num(u["latency_s"]["median"], 1), num(u["cost_usd"]["mean"])])
+    prow = []
+    for (k, d), r, rt in zip(e["pairs"].items(), e["ratios"].values(), t["ratios"].values(), strict=True):
+        prow.append([ARM_NAME[k.split(" - ")[0].split(":")[1]], signed_ci(d), pval(d["p_holm"]),
+                     f"{d['a_only']} / {d['b_only']}",
+                     *(f"{x['ratio']:.2f}×" for x in (r["cost_usd_equiv"], rt["thinking"], r["latency_s"]))])
+    return [f"Claude Opus 5.5 on the held-out test slice at medium (Table 1) and high reasoning effort, same prompt, "
+            f"tools and harness; {e['n_log']} Log and {e['n_notlog']} not-Log clips, 2 option orders each, 95 % "
+            "clip-bootstrap CIs. Per call (`curve` and `curve_absent`): median tool calls, thinking tokens and "
+            "wall-clock latency; mean cost is the Claude Code CLI's list-price equivalent. Source: "
+            "`docs/stats/effort_test.json`, thinking tokens from `docs/stats/effort_traces.json` (per-call traces).",
+            "",
+            *table(["effort", "arm", "Log acc", "not-Log recall", "probe: abstains", "tool calls", "thinking tokens",
+                    "latency (s)", "mean cost (USD)"], rows), "",
+            *table(["arm", "high − medium (paired)", "p (Holm, 3 tests)", "clips high better / medium better",
+                    "cost ratio", "thinking ratio", "latency ratio"], prow)]
+
+
 TABLE_BUILDERS: dict[str, tuple[Callable[[dict], list[str]], tuple[str, ...]]] = {
     "report_main": (t_main, ("test.json", "dev.json")),
     "report_pairs": (t_pairs, ("test.json",)),
@@ -370,6 +425,8 @@ TABLE_BUILDERS: dict[str, tuple[Callable[[dict], list[str]], tuple[str, ...]]] =
     "report_dev_pairs": (t_dev_pairs, ("dev.json",)),
     "report_usage": (t_usage, ("dev.json",)),
     "report_effort": (t_effort, ("report_effort.json",)),
+    "report_generalisation": (t_generalisation, ("generalisation.json",)),
+    "report_effort_test": (t_effort_test, ("effort_test.json", "effort_traces.json")),
 }
 
 

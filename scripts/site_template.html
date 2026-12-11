@@ -202,6 +202,11 @@ it you still get the text, the headline table and the links; every number is als
     {{num:acc_sol_expert:est}}; paired with Opus on the identical prompt the difference is
     {{num:r0_pair_sol_opus_expert:sci}} (Holm {{num:r0_pair_sol_opus_expert_holm:p}}). With tools alone Sol answers
     <code>undetermined</code> on {{num:undet_on_log_sol_full:pct}} of Log clips whose true curve is offered.</li>
+    <li><strong>Evidence, not reasoning, is the bottleneck.</strong> In follow-up runs of the frozen agent, high
+    reasoning effort changes no arm (with the specialist {{num:efft_pair_expert:sci}}) and costs
+    {{num:efft_ratio_cost_expert:ratio}}&times; as much per call, while on the benchmark's colour-chart clips the
+    measurement tools lift Opus from {{num:gen_chart_view:est}} to {{num:gen_chart_full:est}}
+    (<a href="{{link:generalisation}}">findings</a>).</li>
   </ol>
 </section>
 
@@ -246,7 +251,7 @@ it you still get the text, the headline table and the links; every number is als
       <p class="chart-note" id="abl-note"></p>
     </figure>
     <figure class="chart-card" id="eff-fig">
-      <figcaption class="chart-title">Agent reasoning effort (Opus, dev Log accuracy)</figcaption>
+      <figcaption class="chart-title">Agent reasoning effort (Opus, test Log accuracy)</figcaption>
       <div class="chart" id="eff-chart"></div>
       <details class="table-view"><summary>Table view</summary><div id="eff-table"></div></details>
       <p class="chart-note" id="eff-note"></p>
@@ -286,6 +291,8 @@ it you still get the text, the headline table and the links; every number is als
     <li>Claude ran through the Claude Code CLI with frames fetched by a tool, which approximates but does not equal
     the paper's frames-only setting.</li>
     <li>The dev split is small; it chose every design and calibrated every threshold.</li>
+    <li>The follow-up subsets are small: <code>reencode</code> re-encodes six scenes, <code>real_chart</code> has 30
+    clips.</li>
     <li>The specialist cannot answer D-Log M (no published formula) or <code>undetermined</code>, and is sensitive
     to contrast changes and re-encoding.</li>
   </ul>

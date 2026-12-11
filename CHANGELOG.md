@@ -52,6 +52,15 @@ The first version. Nothing has been tagged or published yet.
   Table 2): `camlog.analysis --exclude` for an unfinished arm, Opus-Sol answer agreement matched on option order,
   the S-Log3 and `undetermined` shares on Log clips, and the recorded run in `results/agent/test__sol_med.*`. The
   test family of paired tests grew from 9 to 12, which raised every Holm-adjusted p; no verdict changed.
+- **Follow-up studies of the frozen Opus agent** (`camlog.followup`, `make followup`; no LLM call, no GPU):
+  generalisation to the benchmark's `real_chart` and `reencode` subsets against the specialist seeds and the
+  formula baseline, with scene-cluster CIs for `reencode` and per-subset tool use
+  (`docs/findings_generalisation.md`, `docs/stats/generalisation.*`), and medium vs high reasoning effort on the
+  test slice, paired on clips and option orders, with cost / latency / tool-call ratios and thinking tokens from
+  the per-call traces (`docs/findings_effort.md`, `docs/stats/effort_{test,traces}.*`). Report Section 6.6 and
+  Appendix F, README, project page; the two runs ship in `results/agent/` (`test__opus_high`,
+  `chart_reencode__opus_med`). `camlog.analysis.analyse` now accepts a clip set without not-Log clips, and
+  `load_specialist` reads `preds_<subset>.jsonl`.
 - **Opus vs Sol on the dev slice** (`docs/findings_dev.md`, `make analysis-dev`): `camlog.analysis --usage`
   adds coverage (missing / failed / retried calls), latency, tool-call and token tables; `--rotation N` gives an
   order-matched comparison; `camlog.figures --prefix/--split` and a usage figure (`docs/figures/dev_*`).
@@ -115,6 +124,9 @@ The first version. Nothing has been tagged or published yet.
 
 ### Changed
 
+- The project page's effort chart shows the paired test-slice comparison (with mean cost per call) instead of the
+  dev pilot, and `docs/site/data.json` keeps 6 decimals instead of 4: rounding to 4 and then to the 3 shown
+  decimals displayed some values one unit off (0.14151 as 0.141).
 - The unattended queue scripts that produced the recorded runs moved to `scripts/legacy/` (with a note on what
   each produced); their machine paths became overridable defaults.
 - The findings and the README now state that the tools → tools + specialist step for Opus (+0.064) is not

@@ -429,3 +429,93 @@ v2_codec_h44_l2n: "v2_dev.json#sweep/v2_codec/h264:44/said_not_log"
 v2_optics_h44_l2n: "v2_dev.json#sweep/v2_optics/h264:44/said_not_log"
 v2_v1_jpeg70_l2n: "v2_dev.json#sweep/v1 (5-seed mean)/jpeg:70/said_not_log"
 v2_codec_jpeg70_l2n: "v2_dev.json#sweep/v2_codec/jpeg:70/said_not_log"
+
+# ---- docs/stats/generalisation.json (python -m camlog.followup generalisation): real_chart and reencode subsets
+gen_chart_n_log: generalisation.json#subsets/real_chart/n_log
+gen_reenc_n_log: generalisation.json#subsets/reencode/n_log
+gen_reenc_n_notlog: generalisation.json#subsets/reencode/n_notlog
+gen_reenc_n_scenes: generalisation.json#subsets/reencode/n_scenes
+gen_chart_majority: generalisation.json#subsets/real_chart/majority/acc
+gen_reenc_majority: generalisation.json#subsets/reencode/majority/acc
+gen_chart_formula: generalisation.json#subsets/real_chart/systems/formula:formula/log_acc
+gen_chart_spec: generalisation.json#subsets/real_chart/systems/specialist:seeds/log_acc
+gen_chart_view: generalisation.json#subsets/real_chart/systems/opus:view/log_acc
+gen_chart_full: generalisation.json#subsets/real_chart/systems/opus:full/log_acc
+gen_chart_expert: generalisation.json#subsets/real_chart/systems/opus:expert/log_acc
+gen_reenc_formula: generalisation.json#subsets/reencode/systems/formula:formula/log_acc
+gen_reenc_spec: generalisation.json#subsets/reencode/systems/specialist:seeds/log_acc
+gen_reenc_view: generalisation.json#subsets/reencode/systems/opus:view/log_acc
+gen_reenc_full: generalisation.json#subsets/reencode/systems/opus:full/log_acc
+gen_reenc_expert: generalisation.json#subsets/reencode/systems/opus:expert/log_acc
+gen_reenc_expert_scene_ci: generalisation.json#subsets/reencode/systems/opus:expert/log_acc_scene_ci
+gen_chart_off_spec: generalisation.json#subsets/real_chart/systems/specialist:seeds/acc_off_majority
+gen_chart_off_full: generalisation.json#subsets/real_chart/systems/opus:full/acc_off_majority
+gen_chart_off_expert: generalisation.json#subsets/real_chart/systems/opus:expert/acc_off_majority
+gen_chart_logc4_spec: generalisation.json#subsets/real_chart/systems/specialist:seeds/per_curve/arri_logc4
+gen_chart_pair_full_view: generalisation.json#subsets/real_chart/pairs/opus:full - opus:view
+gen_chart_pair_full_view_holm: generalisation.json#subsets/real_chart/pairs/opus:full - opus:view/p_holm
+gen_chart_pair_expert_spec: generalisation.json#subsets/real_chart/pairs/opus:expert - specialist:seeds
+gen_chart_pair_expert_spec_holm: generalisation.json#subsets/real_chart/pairs/opus:expert - specialist:seeds/p_holm
+gen_chart_pair_expert_full: generalisation.json#subsets/real_chart/pairs/opus:expert - opus:full
+gen_chart_pair_full_spec: generalisation.json#subsets/real_chart/pairs/opus:full - specialist:seeds
+gen_chart_pair_full_spec_holm: generalisation.json#subsets/real_chart/pairs/opus:full - specialist:seeds/p_holm
+gen_chart_pair_spec_formula: generalisation.json#subsets/real_chart/pairs/specialist:seeds - formula:formula
+gen_chart_expert_disagree_llm_right: generalisation.json#subsets/real_chart/systems/opus:expert/vs_specialist/disagree_expert_right
+gen_chart_expert_disagree_spec_right: generalisation.json#subsets/real_chart/systems/opus:expert/vs_specialist/disagree_specialist_right
+gen_reenc_pair_expert_spec: generalisation.json#subsets/reencode/pairs/opus:expert - specialist:seeds
+gen_reenc_pair_expert_spec_holm: generalisation.json#subsets/reencode/pairs/opus:expert - specialist:seeds/p_holm
+gen_reenc_pair_expert_full: generalisation.json#subsets/reencode/pairs/opus:expert - opus:full
+gen_reenc_pair_expert_full_p: generalisation.json#subsets/reencode/pairs/opus:expert - opus:full/p
+gen_reenc_pair_expert_full_holm: generalisation.json#subsets/reencode/pairs/opus:expert - opus:full/p_holm
+gen_reenc_pair_spec_formula: generalisation.json#subsets/reencode/pairs/specialist:seeds - formula:formula
+gen_reenc_pair_spec_formula_holm: generalisation.json#subsets/reencode/pairs/specialist:seeds - formula:formula/p_holm
+gen_reenc_notlog_spec: generalisation.json#subsets/reencode/systems/specialist:seeds/notlog_recall
+gen_reenc_notlog_view: generalisation.json#subsets/reencode/systems/opus:view/notlog_recall
+gen_reenc_notlog_full: generalisation.json#subsets/reencode/systems/opus:full/notlog_recall
+gen_reenc_notlog_expert: generalisation.json#subsets/reencode/systems/opus:expert/notlog_recall
+gen_reenc_prior_view: generalisation.json#subsets/reencode/systems/opus:view/log_prior
+gen_reenc_gold_prior: generalisation.json#subsets/reencode/gold_prior_share
+gen_reenc_expert_agree: generalisation.json#subsets/reencode/systems/opus:expert/vs_specialist/agree_rate
+gen_chart_patches_full: generalisation.json#subsets/real_chart/tool_use/opus:full/tools/find_patches/share
+gen_reenc_patches_full: generalisation.json#subsets/reencode/tool_use/opus:full/tools/find_patches/share
+gen_chart_tools_full: generalisation.json#subsets/real_chart/tool_use/opus:full/mean_tool_calls
+gen_reenc_tools_full: generalisation.json#subsets/reencode/tool_use/opus:full/mean_tool_calls
+gen_chart_sample_full: generalisation.json#subsets/real_chart/tool_use/opus:full/tools/sample_region/mean
+
+# ---- docs/stats/effort_test.json, effort_traces.json (python -m camlog.followup effort / traces): Opus medium vs
+# high reasoning effort on the test slice, paired on clips and option orders
+efft_acc_high_view: effort_test.json#systems/high:view/log_acc
+efft_acc_high_full: effort_test.json#systems/high:full/log_acc
+efft_acc_high_expert: effort_test.json#systems/high:expert/log_acc
+efft_pair_view: effort_test.json#pairs/high:view - medium:view
+efft_pair_full: effort_test.json#pairs/high:full - medium:full
+efft_pair_expert: effort_test.json#pairs/high:expert - medium:expert
+efft_pair_view_holm: effort_test.json#pairs/high:view - medium:view/p_holm
+efft_pair_full_holm: effort_test.json#pairs/high:full - medium:full/p_holm
+efft_pair_expert_holm: effort_test.json#pairs/high:expert - medium:expert/p_holm
+efft_same_view: effort_test.json#agreement/high:view ~ medium:view/same_answer
+efft_same_full: effort_test.json#agreement/high:full ~ medium:full/same_answer
+efft_same_expert: effort_test.json#agreement/high:expert ~ medium:expert/same_answer
+efft_notlog_high_expert: effort_test.json#systems/high:expert/notlog_recall
+efft_absent_high_full: effort_test.json#systems/high:full/absent/abstain
+efft_prior_high_full: effort_test.json#systems/high:full/log_prior
+efft_prior_med_full: effort_test.json#systems/medium:full/log_prior
+efft_cost_med_expert: effort_test.json#usage/medium:expert/cost_usd/mean
+efft_cost_high_expert: effort_test.json#usage/high:expert/cost_usd/mean
+efft_cost_med_full: effort_test.json#usage/medium:full/cost_usd/mean
+efft_cost_high_full: effort_test.json#usage/high:full/cost_usd/mean
+efft_total_med_expert: effort_test.json#total_cost_usd/medium:expert
+efft_total_high_expert: effort_test.json#total_cost_usd/high:expert
+efft_ratio_cost_view: effort_test.json#ratios/high:view/cost_usd_equiv/ratio
+efft_ratio_cost_full: effort_test.json#ratios/high:full/cost_usd_equiv/ratio
+efft_ratio_cost_expert: effort_test.json#ratios/high:expert/cost_usd_equiv/ratio
+efft_ratio_lat_expert: effort_test.json#ratios/high:expert/latency_s/ratio
+efft_ratio_tools_expert: effort_test.json#ratios/high:expert/tool_calls/ratio
+efft_lat_med_expert: effort_test.json#usage/medium:expert/latency_s/median
+efft_lat_high_expert: effort_test.json#usage/high:expert/latency_s/median
+efft_tools_med_expert: effort_test.json#usage/medium:expert/tool_calls/median
+efft_tools_high_expert: effort_test.json#usage/high:expert/tool_calls/median
+efft_ratio_think_view: effort_traces.json#ratios/high:view/thinking/ratio
+efft_ratio_think_expert: effort_traces.json#ratios/high:expert/thinking/ratio
+efft_think_med_expert: effort_traces.json#systems/medium:expert/thinking/median
+efft_think_high_expert: effort_traces.json#systems/high:expert/thinking/median

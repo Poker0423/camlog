@@ -40,6 +40,9 @@ accuracy (0.223 [0.174, 0.275]<!-- num:acc_sol_expert -->; paired with Opus on i
 
 ## News
 
+- **2026-12-11** Follow-up runs of the frozen Opus agent: high reasoning effort on the test slice buys nothing
+  ([docs/findings_effort.md](docs/findings_effort.md)); on the benchmark's colour-chart clips the measurement tools
+  finally pay off ([docs/findings_generalisation.md](docs/findings_generalisation.md)).
 - **2026-12-11** GPT-6.2 Sol on the held-out test slice: its `full` and `expert` arms tie Opus
   ([docs/findings_test.md](docs/findings_test.md), findings 9-11); its frames-only arm ran out of quota and is not scored.
 - **2026-12-02** Technical report as a PDF ([docs/report.pdf](docs/report.pdf)), a static
@@ -101,6 +104,24 @@ The specialist alone scores 0.195 [0.113, 0.287]<!-- num:dev_acc_specialist --> 
 specialist by +0.069 [+0.000, +0.146]<!-- num:dev_pair_expert -->, which is not significant after the Holm correction over the 15<!-- num:dev_n_pairs --> dev tests
 (p = 0.69<!-- num:dev_pair_expert_holm -->).
 
+**Follow-up runs of the frozen Opus agent** (nothing selected on them; sources
+[docs/stats/generalisation.md](docs/stats/generalisation.md) and [docs/stats/effort_test.md](docs/stats/effort_test.md)).
+Log accuracy on the benchmark's two other real subsets, one frame per item: `real_chart` (30<!-- num:gen_chart_n_log --> clips of a colour
+chart shot in camera, half of them LogC4) and `reencode` (72<!-- num:gen_reenc_n_log --> Log frames re-encoded from 6<!-- num:gen_reenc_n_scenes --> real scenes):
+
+| system | real_chart | reencode |
+|---|---|---|
+| Formula baseline | 0.067 [0.000, 0.167]<!-- num:gen_chart_formula --> | 0.139 [0.069, 0.222]<!-- num:gen_reenc_formula --> |
+| Specialist, 3-seed mean | 0.567 [0.389, 0.733]<!-- num:gen_chart_spec --> | 0.218 [0.139, 0.301]<!-- num:gen_reenc_spec --> |
+| Opus, frames only | 0.167 [0.083, 0.250]<!-- num:gen_chart_view --> | 0.083 [0.028, 0.153]<!-- num:gen_reenc_view --> |
+| Opus + measurement tools | 0.700 [0.550, 0.850]<!-- num:gen_chart_full --> | 0.104 [0.042, 0.181]<!-- num:gen_reenc_full --> |
+| Opus + tools + specialist | 0.700 [0.550, 0.850]<!-- num:gen_chart_expert --> | 0.201 [0.125, 0.292]<!-- num:gen_reenc_expert --> |
+| Always the most frequent curve | 0.500<!-- num:gen_chart_majority --> | 0.083<!-- num:gen_reenc_majority --> |
+
+With a chart in frame the measurement tools work; on re-encoded footage the test-slice ordering returns. High
+reasoning effort on the test slice changes no arm (with the specialist +0.004 [-0.021, +0.028]<!-- num:efft_pair_expert -->, paired) and costs
+1.77<!-- num:efft_ratio_cost_expert -->× as much per call.
+
 ### Findings
 
 Differences are paired on the same clips; p-values are Holm-adjusted over all 12<!-- num:test_n_pairs --> paired tests of the test
@@ -128,6 +149,10 @@ slice ([docs/stats/test.md](docs/stats/test.md)).
    in both arms it finished (above). With tools only it rarely falls for S-Log3 (0.136<!-- num:slog3_share_sol_full --> of Log answers, gold share
    0.091<!-- num:test_gold_slog3_share -->) but answers `undetermined` on 0.449 [0.389, 0.509]<!-- num:undet_on_log_sol_full --> of Log clips whose true curve is offered, about as often as on
    the probe (0.434<!-- num:absent_sol_full -->), so its abstentions are not informative.
+6. **Evidence, not reasoning, is the bottleneck.** High effort makes Opus think 2.87<!-- num:efft_ratio_think_expert -->× as much with the specialist
+   and changes about a fifth to a third of its answers, but wins and losses cancel
+   ([docs/findings_effort.md](docs/findings_effort.md)). A colour chart in frame instead lifts the tools arm from
+   0.167<!-- num:gen_chart_view --> to 0.700<!-- num:gen_chart_full --> ([docs/findings_generalisation.md](docs/findings_generalisation.md)).
 
 The honest bottom line: the best system is right on fewer than a quarter of Log clips. The three specialist
 seeds score between 0.158<!-- num:acc_seed0 --> and 0.185<!-- num:acc_seed2 -->, so the README and the docs compare only seed means. Per-curve recall,
@@ -250,7 +275,8 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
   [robustness to delivery degradations](docs/findings_robustness.md) ·
   [specialist v2 on dev](docs/findings_v2_dev.md) ([preregistration](docs/preregistration_v2.md),
   [part 2: no config selected, test slice not used](docs/findings_v2.md)) ·
-  [error analysis of the agents](docs/error_analysis.md)
+  [error analysis of the agents](docs/error_analysis.md) · [other real subsets](docs/findings_generalisation.md) ·
+  [reasoning effort on test](docs/findings_effort.md)
 - [Demo script and media](docs/demo/SCRIPT.md) · [Open items](docs/TODO.md) · [Review notes](docs/review_notes.md)
   and [round 2](docs/review_round2.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
   [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Release checklist](docs/RELEASE_CHECKLIST.md)
@@ -261,6 +287,8 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
 - The Claude results ran through the Claude Code CLI (frames passed by an MCP tool), not the paper's raw API
   path, and GPT-6.2 Sol through the Codex CLI. Each arm ran once. Sol ran one option order on test (Opus two), so
   the two are paired on that order, and Sol's frames-only test arm did not finish.
+- The follow-up subsets are small: `reencode` has six source scenes, `real_chart` 30 clips, and the specialist was
+  evaluated on both during development.
 - The dev slice is small (84<!-- num:sel_n_dev --> clips), so dev-calibrated thresholds are noisy. The max-softmax threshold answers
   0.721<!-- num:msp80_test_coverage --> of test questions against an 80 % target.
 - The specialist never sees real footage in training. Its per-curve recall ranges from 0.01<!-- num:recall_specialist_slog3 --> (S-Log3) to 0.47<!-- num:recall_specialist_clog3 -->
