@@ -143,5 +143,5 @@ validation split, made with `scripts/make_demo_examples.py`. They are not benchm
 ([LICENSE.md](../camlog/demo/examples/LICENSE.md)). The specialist gets two of the three wrong; the page shows
 the curve each clip was rendered with, so you can see it.
 
-A recorded walkthrough (`demo/demo.mp4`, 82 s), a terminal recording of `predict` (`demo/terminal.gif`) and a
+A recorded walkthrough (`demo/demo.mp4`, 2:23: the app, then the test-slice results), a terminal recording of `predict` (`demo/terminal.gif`) and a
 voice-over script are in [demo/](demo/SCRIPT.md).

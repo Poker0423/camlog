@@ -139,9 +139,9 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   content hash (stored next to the examples) instead.
 - [ ] Demo (task 10): in formula-only mode (no checkpoint) the decoded previews are the least-ruled-out Log
   curves and never include `not_log`; add the inverse Rec.709 preview there as well.
-- [ ] Demo (task 10): `docs/demo/demo_manifest.json` records each example's decision and ruled-out count but not
+- [x] Demo (task 10): `docs/demo/demo_manifest.json` records each example's decision and ruled-out count but not
   the specialist's top-3; record them in `scripts/record_demo.py` on the next re-record so the voice-over can
-  name the runner-up.
+  name the runner-up. (Done in task 26: `examples.<name>.top3`.)
 
 - [x] Repro audit (task 12): `sync.sh` at the repository root is a personal deploy helper (it pipes the tree to
   an SSH wrapper in the home directory and unpacks it at a fixed host path). A newcomer cannot use it and it
@@ -334,7 +334,8 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] Review round 2: README's `git clone https://github.com/OWNER/camlog.git` still fails literally (see the
   README badges item above); fill it in at publication. `scripts/record_demo.py` still shows
   `pip install 'camlog[model,demo]'` on screen in the recorded video; change the text on the next re-record
-  (`make demo-media`), now that the docs say `pip install -e '.[model,demo]'`.
+  (`make demo-media`), now that the docs say `pip install -e '.[model,demo]'`. (The video part is done in
+  task 26: the end card shows `pip install -e '.[model,demo]'`.)
 - [ ] README v2 (task 28): `camlog.figures` draws the chance line at 1/16 ("chance (1/16)"), while
   `docs/tables/report_main.md` lists a uniform guess over the 17 options (0.059). The README now names both; pick
   one definition and use it in the figure, the report table and the docs.
@@ -372,3 +373,17 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   selective-prediction comparison (`camlog.selective --agent`) still read the Opus test records only; Sol's
   test traces are in `runs/test/traces_sol_med/`. Sol's unselective `undetermined` with tools (0.449 of Log clips)
   is the obvious case to dissect.
+- [ ] Demo refresh (task 26): the video now quotes test-slice numbers (`docs/demo/demo_manifest.json`, `numbers`
+  per shot), and `tests/test_demo_media.py` fails when they drift from `docs/stats/`. When Sol's `view` arm is
+  analysed (item above), the Holm p-values move but the quoted accuracies should not; if any quoted value
+  changes, rebuild the site, then `make demo-media`, and update the times in `docs/demo/SCRIPT.md` from the new
+  manifest.
+- [ ] Demo refresh (task 26): the project page's charts show some CIs 0.001 off the tables (bars: Sol `expert`
+  [0.174, 0.276] against 0.275 in `docs/stats/test.json` and the table; pairs: Opus expert - seed 0 upper bound
+  +0.107 against +0.108). Double rounding: `data.json` stores 4 decimals (0.27547 -> 0.2755, 0.10755 ->
+  0.1075) and `app.js` then applies `toFixed(3)`. The video's captions quote the stats directly, but the page
+  should round once (store full precision, or 3 decimals).
+- [ ] Demo refresh (task 26): the paired chart on the page shows Sol expert - Opus expert = -0.007 (Opus with both
+  option orders), while the README, the video and SCRIPT.md quote the identical-prompt comparison +0.011
+  (`docs/stats/test_r0.json`). Both are correct; label the chart row so viewers do not read them as a
+  contradiction.

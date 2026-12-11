@@ -5,7 +5,7 @@
   5.0,
   46.84
  ],
- "duration_s": 81.6,
+ "duration_s": 143.32,
  "resolution": [
   1920,
   1080
@@ -16,7 +16,7 @@
   "camera_both_s2"
  ],
  "abstain_threshold": 0.4381617433139507,
- "threshold_source": "docs/stats/selective_test.json: max softmax, 80% dev coverage",
+ "threshold_source": "docs/stats/selective_test.json: max softmax of the 3-checkpoint ensemble (camera_both, camera_both_s1, camera_both_s2), 80% dev coverage",
  "shots": [
   {
    "start_s": 0.0,
@@ -55,33 +55,131 @@
   },
   {
    "start_s": 58.76,
-   "end_s": 76.6,
+   "end_s": 75.64,
    "caption": "Rendered with arri_logc3. Decision: dji_dlog (DJI D-Log): wrong. The specialist is only a hint."
   },
   {
-   "start_s": 76.6,
-   "end_s": 81.6,
-   "caption": "pip install 'camlog[model,demo]'   then   camlog demo --ckpt camera_both.pt"
+   "start_s": 75.64,
+   "end_s": 80.64,
+   "caption": "Results on 265 real Log clips of the held-out test slice, run once. [ ] = 95 % CI.",
+   "numbers": {
+    "test_n_log:int": "265"
+   }
+  },
+  {
+   "start_s": 80.64,
+   "end_s": 90.6,
+   "caption": "Two tracks: a specialist trained only on synthetic renders, and LLM agents with measurement tools."
+  },
+  {
+   "start_s": 90.6,
+   "end_s": 99.56,
+   "caption": "Specialist alone 0.170 [0.133, 0.211], training-free formula baseline 0.087.",
+   "numbers": {
+    "acc_specialist:ci": "0.170 [0.133, 0.211]",
+    "acc_formula:est": "0.087"
+   }
+  },
+  {
+   "start_s": 99.56,
+   "end_s": 108.52,
+   "caption": "Claude Opus 5.5: frames only 0.104, + tools 0.166, + specialist tool 0.230 [0.185, 0.279].",
+   "numbers": {
+    "acc_opus_view:est": "0.104",
+    "acc_opus_full:est": "0.166",
+    "acc_opus_expert:ci": "0.230 [0.185, 0.279]"
+   }
+  },
+  {
+   "start_s": 108.52,
+   "end_s": 117.48,
+   "caption": "GPT-6.2 Sol + specialist 0.223 [0.174, 0.275]. Sol minus Opus, same prompts: +0.011 [-0.026, +0.049].",
+   "numbers": {
+    "acc_sol_expert:ci": "0.223 [0.174, 0.275]",
+    "r0_pair_sol_opus_expert:sci": "+0.011 [-0.026, +0.049]"
+   }
+  },
+  {
+   "start_s": 117.48,
+   "end_s": 130.4,
+   "caption": "Recorded Opus transcript: the specialist tool said C-Log2; Opus measured, answered apple_log: correct."
+  },
+  {
+   "start_s": 130.4,
+   "end_s": 139.32,
+   "caption": "The best system is right on 0.230 of Log clips: far from solved, and the report says why.",
+   "numbers": {
+    "acc_opus_expert:est": "0.230"
+   }
+  },
+  {
+   "start_s": 139.32,
+   "end_s": 143.32,
+   "caption": "pip install -e '.[model,demo]'   then   camlog demo      Report, code, how to reproduce: in the repo"
   }
  ],
  "examples": {
   "piazza_slog3": {
    "curve": "sony_slog3",
    "decision": "Decision: canon_clog2 (Canon C-Log2)",
+   "top3": [
+    [
+     "canon_clog2",
+     0.49
+    ],
+    [
+     "bmd_film_gen5",
+     0.3
+    ],
+    [
+     "red_log3g10",
+     0.15
+    ]
+   ],
    "ruled_out_curves": 0,
    "curves_checked": 15
   },
   "cafe_logc3": {
    "curve": "arri_logc3",
    "decision": "Decision: dji_dlog (DJI D-Log)",
+   "top3": [
+    [
+     "dji_dlog",
+     0.5
+    ],
+    [
+     "arri_logc3",
+     0.4
+    ],
+    [
+     "bmd_film_gen5",
+     0.05
+    ]
+   ],
    "ruled_out_curves": 0,
    "curves_checked": 15
   },
   "pines_display": {
    "curve": "not_log",
    "decision": "Decision: not_log (Not a Log encoding (already display-referred, e.g. Rec.709 / sRGB))",
+   "top3": [
+    [
+     "not_log",
+     0.86
+    ],
+    [
+     "nikon_nlog",
+     0.07
+    ],
+    [
+     "arri_logc3",
+     0.02
+    ]
+   ],
    "ruled_out_curves": 14,
    "curves_checked": 15
   }
- }
+ },
+ "trace_case": "expert_win",
+ "site": "docs/site/index.html"
 }
