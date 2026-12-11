@@ -172,7 +172,8 @@ mean for that reason.
 make agent-results analysis figures report-tables    # outputs go to RUNS/analysis, RUNS/figures, RUNS/stats
 ```
 
-`report-tables` ends by saying whether `test.md` and `selective_test.md` are identical to `docs/stats/`. Apart
+`report-tables` ends by saying whether `test.md`, `test_r0.md` and `selective_test.md` are identical to
+`docs/stats/`. Apart
 from the shipped agent results (`results/agent/`, restored with your copy of the annotations), the analysis reads
 two inputs that are not in the repository:
 
@@ -189,7 +190,7 @@ The LLM-agent numbers (Claude Opus 5.5 with and without tools; GPT-6.2 Sol on th
 the Claude Code and Codex CLIs on paid subscriptions. Rerunning them costs quota, and the answers would differ
 anyway (sampling, model updates). `make reproduce` therefore reads the recorded results instead.
 
-- **Shipped in the repo:** `results/agent/` (4 runs, 12.0 MB in total), see
+- **Shipped in the repo:** `results/agent/` (5 runs, 15.3 MB in total), see
   [results/README.md](../results/README.md). It holds model outputs only (answer, parsed evidence, tool-call
   names, token usage) and no image. CameraLogBench's labels are not redistributed. The fields copied from the
   annotations (gold label, accepted answers, item metadata, and the correctness flags derived from them) are
@@ -206,13 +207,15 @@ anyway (sampling, model updates). `make reproduce` therefore reads the recorded 
   `make agent-results` decrypts the sealed part with your own copy of the annotations, adds the label fields back,
   and writes the records in their original order (`camlog.results restore`). The tests check that the plain-text file
   stays the same when only the labels change (`tests/test_reproduce.py`).
-- **Checked:** for all four runs, the restored records equal the originals in every field except the dropped
+- **Checked:** for all five runs, the restored records equal the originals in every field except the dropped
   `raw` reply text and nested `usage` parts (`camlog.results verify`: 0 differences). Running `make agent-results
   analysis report-tables` on the restored files, with the recorded specialist predictions and formula baseline,
   reproduced `docs/stats/test.{md,json}` and `docs/stats/selective_test.{md,json}` byte for byte
   (`runs/reproduce_results_check_20261201/`). The official scorer's CSV was identical as well. Its Markdown report
   differed only in the generated-at time and results path of its header. An earlier check of `make figures` gave
-  the same PNG figures. The SVGs differ only in matplotlib's embedded date and random clip-path ids.
+  the same PNG figures. The SVGs differ only in matplotlib's embedded date and random clip-path ids. When the
+  Sol test run was added (2026-12-11), `camlog.analysis` on the restored `test__sol_med` gave the same
+  `test.{md,json}` and `test_r0.{md,json}` as on the original records.
 - **Not shipped:** the per-call traces (every tool call with its output; 3.2 GB for the test run alone).
 - **Rerunning (paid):** `make agent-test AGENT_OK=yes` (3528 calls: 3 arms × 2 option orders × 588 questions)
   and `make agent-dev AGENT_OK=yes`. They need `CAMLOG_CLAUDE` / `CAMLOG_CODEX` pointing to the CLI binaries.

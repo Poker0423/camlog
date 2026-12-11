@@ -48,6 +48,10 @@ The first version. Nothing has been tagged or published yet.
 - **Error analysis of the agents** (`scripts/error_gallery.py`, `docs/error_analysis.md`): failure-mode
   taxonomy with script-computed counts over the whole test slice (dev as replication), a seeded, stratified
   12-case gallery from the traces (text only, no frames), and fix ideas.
+- **GPT-6.2 Sol on the test slice** (`docs/findings_test.md` findings 9-11, `docs/stats/test_r0.md`, report
+  Table 2): `camlog.analysis --exclude` for an unfinished arm, Opus-Sol answer agreement matched on option order,
+  the S-Log3 and `undetermined` shares on Log clips, and the recorded run in `results/agent/test__sol_med.*`. The
+  test family of paired tests grew from 9 to 12, which raised every Holm-adjusted p; no verdict changed.
 - **Opus vs Sol on the dev slice** (`docs/findings_dev.md`, `make analysis-dev`): `camlog.analysis --usage`
   adds coverage (missing / failed / retried calls), latency, tool-call and token tables; `--rotation N` gives an
   order-matched comparison; `camlog.figures --prefix/--split` and a usage figure (`docs/figures/dev_*`).

@@ -138,8 +138,8 @@ it you still get the text, the headline table and the links; every number is als
 
 <section id="results" aria-labelledby="results-h">
   <h2 id="results-h">Results explorer</h2>
-  <p>Pick a slice and a system. Every chart below redraws from <code>data.json</code>; the dev slice also has
-  GPT-6.2 Sol, whose test-slice run is recorded but not analysed yet. Bars are point estimates, whiskers 95&#8239;%
+  <p>Pick a slice and a system. Every chart below redraws from <code>data.json</code>; GPT-6.2 Sol appears on
+  both slices; on test only its <code>full</code> and <code>expert</code> arms finished (one option order). Bars are point estimates, whiskers 95&#8239;%
   clip-bootstrap CIs.</p>
   <form class="filters" id="filters" aria-label="Results filters">
     <fieldset><legend>Slice</legend><div class="seg" id="f-split"></div></fieldset>
@@ -198,6 +198,10 @@ it you still get the text, the headline table and the links; every number is als
     <li><strong>Opus never says "I don't know".</strong> Without the specialist it falls back on a prior and answers
     S-Log3 for {{num:top_share_opus_view:pct}} (frames only) and {{num:top_share_opus_full:pct}} (tools) of Log
     clips. When the true curve is removed from the options, no arm answers <code>undetermined</code>.</li>
+    <li><strong>A second vendor's model ties.</strong> GPT-6.2 Sol with the specialist scores
+    {{num:acc_sol_expert:est}}; paired with Opus on the identical prompt the difference is
+    {{num:r0_pair_sol_opus_expert:sci}} (Holm {{num:r0_pair_sol_opus_expert_holm:p}}). With tools alone Sol answers
+    <code>undetermined</code> on {{num:undet_on_log_sol_full:pct}} of Log clips whose true curve is offered.</li>
   </ol>
 </section>
 

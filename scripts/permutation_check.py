@@ -5,10 +5,11 @@
 
 ``camlog.analysis.paired`` gets its p by inverting a bootstrap CI centred on the observed difference, an
 approximation a referee may question for the borderline tests. This script rebuilds the per-clip Log scores of
-the test report from the *recorded* predictions (the restored Opus records, the formula baseline on real_test and
-the three headline specialist seeds; nothing is re-evaluated, no model or LLM runs) and tests each of the report's
-paired differences with ``camlog.analysis.sign_flip``, then Holm-adjusts over the same family. It also checks that
-the rebuilt differences equal those of ``docs/stats/test.json``, so both tests see identical inputs.
+the test report from the *recorded* predictions (the restored Opus and GPT-6.2 Sol records, the formula baseline
+on real_test and the three headline specialist seeds; nothing is re-evaluated, no model or LLM runs) and tests
+each of the report's paired differences with ``camlog.analysis.sign_flip``, then Holm-adjusts over the same
+family. It also checks that the rebuilt differences equal those of ``docs/stats/test.json``, so both tests see
+identical inputs.
 """
 from __future__ import annotations
 
@@ -25,11 +26,18 @@ ROOT = Path(__file__).resolve().parents[1]
 STATS = ROOT / "docs" / "stats"
 OUT = STATS / "permutation_test"
 SEEDS = ("camera_both", "camera_both_s1", "camera_both_s2")
+AGENT_RUNS = ("test__opus_med", "test__sol_med")   # Sol's file is optional (it joined the test report later)
 
 
 def run(runs: Path, n_perm: int, seed: int, test_json: Path = STATS / "test.json") -> dict:
     """Bootstrap vs sign-flip p for every paired test of ``test_json``, from the recorded runs under ``runs``."""
-    curve, _ = analysis.load_agent(runs / "test" / "test__opus_med.jsonl")
+    ref_doc = json.loads(test_json.read_text())
+    records = []                 # pooled like camlog.analysis --agent, so a system is scored from the same records
+    for name in AGENT_RUNS:
+        path = runs / "test" / f"{name}.jsonl"
+        if name == AGENT_RUNS[0] or path.exists():
+            records += [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    curve, _ = analysis.agent_calls(records)
     curve["formula:formula"] = analysis.load_formula(runs / "test" / "test__formula.jsonl")
     curve.update(analysis.load_specialist([runs / "model" / s for s in SEEDS], "test"))
     clips = sorted({c["clip"] for calls in curve.values() for c in calls})
@@ -37,7 +45,7 @@ def run(runs: Path, n_perm: int, seed: int, test_json: Path = STATS / "test.json
     log_clips = [c for c in clips if gold[c] != "not_log"]
     scores = {name: analysis.clip_scores(calls, log_clips)["correct"] for name, calls in curve.items()}
 
-    ref = json.loads(test_json.read_text())["pairs"]
+    ref = ref_doc["pairs"]
     rng = np.random.default_rng(seed)
     rows = {}
     for key, boot in ref.items():
@@ -51,7 +59,7 @@ def run(runs: Path, n_perm: int, seed: int, test_json: Path = STATS / "test.json
         rows[key] = dict(diff=boot["diff"], n=sf["n"], p_boot=boot["p"], p_boot_holm=boot["p_holm"], p_perm=sf["p"])
     for row, adj in zip(rows.values(), analysis.holm([r["p_perm"] for r in rows.values()]), strict=True):
         row["p_perm_holm"] = adj
-    return dict(source="docs/stats/test.json pairs; clip scores rebuilt from runs/test/test__opus_med.jsonl, "
+    return dict(source="docs/stats/test.json pairs; clip scores rebuilt from runs/test/test__{opus,sol}_med.jsonl, "
                        "runs/test/test__formula.jsonl, runs/model/camera_both{,_s1,_s2}/preds_real_test.jsonl",
                 n_perm=n_perm, seed=seed, n_log=len(log_clips), pairs=rows)
 
@@ -66,7 +74,7 @@ def render(res: dict) -> str:
     L = ["# Paired tests on the test slice: bootstrap vs sign-flip permutation", "",
          f"{res['n_log']} Log clips, the same per-clip scores as `docs/stats/test.md`. Bootstrap p as reported "
          f"there (CI inversion, 10 000 resamples); sign-flip p from {res['n_perm']} random sign flips of the "
-         "per-clip differences (two-sided, +1 corrected). Holm over the same 9 tests. Written by "
+         f"per-clip differences (two-sided, +1 corrected). Holm over the same {len(res['pairs'])} tests. Written by "
          "`scripts/permutation_check.py` from the recorded predictions; nothing was re-evaluated.", "",
          "| a - b | diff | p (bootstrap) | p (sign-flip) | Holm (bootstrap) | Holm (sign-flip) |",
          "|---|---|---|---|---|---|"]

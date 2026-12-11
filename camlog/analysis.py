@@ -10,7 +10,8 @@ the specialist), so every comparison is paired on the same clips and the bootstr
 
 Writes <out>.json (all numbers) and <out>.md (report tables). ``--usage`` adds per-system coverage (missing and
 failed calls), latency, tool-call and token statistics read from the agent records; ``--rotation N`` keeps only
-option order N of the LLM arms (to compare a one-order run with a two-order run on identical prompts).
+option order N of the LLM arms (to compare a one-order run with a two-order run on identical prompts);
+``--exclude sol:view`` drops a system that did not finish (a partial arm would be scored on a biased clip subset).
 """
 from __future__ import annotations
 
@@ -22,6 +23,9 @@ from pathlib import Path
 import numpy as np
 
 SPECIAL = ("not_log", "undetermined")
+# The curve the LLMs fall back on without evidence (docs/findings_test.md, finding 4); its answer share on Log clips,
+# next to its gold share, measures that prior.
+PRIOR = "sony_slog3"
 MODEL_SHORT = {"claude-opus-5-5": "opus", "gpt-6.2-sol": "sol"}
 ARM_ORDER = ("view", "measure", "full", "expert")
 # camlog.agent_cli's default --timeout. A call's latency_s is wall-clock from its first attempt to its record and
@@ -108,7 +112,7 @@ def load_specialist(run_dirs: list[Path], split: str) -> dict[str, list[dict]]:
 # ---------------------------------------------------------------- per-clip scores
 def clip_scores(calls: list[dict], clips: list[str]) -> dict[str, np.ndarray]:
     """Per-clip mean of several indicators over the calls of that clip (NaN if the clip has none)."""
-    keys = ("correct", "top2", "family", "pred_notlog", "pred_undet")
+    keys = ("correct", "top2", "family", "pred_notlog", "pred_undet", "pred_prior")
     acc = {k: defaultdict(list) for k in keys}
     for c in calls:
         acc["correct"][c["clip"]].append(c["pred"] in c["accept"])
@@ -116,6 +120,7 @@ def clip_scores(calls: list[dict], clips: list[str]) -> dict[str, np.ndarray]:
         acc["family"][c["clip"]].append(family(c["pred"]) in {family(a) for a in c["accept"]})
         acc["pred_notlog"][c["clip"]].append(c["pred"] == "not_log")
         acc["pred_undet"][c["clip"]].append(c["pred"] == "undetermined")
+        acc["pred_prior"][c["clip"]].append(c["pred"] == PRIOR)
     return {k: np.array([np.mean(v[c]) if v[c] else np.nan for c in clips]) for k, v in acc.items()}
 
 
@@ -221,6 +226,34 @@ def expert_vs_specialist(expert: list[dict], spec: list[dict]) -> dict:
                 disagree_expert_right=sum(c["pred"] in c["accept"] for c, _ in dis),
                 disagree_specialist_right=sum(s in c["accept"] for c, s in dis),
                 disagree_both_wrong=sum(c["pred"] not in c["accept"] and s not in c["accept"] for c, s in dis))
+
+
+def model_agreement(a: list[dict], b: list[dict]) -> dict | None:
+    """How often two LLM systems give the same answer on the same Log question, and who is right when they differ.
+
+    Calls are matched on (clip, option order), so a two-order run is compared with a one-order run only on the
+    order both saw (identical prompts). Returns None if the two share no Log question.
+    """
+    bm = {(c["clip"], c["rot"]): c for c in b if c["gold"] != "not_log"}
+    rows = [(c, bm[(c["clip"], c["rot"])]) for c in a if c["gold"] != "not_log" and (c["clip"], c["rot"]) in bm]
+    if not rows:
+        return None
+    right = [(x["pred"] in x["accept"], y["pred"] in y["accept"]) for x, y in rows]
+    agree = [x["pred"] == y["pred"] for x, y in rows]
+    return dict(n=len(rows), rotations=sorted({x["rot"] for x, _ in rows}),
+                agree_rate=float(np.mean(agree)),
+                acc_when_agree=float(np.mean([ra for (ra, _), g in zip(right, agree, strict=True) if g]))
+                if any(agree) else None,
+                both_right=sum(ra and rb for ra, rb in right), a_only_right=sum(ra and not rb for ra, rb in right),
+                b_only_right=sum(rb and not ra for ra, rb in right),
+                both_wrong=sum(not ra and not rb for ra, rb in right))
+
+
+def model_pairs(names: list[str]) -> list[tuple[str, str]]:
+    """Every (a, b) of LLM systems with the same arm and different models, a after b in ``sort_key`` order."""
+    llm = sorted((n for n in names if n.split(":")[0] not in ("formula", "specialist")), key=sort_key)
+    return [(a, b) for i, b in enumerate(llm) for a in llm[i + 1:]
+            if a.split(":")[1] == b.split(":")[1] and a.split(":")[0] != b.split(":")[0]]
 
 
 # ---------------------------------------------------------------- coverage, latency, tool use, tokens
@@ -358,7 +391,8 @@ def analyse(curve: dict[str, list[dict]], absent: dict[str, list[dict]], B: int,
     rng = np.random.default_rng(seed)
     idx_log = rng.integers(0, len(log_clips), (B, len(log_clips)))
     idx_neg = rng.integers(0, len(neg_clips), (B, len(neg_clips)))
-    res = dict(n_clips=len(clips), n_log=len(log_clips), n_notlog=len(neg_clips), B=B, systems={}, pairs={})
+    res = dict(n_clips=len(clips), n_log=len(log_clips), n_notlog=len(neg_clips), B=B,
+               gold_prior_share=float(np.mean([gold[c] == PRIOR for c in log_clips])), systems={}, pairs={})
     scores = {}
     for name in sorted(curve, key=sort_key):
         calls = curve[name]
@@ -369,6 +403,7 @@ def analyse(curve: dict[str, list[dict]], absent: dict[str, list[dict]], B: int,
                  log_acc=boot_ci(sl["correct"], idx_log), log_top2=boot_ci(sl["top2"], idx_log),
                  log_family=boot_ci(sl["family"], idx_log),
                  log_false_notlog=boot_ci(sl["pred_notlog"], idx_log),
+                 log_undetermined=boot_ci(sl["pred_undet"], idx_log), log_prior=boot_ci(sl["pred_prior"], idx_log),
                  notlog_recall=boot_ci(sn["pred_notlog"], idx_neg) if neg_clips else None,
                  macro_recall=float(np.mean(list(per_curve_recall(log_calls).values()))),
                  per_curve=per_curve_recall(calls), top_confusions=top_confusions(calls),
@@ -389,6 +424,8 @@ def analyse(curve: dict[str, list[dict]], absent: dict[str, list[dict]], B: int,
     for name in curve:
         if name.endswith(":expert") and spec:
             res["systems"][name]["vs_specialist"] = expert_vs_specialist(curve[name], spec)
+    agreement = {f"{a} ~ {b}": model_agreement(curve[a], curve[b]) for a, b in model_pairs(list(curve))}
+    res["agreement"] = {k: v for k, v in agreement.items() if v is not None}
     return res
 
 
@@ -400,10 +437,14 @@ def render(res: dict, title: str) -> str:
     S = res["systems"]
     L = [f"# {title}", "",
          f"{res['n_log']} Log clips, {res['n_notlog']} not-Log (graded) clips. Scores are per clip (mean over "
-         f"option-order rotations or seeds); 95 % CIs from {res['B']} clip-bootstrap resamples.", "",
-         "## Accuracy on Log clips", "",
-         "| system | acc | top-2 | right brand | macro recall | not-Log recall | Log called not-Log | errors |",
-         "|---|---|---|---|---|---|---|---|"]
+         f"option-order rotations or seeds); 95 % CIs from {res['B']} clip-bootstrap resamples.", ""]
+    if res.get("excluded"):
+        L += ["Not scored (incomplete run): " + "; ".join(
+            f"{k} (`curve` answers for {x['curve_clips']} of {res['n_clips']} clips, `curve_absent` for "
+            f"{x['absent_clips']} of {res['n_log']} Log clips)" for k, x in res["excluded"].items()) + ".", ""]
+    L += ["## Accuracy on Log clips", "",
+          "| system | acc | top-2 | right brand | macro recall | not-Log recall | Log called not-Log | errors |",
+          "|---|---|---|---|---|---|---|---|"]
     for n, s in S.items():
         L.append(f"| {n} | {pct(s['log_acc'])} | {pct(s['log_top2'])} | {pct(s['log_family'])} | "
                  f"{s['macro_recall']:.3f} | {pct(s['notlog_recall'])} | {pct(s['log_false_notlog'])} | "
@@ -430,6 +471,20 @@ def render(res: dict, title: str) -> str:
         L.append(f"| {n} | " + ", ".join(f"{p} {c}" for p, c in b["top"]) +
                  f" | {b['top_share']:.2f} | {b['entropy_bits']:.2f} | {b['n_distinct']} | "
                  f"{'-' if rc is None else f'{rc:.2f}'} |")
+    L += ["", "## Prior and abstention on Log clips (the true curve is offered)", "",
+          f"Share of Log clips answered `{PRIOR}` (gold share {res['gold_prior_share']:.3f}) and `undetermined`, "
+          "with 95 % clip-bootstrap CIs.", "",
+          f"| system | answers {PRIOR} | answers undetermined |", "|---|---|---|"]
+    for n, s in S.items():
+        L.append(f"| {n} | {pct(s['log_prior'])} | {pct(s['log_undetermined'])} |")
+    if res.get("agreement"):
+        L += ["", "## Agreement between models (same arm, same Log question and option order)", "",
+              "| a ~ b | Log questions | same answer | acc when same | both right | only a right | only b right | "
+              "both wrong |", "|---|---|---|---|---|---|---|---|"]
+        for k, g in res["agreement"].items():
+            acc = "-" if g["acc_when_agree"] is None else f"{g['acc_when_agree']:.3f}"
+            L.append(f"| {k} | {g['n']} | {g['agree_rate']:.3f} | {acc} | {g['both_right']} | {g['a_only_right']} | "
+                     f"{g['b_only_right']} | {g['both_wrong']} |")
     for n, s in S.items():
         if "vs_specialist" in s:
             v = s["vs_specialist"]
@@ -465,6 +520,9 @@ def main(argv=None) -> None:
     ap.add_argument("--specialist", nargs="*", default=[], type=Path)
     ap.add_argument("--only-clips", type=Path, help="restrict to clips of this annotations jsonl")
     ap.add_argument("--rotation", type=int, help="keep only this option order of the LLM arms")
+    ap.add_argument("--exclude", nargs="*", default=[], metavar="SYSTEM",
+                    help="drop these systems from the scores (e.g. an unfinished arm, sol:view); --usage still "
+                         "lists their coverage")
     ap.add_argument("--usage", action="store_true",
                     help="add coverage, latency, tool-call and token tables from the agent records")
     ap.add_argument("--boot", type=int, default=10000)
@@ -483,7 +541,18 @@ def main(argv=None) -> None:
         keep = {json.loads(line).get("clip_id") for line in a.only_clips.read_text().splitlines() if line.strip()}
         curve = {k: [c for c in v if c["clip"] in keep] for k, v in curve.items()}
         absent = {k: [c for c in v if c["clip"] in keep] for k, v in absent.items()}
+    unknown = sorted(set(a.exclude) - set(curve))
+    if unknown:
+        ap.error(f"--exclude: no such system {unknown} (have {sorted(curve, key=sort_key)})")
+    def n_clips(calls: list[dict]) -> int:
+        return len({c["clip"] for c in calls})
+
+    excluded = {k: dict(curve_clips=n_clips(curve[k]), absent_clips=n_clips(absent.get(k, [])))
+                for k in sorted(a.exclude, key=sort_key)}
+    curve = {k: v for k, v in curve.items() if k not in excluded}
+    absent = {k: v for k, v in absent.items() if k not in excluded}
     res = analyse(curve, absent, a.boot, a.seed, DEFAULT_PAIRS)
+    res["excluded"] = excluded
     title = f"CameraLogBench real {a.split}: statistics"
     if a.rotation is not None:
         title += f" (LLM arms: option order {a.rotation} only)"

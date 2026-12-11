@@ -64,6 +64,41 @@ pair_specialist_view: test.json#pairs/specialist:seeds - opus:view
 pair_specialist_view_p: test.json#pairs/specialist:seeds - opus:view/p
 pair_specialist_view_holm: test.json#pairs/specialist:seeds - opus:view/p_holm
 
+# ---- GPT-6.2 Sol on the test slice (one option order; its unfinished `view` arm is not scored)
+test_n_clips: test.json#n_clips
+sol_view_curve_clips: test.json#excluded/sol:view/curve_clips
+acc_sol_full: test.json#systems/sol:full/log_acc
+acc_sol_expert: test.json#systems/sol:expert/log_acc
+notlog_recall_sol_full: test.json#systems/sol:full/notlog_recall
+notlog_recall_sol_expert: test.json#systems/sol:expert/notlog_recall
+absent_sol_full: test.json#systems/sol:full/absent/abstain
+absent_sol_expert: test.json#systems/sol:expert/absent/abstain
+undet_on_log_sol_full: test.json#systems/sol:full/log_undetermined
+undet_on_log_sol_expert: test.json#systems/sol:expert/log_undetermined
+test_gold_slog3_share: test.json#gold_prior_share
+slog3_share_sol_full: test.json#systems/sol:full/log_prior
+slog3_share_sol_expert: test.json#systems/sol:expert/log_prior
+slog3_share_opus_expert: test.json#systems/opus:expert/log_prior
+sol_expert_agrees_specialist: test.json#systems/sol:expert/vs_specialist/agree_rate
+sol_expert_disagree_llm_right: test.json#systems/sol:expert/vs_specialist/disagree_expert_right
+sol_expert_disagree_specialist_right: test.json#systems/sol:expert/vs_specialist/disagree_specialist_right
+pair_sol_expert_full: test.json#pairs/sol:expert - sol:full
+pair_sol_expert_full_p: test.json#pairs/sol:expert - sol:full/p
+pair_sol_expert_full_holm: test.json#pairs/sol:expert - sol:full/p_holm
+pair_sol_opus_expert: test.json#pairs/sol:expert - opus:expert
+pair_sol_opus_full: test.json#pairs/sol:full - opus:full
+# docs/stats/test_r0.json: option order 0 only, the identical prompt for both models (the Opus vs Sol pairing)
+r0_n_pairs: test_r0.json#pairs/@len
+r0_acc_opus_full: test_r0.json#systems/opus:full/log_acc
+r0_acc_opus_expert: test_r0.json#systems/opus:expert/log_acc
+r0_pair_sol_opus_expert: test_r0.json#pairs/sol:expert - opus:expert
+r0_pair_sol_opus_expert_p: test_r0.json#pairs/sol:expert - opus:expert/p
+r0_pair_sol_opus_expert_holm: test_r0.json#pairs/sol:expert - opus:expert/p_holm
+r0_pair_sol_opus_full: test_r0.json#pairs/sol:full - opus:full
+r0_pair_sol_opus_full_p: test_r0.json#pairs/sol:full - opus:full/p
+r0_agree_expert: test_r0.json#agreement/sol:expert ~ opus:expert/agree_rate
+r0_agree_full: test_r0.json#agreement/sol:full ~ opus:full/agree_rate
+
 # ---- docs/stats/selective_test.json (python -m camlog.selective): reject option and conformal sets
 sel_bootstrap: selective_test.json#B
 sel_n_dev: selective_test.json#n_dev

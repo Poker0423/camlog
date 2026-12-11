@@ -294,3 +294,47 @@ def test_specialist_runs_with_the_same_name_are_refused(tmp_path):
 def test_paired_needs_shared_clips():
     with pytest.raises(ValueError, match="share no"):
         analysis.paired(np.array([1.0, np.nan]), np.array([np.nan, 0.0]), 10, np.random.default_rng(0))
+
+
+# ---------------------------------------------------------------- a second model: agreement, prior, unfinished arms
+def test_model_agreement_matches_calls_on_clip_and_option_order():
+    opus = [call("a", "sony_slog3", "sony_slog3", 0), call("a", "sony_slog3", "dji_dlog", 1),
+            call("b", "arri_logc3", "sony_slog3", 0), call("c", "dji_dlog", "dji_dlog", 0),
+            call("n", "not_log", "not_log", 0)]                                    # not-Log clips are left out
+    sol = [call("a", "sony_slog3", "sony_slog3", 0), call("b", "arri_logc3", "arri_logc3", 0),
+           call("c", "dji_dlog", "canon_clog3", 0), call("n", "not_log", "not_log", 0)]
+    g = analysis.model_agreement(sol, opus)                         # opus order 1 has no Sol partner: ignored
+    assert g == dict(n=3, rotations=[0], agree_rate=pytest.approx(1 / 3), acc_when_agree=1.0, both_right=1,
+                     a_only_right=1, b_only_right=1, both_wrong=0)
+    assert analysis.model_agreement(sol, [call("z", "dji_dlog", "dji_dlog", 0)]) is None
+
+
+def test_model_pairs_pairs_the_same_arm_of_different_models_only():
+    names = ["formula:formula", "specialist:seeds", "opus:view", "opus:full", "opus:expert", "sol:full",
+             "sol:expert"]
+    assert analysis.model_pairs(names) == [("sol:full", "opus:full"), ("sol:expert", "opus:expert")]
+
+
+def test_main_excludes_an_unfinished_system_and_reports_prior_and_agreement(tmp_path):
+    synthetic_runs(tmp_path)
+    recs = [json.loads(line) for line in (tmp_path / "agent.jsonl").read_text().splitlines()]
+    sol = [dict(r, model="gpt-6.2-sol", tier=r["tier"].replace("cc_", "cx_")) for r in recs
+           if r["rotation"] == 0 and not r.get("dry_run") and (r["tier"] != "cc_view" or "R" <= r["clip_id"] < "R010")]
+    (tmp_path / "sol.jsonl").write_text("".join(json.dumps(r) + "\n" for r in sol))
+    out = tmp_path / "both"
+    args = ["--agent", str(tmp_path / "agent.jsonl"), str(tmp_path / "sol.jsonl"), "--boot", "100"]
+    analysis.main([*args, "--exclude", "sol:view", "--out", str(out)])
+    res = json.loads(out.with_suffix(".json").read_text())
+    assert "sol:view" not in res["systems"] and res["excluded"] == {"sol:view": {"curve_clips": 10,
+                                                                                 "absent_clips": 0}}
+    assert not any("sol:view" in k for k in res["pairs"]) and "sol:expert - opus:expert" in res["pairs"]
+    g = res["agreement"]["sol:full ~ opus:full"]
+    assert g["rotations"] == [0] and g["n"] == 24 and g["agree_rate"] == 1.0   # Sol copies Opus's order 0
+    assert res["gold_prior_share"] == 0.25                                    # every 4th Log clip is S-Log3
+    s = res["systems"]["opus:view"]
+    assert s["log_undetermined"][0] == 0 and 0 <= s["log_prior"][1] <= s["log_prior"][0] <= s["log_prior"][2]
+    md = out.with_suffix(".md").read_text()
+    assert "Not scored (incomplete run): sol:view (`curve` answers for 10 of 28 clips" in md
+    assert "## Prior and abstention on Log clips" in md and "| sol:full ~ opus:full | 24 | 1.000 |" in md
+    with pytest.raises(SystemExit):                                           # a typo must not pass silently
+        analysis.main([*args, "--exclude", "sol:veiw", "--out", str(out)])

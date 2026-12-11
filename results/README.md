@@ -21,14 +21,16 @@ No benchmark image is included.
 | run | model, effort | arms | calls (plain + sealed) | split |
 |---|---|---|---|---|
 | `test__opus_med` | Claude Opus 5.5, medium | view, full, expert | 3528 (1938 + 1590) | real_test (held out, run once) |
+| `test__sol_med` | GPT-6.2 Sol, medium | expert, full, view (view incomplete) | 1607 (879 + 728) | real_test (held out, one option order) |
 | `dev__opus_med` | Claude Opus 5.5, medium | view, full, expert | 894 (504 + 390) | real_dev |
 | `dev__opus` | Claude Opus 5.5, high | view, measure, full | 894 (504 + 390) | real_dev |
 | `dev__sol_med` | GPT-6.2 Sol, medium | view, full, expert | 447 (252 + 195) | real_dev (one option order) |
 
 Arms: `view` = frames only, `measure`/`full` = plus measurement tools, `expert` = plus the specialist as a tool.
-12.0 MB in total.
+15.3 MB in total. `test__sol_med` is a snapshot taken on 2026-12-11 while its `view` arm was still waiting for
+subscription quota (answers for 233 of 323 clips); `make analysis` leaves that arm out (`TEST_EXCLUDE`).
 
-Restore the full records from your own copy of the dataset (`make agent-results` does this for all four runs;
+Restore the full records from your own copy of the dataset (`make agent-results` does this for all five runs;
 needs `pip install 'camlog[results]'`):
 
 ```bash
@@ -37,8 +39,8 @@ python -m camlog.results restore results/agent/test__opus_med.jsonl \
 ```
 
 If the annotations' labels differ from the ones the runs were recorded with, decryption fails with a clear error.
-`python -m camlog.results verify ORIGINAL EXPORTED --annotations ...` checks the round trip. All four runs
+`python -m camlog.results verify ORIGINAL EXPORTED --annotations ...` checks the round trip. All five runs
 restore to records equal to the originals, in their original order. The only exceptions are the dropped `raw`
-text and nested `usage` parts (0 differences). `camlog.analysis` on the restored test run reproduces
-`docs/stats/test.{md,json}` byte for byte. The per-call traces (tool calls with their outputs, about 5 GB) are not
+text and nested `usage` parts (0 differences). `camlog.analysis` on the restored test runs reproduces
+`docs/stats/test.{md,json}` and `docs/stats/test_r0.{md,json}` byte for byte. The per-call traces (tool calls with their outputs, about 5 GB) are not
 shipped.
