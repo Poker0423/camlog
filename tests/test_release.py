@@ -122,9 +122,52 @@ def test_hygiene_scanner_flags_what_it_should(hygiene: ModuleType) -> None:
     assert kinds == sorted(["machine path", "e-mail address", *fake])
     # documented defaults may name the machine path; placeholders, bot addresses and diff lines are fine
     assert hygiene.scan_text("scripts/legacy/x.sh", f"ROOT=${{CAMLOG_ROOT:-{machine}}}") == []
-    benign = ("Co-Authored-By: Bot <noreply" + "@example.com>\n" + "+" + "@pytest.mark.skipif(x)\n"
-              "image user /home/camlog/.cache\nkey = 'EMPTY'\nwiring robodojo/home/x\nrgb@m.T\n")
+    benign = ("Co-Authored-By: Bot <noreply" + "@example.com>\n" + "author 1+someone" + "@users.noreply.github.com\n"
+              + "+" + "@pytest.mark.skipif(x)\n"
+              "image user /home/camlog/.cache\nkey = 'EMPTY'\nwiring project/home/x\nrgb@m.T\n")
     assert hygiene.scan_text("docs/notes.md", benign) == []
+
+
+def test_hygiene_scanner_flags_internal_names_outside_provenance_files(hygiene: ModuleType) -> None:
+    name = "robo" + "dojo"  # built at run time, so this file itself stays clean
+    assert [f.kind for f in hygiene.scan_text("camlog/x.py", f"reader = '{name}/usage.py'")] == ["internal name"]
+    assert hygiene.scan_text("scripts/legacy/x.sh", f"CLI=${{CAMLOG_CLAUDE:-{name}/bin/claude}}") == []
+    assert hygiene.scan_text("docs/dev/README.md", "dev" + "loop task cards") == []
+
+
+def test_hygiene_path_checks_catch_benchmark_data_stray_media_and_huge_files(hygiene: ModuleType) -> None:
+    kinds = {rel: [f.kind for f in hygiene.scan_path(rel, size)] for rel, size in [
+        ("splits/real_dev.jsonl", 10), ("docs/bench/frames/real/R001/p50.webp", 10), ("docs/shot.png", 10),
+        ("docs/figures/a.png", 10), ("camlog/demo/examples/x.webp", 10), ("results/agent/big.jsonl", 60_000_000),
+        ("results/agent/mid.jsonl", 6_000_000)]}
+    assert kinds["splits/real_dev.jsonl"] == ["benchmark data"]
+    assert kinds["docs/bench/frames/real/R001/p50.webp"] == ["benchmark data"]
+    assert kinds["docs/shot.png"][0].startswith("media outside")
+    assert kinds["docs/figures/a.png"] == kinds["camlog/demo/examples/x.webp"] == []
+    assert kinds["results/agent/big.jsonl"] == ["file > 50 MB"]
+    assert kinds["results/agent/mid.jsonl"] == []  # above WARN_BYTES: a warning from large_files, not a finding
+
+
+def test_history_scan_reports_old_revisions_and_fails_only_on_secrets_emails_and_huge_blobs(
+        hygiene: ModuleType, tmp_path: Path) -> None:
+    import subprocess
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=tmp_path,
+                       check=True, capture_output=True)
+
+    git("init", "-q")
+    (tmp_path / "run.sh").write_text("cd /" + "mnt/somebody/data\n")
+    git("add", "."), git("commit", "-q", "-m", "old queue")
+    (tmp_path / "run.sh").write_text("cd ${ROOT:-.}\n")
+    git("add", "."), git("commit", "-q", "-m", "clean up\n\nCo-Authored-By: Bot <noreply" + "@example.com>")
+    findings, large = hygiene.scan_history(tmp_path)
+    assert [f.kind for f in findings] == ["machine path"] and findings[0].file.startswith("run.sh@")
+    assert hygiene.history_failures(findings) == [] and large == []
+    assert hygiene.main(["--root", str(tmp_path), "--history"]) == 0
+    (tmp_path / "notes.md").write_text("ask " + "someone" + "@" + "corp.io\n")
+    git("add", "."), git("commit", "-q", "-m", "notes")
+    assert hygiene.main(["--root", str(tmp_path), "--history"]) == 1
 
 
 def test_repository_has_no_machine_paths_emails_or_credentials(hygiene: ModuleType) -> None:

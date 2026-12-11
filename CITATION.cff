@@ -8,7 +8,11 @@ abstract: >-
   LLM agents that measure the frames, and evaluates both with clip-bootstrap confidence intervals on held-out
   real footage.
 authors:
-  - name: "camlog contributors"
+  # Maintainer: uncomment and fill in your name before the first release (docs/RELEASE_CHECKLIST.md). Until then
+  # the GitHub handle (alias) is the author shown by GitHub's "Cite this repository" and on the project page.
+  - alias: "Poker0423"
+    # given-names: "GIVEN NAMES"
+    # family-names: "FAMILY NAMES"
 version: 0.1.0
 license: Apache-2.0
 keywords:

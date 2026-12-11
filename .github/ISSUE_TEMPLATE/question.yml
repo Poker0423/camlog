@@ -1,0 +1,24 @@
+name: Question
+description: How to use camlog, reproduce a number, or read a result
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What you want to know. If it is about a number, name the file it comes from (e.g. docs/stats/test.md).
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you already tried
+      description: >-
+        Commands you ran and docs you read (README, docs/REPRODUCE.md, docs/cli.md). Please do not attach
+        CameraLogBench frames (CC BY-NC 4.0); name the clip id instead.
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment (if relevant)
+      description: Output of `make env-info` and `pip show camlog`, or the Docker image tag.
+      render: text

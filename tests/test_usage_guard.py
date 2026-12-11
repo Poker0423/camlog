@@ -1,6 +1,6 @@
 """camlog.usage_guard with fabricated usage readings: cap logic, the guard-off window, caching and waiting.
 
-Every test redirects the cache, the STATUS log and the usage reader into tmp_path, so nothing outside the test
+Every test redirects the cache, the status log and the usage reader into tmp_path, so nothing outside the test
 directory is read or written and no CLI is queried.
 """
 import json
@@ -169,3 +169,22 @@ def test_wait_for_budget_returns_at_once_when_free(monkeypatch):
 def test_note_never_raises(monkeypatch, isolated):
     monkeypatch.setattr(usage_guard, "STATUS", isolated)                         # a directory: open() fails
     usage_guard.note("hello")
+
+
+def test_no_reader_configured_reads_as_an_error_so_claude_waits(monkeypatch):
+    monkeypatch.setattr(usage_guard, "USAGE_PY", "")
+    u = usage_guard.read("claude", force=True)
+    assert "set CAMLOG_USAGE_PY" in u["error"]
+    assert usage_guard.blocked("claude", "m", u)[0].startswith("usage unreadable")
+    assert usage_guard.blocked("codex", "m", usage_guard.read("codex", force=True)) is None
+
+
+def test_without_a_caps_file_the_environment_caps_apply(monkeypatch):
+    monkeypatch.setattr(usage_guard, "CAPS_FILE", None)
+    assert usage_guard.blocked("claude", "m", {"session": win(72), "week": win(1)})[0].endswith("cap 72%")
+
+
+def test_note_goes_to_stderr_without_a_status_log(monkeypatch, capsys):
+    monkeypatch.setattr(usage_guard, "STATUS", None)
+    usage_guard.note("USAGE pause claude/m")
+    assert "USAGE pause claude/m" in capsys.readouterr().err

@@ -128,8 +128,12 @@ def bib_entry(bib: str, key: str) -> str:
 
 def bibtex(cff: dict[str, Any], references_bib: str, repo_url: str | None) -> str:
     """BibTeX for camlog (from CITATION.cff) followed by the benchmark's entry (from docs/references.bib)."""
-    authors = " and ".join("{" + a["name"] + "}" if "name" in a else f"{a['family-names']}, {a['given-names']}"
-                           for a in cff["authors"])
+    def author(a: dict[str, str]) -> str:
+        if "family-names" in a:
+            return f"{a['family-names']}, {a['given-names']}" if "given-names" in a else a["family-names"]
+        return "{" + (a.get("name") or a["alias"]) + "}"  # an entity, or a person known only by a handle
+
+    authors = " and ".join(author(a) for a in cff["authors"])
     fields = [("author", "{" + authors + "}"), ("title", "{" + cff["title"] + "}"),
               ("version", "{" + str(cff["version"]) + "}"), ("year", "{" + str(YEAR) + "}")]
     if repo_url:
