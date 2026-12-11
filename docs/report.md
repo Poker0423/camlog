@@ -4,10 +4,10 @@
 
 ## Abstract
 
-Log footage stores scene light through a vendor-specific logarithmic curve; when the metadata is lost, a
-colourist must guess which, and a wrong guess silently corrupts every later colour operation.
+When the metadata of Log footage is lost, a colourist must guess its curve; a wrong guess corrupts every later
+colour operation.
 CameraLogBench asks a system to name that curve from three frames, out of 17 options. We compare two approaches on
-its real footage, deciding everything on a dev slice and evaluating a held-out test slice once. A
+its real footage, tuning on a dev slice and evaluating a held-out test slice once. A
 classifier trained only on synthetic renders of the published formulas reaches
 0.170 [0.133, 0.211]<!-- num:acc_specialist --> Log accuracy on 265<!-- num:test_n_log --> test Log clips (formula baseline 0.087<!-- num:acc_formula -->) and detects graded footage with
 0.971<!-- num:notlog_recall_specialist --> recall, yet its accuracy is barely above always answering the most frequent curve (0.162<!-- num:ref_majority_test -->). A
@@ -15,7 +15,8 @@ Claude Opus 5.5 agent improves from 0.104<!-- num:acc_opus_view --> with frames 
 0.230 [0.185, 0.279]<!-- num:acc_opus_expert --> with the specialist as a tool, beating that checkpoint by +0.072<!-- num:pair_expert_seed0 --> (Holm p = 0.0022<!-- num:pair_expert_seed0_holm -->).
 GPT-6.2 Sol ties Opus on identical prompts (+0.011 [−0.026, +0.049]<!-- num:r0_pair_sol_opus_expert --> with the specialist). Opus never
 answers "cannot be determined" when the true curve is removed (0 of 530<!-- num:absent_calls_opus_view --> calls per arm), Sol abstains as often
-when it is offered, and the specialist's reject option is barely informative. The task remains far from solved.
+when it is offered. High effort costs 1.77<!-- num:efft_ratio_cost_expert -->× more for no gain; a colour chart in frame lifts tool-using Opus
+to 0.700<!-- num:gen_chart_full -->. The task remains unsolved.
 
 ## 1. Introduction
 
@@ -122,9 +123,8 @@ of the real clips of each gold curve (seed 20261201), each graded negative follo
 specialist's realism arm and branches, the agent prompt, the tool set, the effort level, the reject thresholds and
 conformal quantiles) was made on dev. The test slice was run once with the frozen systems. Two extra seeds of the
 frozen specialist configuration (seeds 3 and 4) were trained later and evaluated on the test slice once, like
-seeds 0-2; their test scores only describe the seed spread (Table B2) and nothing was selected on them. All other
-later studies (data scaling, calibration, robustness, effort, the v2 data round) use dev and the synthetic sets
-only, and their scripts refuse a test-slice input.
+seeds 0-2; their test scores only describe the seed spread (Table B2) and nothing was selected on them. The other
+later studies (data scaling, calibration, robustness, the dev effort pilot, the v2 data round) use dev and the synthetic sets only, and their scripts refuse a test-slice input.
 
 **Metrics.** The primary metric is Log accuracy, the share of Log clips answered with an accepted curve. Every
 system is reduced to one score per clip (the mean over two option orders for an LLM arm, over seeds for the
@@ -303,6 +303,15 @@ for Opus (+0.023<!-- num:eff_pair_full --> with tools, p = 0.48<!-- num:eff_pair
 protocol uses medium effort. At medium effort Opus answers in a median 15.7<!-- num:dev_lat_opus_view --> to 23.4<!-- num:dev_lat_opus_full --> s per call; Sol makes about
 five times as many tool calls (median 31<!-- num:dev_tools_sol_full --> vs 6<!-- num:dev_tools_opus_full --> with tools). The specialist itself makes no LLM call.
 
+### 6.6 Follow-up: other real subsets and high effort
+
+Afterwards the frozen Opus protocol ran, selecting nothing, on the benchmark's `real_chart` (30<!-- num:gen_chart_n_log --> Log
+clips with a colour chart) and `reencode` (72<!-- num:gen_reenc_n_log --> Log frames re-encoded from 6<!-- num:gen_reenc_n_scenes --> scenes) subsets, one frame
+each, and on the test slice at high effort (Appendix F, [findings_effort.md](findings_effort.md)). With a chart, measurement tools work: Opus rises from 0.167<!-- num:gen_chart_view -->
+to 0.700 [0.550, 0.850]<!-- num:gen_chart_full --> (Holm p = 0.0006<!-- num:gen_chart_pair_full_view_holm -->), above always answering LogC4 (0.500<!-- num:gen_chart_majority -->) and the specialist (0.567<!-- num:gen_chart_spec -->). On `reencode`
+the test-slice picture returns (Opus with tools 0.104<!-- num:gen_reenc_full -->, specialist 0.218<!-- num:gen_reenc_spec -->). High effort
+changes no arm (+0.004 [−0.021, +0.028]<!-- num:efft_pair_expert --> with the specialist) and costs 1.77<!-- num:efft_ratio_cost_expert -->× as much.
+
 ## 7. Analysis
 
 **The S-Log3 prior.** Without evidence that separates the curves, Opus answers S-Log3: for 45 %<!-- num:top_share_opus_view --> of Log clips
@@ -335,9 +344,12 @@ clips not-Log.
 
 **Hard pairs.** Three families are confused by every system: D-Log / D-Log M, Apple Log / Apple Log 2 and
 F-Log2 / F-Log2 C. The last two pairs share one transfer curve and differ only in gamut, which three frames
-without a chart rarely pin down. D-Log M has no published formula, so neither the specialist nor the formula
-check can model it, and D-Log is the most frequent gold curve (43 test clips), on which the specialist scores
+without a chart rarely pin down. D-Log M has no published formula, so the specialist cannot answer it and the formula
+checks use the benchmark's unverified fit, and D-Log is the most frequent gold curve (43 test clips), on which the specialist scores
 0.02. Curves with few test clips (Kine Log3 with 4, N-Log with 10) are descriptive only (Table E1).
+
+**Evidence rather than reasoning (our reading).** A chart in frame lets the tools work (0.700<!-- num:gen_chart_full -->); more thinking does not help
+on the test slice (Section 6.6), on different clips.
 
 **Robustness of the specialist.** Trained on clean renders, the specialist is sensitive to delivery (Appendix B).
 On real_dev, a mild display-style contrast curve is the largest effect: at blend weight 0.25 Log accuracy falls from
@@ -370,6 +382,8 @@ round did not beat the original on dev (Appendix B.1), so making the renderer ma
   option-order noise. Sol's frames-only arm did
   not finish, so the test slice cannot check its dev frames-only lead. Both are single runs of one model version
   each.
+- **Small follow-up subsets.** `reencode` has six scenes (scene-level CI, Opus with the specialist:
+  0.201 [0.083, 0.396]<!-- num:gen_reenc_expert_scene_ci -->), `real_chart` 30 clips, and the specialist saw both in development.
 - **Synthetic-only training.** The camera model omits codecs, grading, lens effects and real sensor noise
   structure; a contrast curve or a second compression moves the specialist substantially. It cannot answer
   D-Log M or `undetermined`, and its accuracy is within its CI of always answering D-Log: its value lies in macro
@@ -391,7 +405,9 @@ byte-identically from its seed, and `make reproduce-small` checks the formula ba
 recorded dev answers on a CPU in minutes ([REPRODUCE.md](REPRODUCE.md)). Training the three headline seeds takes
 about 1.5 h on one RTX 5090; the specialist weights are not yet published. The recorded agent outputs ship without
 labels in `results/agent/`; after restoring the labels from the dataset, `make analysis` and `make analysis-dev`
-regenerate `docs/stats/test{,_r0}.md` and `docs/stats/dev{,_r0}.md` byte for byte, without any LLM call.
+regenerate `docs/stats/test{,_r0}.md` and `docs/stats/dev{,_r0}.md` byte for byte, without any LLM call, and
+`make followup` does the same for the follow-up studies (`docs/stats/generalisation.*`, `effort_test.*`; the
+thinking-token summary `effort_traces.*` needs the per-call traces, which are not shipped).
 
 Every table between `BEGIN table` / `END table` comments of the Markdown source is generated by
 `scripts/make_report_tables.py` from `docs/stats/` (`make report`). Every number quoted in the prose carries an
@@ -758,3 +774,50 @@ Recall per gold curve on the test slice (descriptive: several curves have few cl
 
 Opus's prediction entropy over Log clips is 2.0<!-- num:entropy_opus_view --> bits with frames only and 2.4<!-- num:entropy_opus_full --> with tools, against 3.75<!-- num:entropy_opus_expert --> with the
 specialist.
+
+## Appendix F. Follow-up studies
+
+<!-- BEGIN table:report_generalisation -->
+Log accuracy on the benchmark's two other real subsets, with the test slice (Table 1) for reference. `real_chart`: 30 Log clips of colour charts shot in camera; `reencode`: 72 Log and 12 not-Log frames re-encoded from 6 source scenes. Opus ran at medium effort with 2 option orders on a single frame per item (these subsets ship one); the specialist and the formula baseline saw the same frame. 95 % clip-bootstrap CIs. Source: `docs/stats/generalisation.json`.
+
+| system | test slice (265) | `real_chart` (30) | `reencode` (72) |
+|---|---|---|---|
+| Formula baseline (training-free) | 0.087 [0.053, 0.121] | 0.067 [0.000, 0.167] | 0.139 [0.069, 0.222] |
+| Specialist, mean of 3 seeds | 0.170 [0.133, 0.211] | 0.567 [0.389, 0.733] | 0.218 [0.139, 0.301] |
+| Claude Opus 5.5, frames only | 0.104 [0.072, 0.138] | 0.167 [0.083, 0.250] | 0.083 [0.028, 0.153] |
+| Claude Opus 5.5, + measurement tools | 0.166 [0.128, 0.206] | 0.700 [0.550, 0.850] | 0.104 [0.042, 0.181] |
+| Claude Opus 5.5, + tools + specialist | 0.230 [0.185, 0.279] | 0.700 [0.550, 0.850] | 0.201 [0.125, 0.292] |
+| Always the most frequent gold curve | 0.162 (`dji_dlog`) | 0.500 (`arri_logc4`) | 0.083 (12 curves tied) |
+
+| subset | a - b (paired) | difference [95 % CI] | p (Holm, per subset) | clips a better / b better |
+|---|---|---|---|---|
+| real_chart | `opus:expert - specialist:seeds` | +0.133 [+0.050, +0.233] | 0.0024 | 7 / 0 |
+| real_chart | `opus:expert - opus:full` | +0.000 [-0.083, +0.083] | 1.0000 | 3 / 3 |
+| real_chart | `opus:full - opus:view` | +0.533 [+0.350, +0.700] | 0.0006 | 21 / 2 |
+| reencode | `opus:expert - specialist:seeds` | -0.016 [-0.090, +0.058] | 1.0000 | 9 / 12 |
+| reencode | `opus:expert - opus:full` | +0.097 [+0.007, +0.194] | 0.2280 | 12 / 5 |
+| reencode | `opus:full - opus:view` | +0.021 [-0.028, +0.069] | 1.0000 | 3 / 1 |
+<!-- END table:report_generalisation -->
+
+*Table F1. Other real subsets; Holm within each subset.*
+
+<!-- BEGIN table:report_effort_test -->
+Claude Opus 5.5 on the held-out test slice at medium (Table 1) and high reasoning effort, same prompt, tools and harness; 265 Log and 58 not-Log clips, 2 option orders each, 95 % clip-bootstrap CIs. Per call (`curve` and `curve_absent`): median tool calls, thinking tokens and wall-clock latency; mean cost is the Claude Code CLI's list-price equivalent. Source: `docs/stats/effort_test.json`, thinking tokens from `docs/stats/effort_traces.json` (per-call traces).
+
+| effort | arm | Log acc | not-Log recall | probe: abstains | tool calls | thinking tokens | latency (s) | mean cost (USD) |
+|---|---|---|---|---|---|---|---|---|
+| medium | frames only | 0.104 [0.072, 0.138] | 0.698 | 0.000 | 3 | 249 | 15.4 | 0.069 |
+| high | frames only | 0.092 [0.062, 0.126] | 0.655 | 0.000 | 3 | 351 | 16.9 | 0.072 |
+| medium | + measurement tools | 0.166 [0.128, 0.206] | 0.534 | 0.000 | 6 | 506 | 23.8 | 0.121 |
+| high | + measurement tools | 0.183 [0.142, 0.226] | 0.586 | 0.000 | 9 | 1010 | 32.4 | 0.182 |
+| medium | + tools + specialist | 0.230 [0.185, 0.279] | 0.922 | 0.000 | 6 | 368 | 23.7 | 0.100 |
+| high | + tools + specialist | 0.234 [0.187, 0.283] | 0.897 | 0.000 | 10 | 1020 | 33.0 | 0.177 |
+
+| arm | high − medium (paired) | p (Holm, 3 tests) | clips high better / medium better | cost ratio | thinking ratio | latency ratio |
+|---|---|---|---|---|---|---|
+| frames only | -0.011 [-0.038, +0.013] | 0.8432 | 13 / 17 | 1.04× | 1.46× | 1.09× |
+| + measurement tools | +0.017 [-0.009, +0.045] | 0.7602 | 25 / 20 | 1.50× | 2.15× | 1.42× |
+| + tools + specialist | +0.004 [-0.021, +0.028] | 0.8432 | 16 / 15 | 1.77× | 2.87× | 1.44× |
+<!-- END table:report_effort_test -->
+
+*Table F2. Medium vs high effort on the test slice.*

@@ -31,12 +31,13 @@ CROPS  := $(TRAIN_ROOT)/crops
 SEEDS  := camera_both camera_both_s1 camera_both_s2
 EXTRA_SEEDS := camera_both_s3 camera_both_s4  # trained later, for the seed spread only
 ABLATIONS := formula_both exposure_both camera_hist camera_image camera_both_long
-AGENT_RESULTS := test/test__opus_med test/test__sol_med agent/dev__opus agent/dev__opus_med agent/dev__sol_med
+AGENT_RESULTS := test/test__opus_med test/test__sol_med test/test__opus_high agent/dev__opus agent/dev__opus_med \
+                 agent/dev__sol_med extra/chart_reencode__opus_med
 EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl \
             real_chart=$(A)/real_chart.jsonl reencode=$(A)/reencode.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
 
-.PHONY: help overview-figure setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness v2-dev eval agent-results agent-dev agent-test analysis analysis-dev figures \
+.PHONY: help followup overview-figure setup data data-bench split baseline train ablations seeds-extra scaling ablation-tables robustness v2-dev eval agent-results agent-dev agent-test analysis analysis-dev figures \
         report-tables permutation-check report report-pdf site reproduce reproduce-small env-info lint lint-ci test check-docs model-card demo-media \
         social-preview
 
@@ -156,8 +157,8 @@ eval: train  ## evaluate the 3 frozen specialists on real_test (+ dev and the sy
 agent-results:  ## restore the recorded agent results (results/agent/) into RUNS
 	@set -e; for f in $(AGENT_RESULTS); do \
 	  if [ -f $(RUNS)/$$f.jsonl ]; then echo "keep existing $(RUNS)/$$f.jsonl"; continue; fi; \
-	  $(PYTHON) -m camlog.results restore results/agent/$$(basename $$f).jsonl --annotations $(A)/real.jsonl \
-	      --out $(RUNS)/$$f.jsonl; \
+	  $(PYTHON) -m camlog.results restore results/agent/$$(basename $$f).jsonl \
+	      --annotations $(A)/real.jsonl $(A)/real_chart.jsonl $(A)/reencode.jsonl --out $(RUNS)/$$f.jsonl; \
 	done
 
 # ---- paid agent runs: OFF by default. They call Claude Code / Codex CLIs on your subscription and use its quota
@@ -241,6 +242,30 @@ analysis-dev: agent-results  ## dev-slice statistics incl. Sol -> RUNS/analysis/
 	  else echo "$$f: differs from docs/stats/$$f"; fi; \
 	done
 
+# ---- follow-up studies of the frozen systems, from recorded outputs only (no model call, no GPU; seconds).
+# Generalisation: Opus (medium, all arms) on the benchmark's real_chart and reencode subsets vs the specialist seeds
+# (preds_<subset>.jsonl, written by `make train`) and the formula baseline (`make baseline`). Effort: Opus at medium
+# vs high effort on the test slice, paired on clips and option orders. The per-call traces (not shipped) add model
+# time and thinking tokens; without them docs/stats/effort_traces.* stays as recorded.
+followup: agent-results  ## generalisation + reasoning effort -> STATS/{generalisation,effort_test}.*, FIGURES (STATS=docs/stats FIGURES=docs/figures: update the docs)
+	@mkdir -p $(STATS) $(FIGURES)
+	$(PYTHON) -m camlog.followup generalisation --agent $(RUNS)/extra/chart_reencode__opus_med.jsonl \
+	    --annotations $(A)/real_chart.jsonl $(A)/reencode.jsonl \
+	    --formula $(RUNS)/baseline/real_chart__formula.jsonl $(RUNS)/baseline/reencode__formula.jsonl \
+	    --specialist $(SPECIALISTS) --test-stats docs/stats/test.json --out $(STATS)/generalisation > /dev/null
+	$(PYTHON) -m camlog.followup effort --run medium=$(RUNS)/test/test__opus_med.jsonl \
+	    --run high=$(RUNS)/test/test__opus_high.jsonl --out $(STATS)/effort_test > /dev/null
+	@if [ -d $(RUNS)/test/traces_opus_med ] && [ -d $(RUNS)/test/traces_opus_high ]; then \
+	  $(PYTHON) -m camlog.followup traces --run medium=$(RUNS)/test/traces_opus_med \
+	      --run high=$(RUNS)/test/traces_opus_high --out $(STATS)/effort_traces > /dev/null; \
+	else echo "no per-call traces in $(RUNS)/test: effort_traces not rebuilt (docs/stats/effort_traces.* is the record)"; fi
+	$(PYTHON) -m camlog.followup figures --generalisation $(STATS)/generalisation.json \
+	    --effort $(STATS)/effort_test.json --out $(FIGURES)
+	@for f in generalisation.md effort_test.md; do \
+	  if cmp -s $(STATS)/$$f docs/stats/$$f; then echo "$$f: identical to docs/stats/$$f"; \
+	  else echo "$$f: differs from docs/stats/$$f"; fi; \
+	done
+
 overview-figure:  ## docs/figures/overview.png, the README's pipeline figure (clip counts from docs/stats)
 	$(PYTHON) scripts/overview_figure.py
 
@@ -283,7 +308,7 @@ PREVIEW ?=
 report-pdf:  ## docs/report.pdf from docs/report.md (HTML + docs/report.css, printed by headless Chromium)
 	$(PYTHON) scripts/build_report_pdf.py $(if $(PREVIEW),--preview $(PREVIEW))
 
-reproduce: data split baseline train eval agent-results analysis figures report-tables  ## everything except paid agent calls
+reproduce: data split baseline train eval agent-results analysis figures report-tables followup  ## everything except paid agent calls
 
 # ---- CPU-only check against tests/expected (no GPU, no model quota). Needs DATA_ROOT; the specialist part also
 # needs one of the recorded checkpoints (not published yet, see docs/REPRODUCE.md). Without CKPT the split and

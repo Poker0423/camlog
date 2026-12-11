@@ -478,7 +478,7 @@
       aria: `Heatmap of recall per true curve (columns) for every system (rows) on the ${R.split} slice; the table view lists the values`,
     });
     $("heat-chart").append(scaleLegend("100 % of the calls on that curve right"));
-    $("heat-note").textContent = `Share of calls answered correctly, per true curve (${R.split} slice); cell labels are percent. Rows: view = frames only, full = + measurement tools, expert = + tools + specialist. The specialist and the formula fit cannot answer D-Log M, which has no published formula. Select a row label to inspect that system.`;
+    $("heat-note").textContent = `Share of calls answered correctly, per true curve (${R.split} slice); cell labels are percent. Rows: view = frames only, full = + measurement tools, expert = + tools + specialist. The specialist cannot answer D-Log M, which has no published formula. Select a row label to inspect that system.`;
     fill("heat-table", table(["system"].concat(cols.map((c) => c.label)),
       sids.map((sid) => [sysLabel(sid)].concat(cols.map((c) => { const v = S.systems[sid].per_curve[c.id]; return v == null ? "" : pct(v); })))));
   }
@@ -718,14 +718,14 @@
         if (e !== eff) continue;
         const armLab = D.arms[arm] || "+ measurement tools only (no formula tools)";
         effortRows.push({ label: armLab, value: ci(v), est: v[0], lo: v[1], hi: v[2], mark: "dot", cls: eff === "high" ? "c2" : "c1",
-          tip: `Opus, ${eff} effort, ${armLab}\ndev Log accuracy ${ci(v)}` });
+          tip: `Opus, ${eff} effort, ${armLab}\n${E.split} Log accuracy ${ci(v)}\nmean cost per call ${E.cost[k].toFixed(3)} USD` });
       }
     }
     const ehi = Math.max(...Object.values(E.systems).map((v) => v[2]));
-    rowChart($("eff-chart"), effortRows, { domain: [0, niceMax(ehi * 1.05)], aria: "Dev Log accuracy of Claude Opus 5.5 at medium and high reasoning effort per arm" });
-    $("eff-note").textContent = `${E.n_log} dev Log clips. ` + E.pairs.map((p) => `${p.name.replace(/:/g, " ").replace(" - ", " minus ")}: ${sci(p.diff, p.lo, p.hi)}, Holm ${pval(p.p_holm)}`).join("; ") + ". Medium effort was kept for the test slice.";
-    fill("eff-table", table(["effort", "arm", "dev Log accuracy", "low", "high"],
-      Object.entries(E.systems).map(([k, v]) => { const [e, arm] = k.split(":"); return [e, arm, f3(v[0]), f3(v[1]), f3(v[2])]; })));
+    rowChart($("eff-chart"), effortRows, { domain: [0, niceMax(ehi * 1.05)], aria: `${E.split} Log accuracy of Claude Opus 5.5 at medium and high reasoning effort per arm` });
+    $("eff-note").textContent = `${E.n_log} ${E.split} Log clips, paired on the same clips and option orders. ` + E.pairs.map((p) => `${p.name.replace(/:/g, " ").replace(" - ", " minus ")}: ${sci(p.diff, p.lo, p.hi)}, Holm ${pval(p.p_holm)}`).join("; ") + ". High effort was run after the main evaluation; it changes no arm and costs more per call (table view).";
+    fill("eff-table", table(["effort", "arm", `${E.split} Log accuracy`, "low", "high", "mean cost per call (USD)"],
+      Object.entries(E.systems).map(([k, v]) => { const [e, arm] = k.split(":"); return [e, arm, f3(v[0]), f3(v[1]), f3(v[2]), f3(E.cost[k])]; })));
 
     const facts = $("abl-facts");
     facts.textContent = "";

@@ -65,11 +65,14 @@ def fmt(value: Any, style: str) -> str:
 
     ``est`` 3 decimals; ``ci`` estimate with its 95 % CI; ``range`` the CI alone; ``sest`` / ``sci`` the same with
     an explicit sign (paired differences); ``pct`` a fraction in whole percent; ``int`` an integer with a thin
-    space between thousands; ``p`` a p-value with its relation (``p < 0.001`` below that, else ``p = `` and 3 decimals).
+    space between thousands; ``p`` a p-value with its relation (``p < 0.001`` below that, else ``p = `` and 3 decimals);
+    ``ratio`` 2 decimals (a cost or token ratio).
     """
     v = _triple(value)
     if style == "est":
         return f"{v[0]:.3f}"
+    if style == "ratio":
+        return f"{v[0]:.2f}"
     if style == "sest":
         return f"{v[0]:+.3f}"
     if style == "ci":
@@ -159,8 +162,12 @@ METRICS = {"log_acc": "Log accuracy", "log_top2": "Log top-2 accuracy", "log_fam
 SYSTEM_KEYS = ("n_calls", "macro_recall", "rotation_consistency", "per_curve", "confusion") + tuple(METRICS)
 
 
-def _r(x: Any, nd: int = 4) -> Any:
-    """Round every float in a JSON value to ``nd`` decimals (the page shows 3), so data.json stays small."""
+def _r(x: Any, nd: int = 6) -> Any:
+    """Round every float in a JSON value to ``nd`` decimals, so data.json stays small.
+
+    The page shows 3 decimals; storing only 4 rounded twice (0.14151 -> 0.1415 -> "0.141" instead of the "0.142"
+    the report shows), so 6 are kept.
+    """
     if isinstance(x, float):
         return round(x, nd)
     if isinstance(x, list):
@@ -232,22 +239,24 @@ def robustness_data(rob: dict[str, Any]) -> dict[str, Any]:
 
 
 def ablation_data(stats_dir: Path) -> dict[str, Any]:
-    """Dev-only design checks of the specialist and the agents' effort level."""
+    """Dev-only design checks of the specialist, and the agents' effort level (the follow-up run on the test slice)."""
     abl = _load_json("report_ablations.json", stats_dir)
     scale = _load_json("data_scaling.json", stats_dir)
-    effort = _load_json("report_effort.json", stats_dir)
+    effort = _load_json("effort_test.json", stats_dir)
     calib = _load_json("calibration.json", stats_dir)
     seeds = _load_json("seed_spread.json", stats_dir)
     v2 = _load_json("v2_dev.json", stats_dir)
     return {
-        "source": "docs/stats/{report_ablations,data_scaling,report_effort,calibration,seed_spread,v2_dev}.json",
+        "source": "docs/stats/{report_ablations,data_scaling,effort_test,calibration,seed_spread,v2_dev}.json",
         "n_log_dev": abl["n_log_dev"],
         "runs": [{"run": r["run"], "arm": r["arm"], "branches": r["branches"], "steps": r["steps"],
                   "acc": r["real_dev"]["acc"], "synth": r["synth_scene"]["acc"]} for r in abl["runs"]],
         "scaling": [{"fraction": r["fraction"], "panoramas": r["n_panoramas"], "acc": r["real_dev"]["acc"],
                      "synth": r["synth_scene"]["acc"]} for r in scale["rows"]],
-        "effort": {"n_log": effort["n_log"],
+        # the follow-up high-effort run on the test slice (python -m camlog.followup effort), paired with medium
+        "effort": {"split": "test", "n_log": effort["n_log"],
                    "systems": {k: v["log_acc"] for k, v in effort["systems"].items()},
+                   "cost": {k: _r(u["cost_usd"]["mean"]) for k, u in effort["usage"].items()},
                    "pairs": [dict(name=k, **{f: v[f] for f in ("diff", "lo", "hi", "p_holm")})
                              for k, v in effort["pairs"].items()]},
         "seed_spread": {k: seeds["sets"][k]["acc"]["values"] for k in ("real_dev", "real_test")},
@@ -300,6 +309,7 @@ def links(repo_url: str | None) -> dict[str, str]:
         "report_pdf": "../report.pdf", "demo_mp4": "../demo/demo.mp4",
         "selective": md("findings_selective.md"), "robustness": md("findings_robustness.md"),
         "ablations": md("findings_ablations.md"), "errors": md("error_analysis.md"),
+        "generalisation": md("findings_generalisation.md"),
         "license": f"{repo_url}/blob/main/LICENSE" if repo_url else "../../LICENSE",
         # a media fragment, so browsers (also iOS Safari, which preloads nothing) show a frame before playback
         "demo_src": "../demo/demo.mp4#t=0.1",

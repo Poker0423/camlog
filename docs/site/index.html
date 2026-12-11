@@ -223,6 +223,12 @@ it you still get the text, the headline table and the links; every number is als
     0.223; paired with Opus on the identical prompt the difference is
     +0.011 [-0.026, +0.049] (Holm p&nbsp;=&nbsp;1.000). With tools alone Sol answers
     <code>undetermined</code> on 45&#8239;% of Log clips whose true curve is offered.</li>
+    <li><strong>More reasoning does not help; more evidence may.</strong> In follow-up runs of the frozen agent, high
+    reasoning effort changes no arm (with the specialist +0.004 [-0.021, +0.028]) and costs
+    1.77&times; as much per call, while on the benchmark's colour-chart clips the
+    measurement tools lift Opus from 0.167 to 0.700
+    (<a href="../findings_generalisation.md">findings</a>; different clips, so an interpretation rather than a
+    controlled comparison).</li>
   </ol>
 </section>
 
@@ -267,7 +273,7 @@ it you still get the text, the headline table and the links; every number is als
       <p class="chart-note" id="abl-note"></p>
     </figure>
     <figure class="chart-card" id="eff-fig">
-      <figcaption class="chart-title">Agent reasoning effort (Opus, dev Log accuracy)</figcaption>
+      <figcaption class="chart-title">Agent reasoning effort (Opus, test Log accuracy)</figcaption>
       <div class="chart" id="eff-chart"></div>
       <details class="table-view"><summary>Table view</summary><div id="eff-table"></div></details>
       <p class="chart-note" id="eff-note"></p>
@@ -307,6 +313,8 @@ it you still get the text, the headline table and the links; every number is als
     <li>Claude ran through the Claude Code CLI with frames fetched by a tool, which approximates but does not equal
     the paper's frames-only setting.</li>
     <li>The dev split is small; it chose every design and calibrated every threshold.</li>
+    <li>The follow-up subsets are small: <code>reencode</code> re-encodes six scenes, <code>real_chart</code> has 30
+    clips.</li>
     <li>The specialist cannot answer D-Log M (no published formula) or <code>undetermined</code>, and is sensitive
     to contrast changes and re-encoding.</li>
   </ul>

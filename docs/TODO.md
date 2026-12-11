@@ -2,6 +2,19 @@
 
 Out-of-scope findings noted by task sessions (fix in a dedicated task).
 
+- [ ] Follow-up Opus runs not merged by task 31 (`queues/opus_extra2.sh`, task 32): E5 low effort on test is
+  partial (464 answered records of 1176 in `runs/test/test__opus_low.jsonl`), E6 single-frame input on test and
+  E7 high effort on `real_chart` / `reencode` are complete. `camlog.followup effort` already pairs a partial run on
+  the questions both runs answered (`--run low=...`), and `generalisation` takes several `--agent` files, but the
+  two runs share system names (`opus:expert`), so E7 needs its own output (or an effort prefix) rather than one pool.
+- [ ] The queue scripts of the follow-up Opus runs (`opus_extra.sh`, `opus_extra2.sh` next to the runs, not in the
+  repo) are not under `scripts/legacy/` like the earlier queues; ship them with their machine paths made
+  overridable. Task 31.
+- [ ] `CHANGELOG.md` (Sol on the test slice) points at "report Table 2"; the Opus vs Sol table is Table D5 and
+  Table 2 does not exist (the follow-up tables are F1 / F2). Found in task 31.
+- [ ] `reencode` has six source scenes; `camlog.followup` reports a scene-cluster percentile CI next to the clip
+  CI, but with six clusters that interval is rough (it can even be narrower than the clip CI). A permutation or
+  exact test over scenes would be the better second opinion. Task 31.
 - [ ] Dockerfile builder stage (found by `scripts/ci_local.sh`, task 20): the two `pip install` calls resolve
   separately, like `make setup` did before it was merged into one call. `cameralogbench` first pulls OpenCV 5.x,
   and `pip install -e .[...]` then replaces it with the 4.x that camlog pins (`<5`). That wastes about 64 MB of

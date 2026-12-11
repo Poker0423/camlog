@@ -72,6 +72,7 @@ sequenceDiagram
 | `camlog/usage_guard.py` | Blocks subscription-backend calls while plan usage is above a cap. |
 | `camlog/split.py` | Seeded, clip-level, curve-stratified dev/test split of the `real` subset. |
 | `camlog/analysis.py` | Per-clip scores, clip-bootstrap CIs, paired differences, confusions, abstention probe. |
+| `camlog/followup.py` | Follow-up studies of the frozen systems from recorded outputs: other real subsets (scene-cluster CIs, tool use) and reasoning effort (paired accuracy, cost ratios, traces). |
 | `camlog/selective.py` | Specialist confidence: risk-coverage, dev-calibrated reject threshold, conformal sets. |
 | `camlog/calibration.py` | Temperature scaling of the specialist fitted on real_dev (refuses the test slice), ECE, reliability diagrams. |
 | `camlog/degrade.py` | Delivery degradations of an 8-bit frame (JPEG, H.264 via ffmpeg, downscaling, noise, exposure through the gold curve, contrast curve) for `scripts/robustness.py`. |

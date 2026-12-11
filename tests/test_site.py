@@ -194,8 +194,11 @@ def test_thin_keeps_every_nth_point_and_the_last(site: ModuleType) -> None:
 
 
 def test_rounding_keeps_structure_and_three_shown_decimals(site: ModuleType) -> None:
-    assert site._r({"a": [0.123456, 2, None, "x"], "b": {"c": 1.0000001}}) == {"a": [0.1235, 2, None, "x"],
-                                                                             "b": {"c": 1.0}}
+    assert site._r({"a": [0.12345678, 2, None, "x"], "b": {"c": 1.0000001}}) == {"a": [0.123457, 2, None, "x"],
+                                                                               "b": {"c": 1.0}}
+    # no double rounding: the 3 decimals the page shows (JS toFixed) are those of the unrounded value
+    for raw in (0.14150943, 0.18349, 0.0624528):
+        assert f"{site._r(raw):.3f}" == f"{raw:.3f}"
 
 
 # ---------------------------------------------------------------- data.json, committed
