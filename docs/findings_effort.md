@@ -30,8 +30,10 @@ clip-bootstrap resamples; the three high − medium tests are Holm-adjusted as o
    (1.72<!-- num:efft_ratio_tools_expert -->× in total), takes a median 33.0<!-- num:efft_lat_high_expert --> s instead of 23.7<!-- num:efft_lat_med_expert --> s (1.44<!-- num:efft_ratio_lat_expert -->× in total), and costs 0.177<!-- num:efft_cost_high_expert --> instead of
    0.100<!-- num:efft_cost_med_expert --> USD per call: 209<!-- num:efft_total_high_expert --> vs 118<!-- num:efft_total_med_expert --> USD for the 1176-call arm (CLI list-price equivalent; the runs used a
    subscription). With tools alone: 0.182<!-- num:efft_cost_high_full --> vs 0.121<!-- num:efft_cost_med_full --> USD per call.
-5. **Recommendation:** keep medium effort. The bottleneck is evidence in the frame, not reasoning: on colour-chart
-   clips the same medium-effort tools reach 0.700<!-- num:gen_chart_full --> ([findings_generalisation.md](findings_generalisation.md)).
+5. **Recommendation:** keep medium effort. Our interpretation is that the bottleneck is evidence in the frame rather
+   than reasoning: on the benchmark's colour-chart clips the same medium-effort tools reach 0.700<!-- num:gen_chart_full -->
+   ([findings_generalisation.md](findings_generalisation.md)). Those are different clips (one frame, a chart in view), so
+   this is not a controlled comparison with the test slice.
 
 ![Log accuracy (left) and mean cost per call (right) of Opus at medium and high effort on the test slice](figures/effort_test.png)
 

@@ -33,8 +33,8 @@ Holm-adjusted over the 6 tests of each subset.
    when the two disagree the agent is right 6<!-- num:gen_chart_expert_disagree_llm_right --> times and the specialist 0<!-- num:gen_chart_expert_disagree_spec_right -->.
 4. **On re-encoded footage the test-slice picture returns.** Opus 0.083<!-- num:gen_reenc_view --> (frames only), 0.104<!-- num:gen_reenc_full --> (tools),
    0.201 [0.125, 0.292]<!-- num:gen_reenc_expert --> (tools + specialist); the specialist alone 0.218 [0.139, 0.301]<!-- num:gen_reenc_spec -->, the formula baseline 0.139<!-- num:gen_reenc_formula -->; any
-   constant answer 0.083<!-- num:gen_reenc_majority --> (all curves are tied). The specialist arm beats tools alone by +0.097 [0.007, 0.194]<!-- num:gen_reenc_pair_expert_full -->
-   (p = 0.038<!-- num:gen_reenc_pair_expert_full_p -->, Holm 0.23<!-- num:gen_reenc_pair_expert_full_holm -->) and ties the specialist (−0.016 [−0.090, +0.058]<!-- num:gen_reenc_pair_expert_spec -->, Holm 1.0<!-- num:gen_reenc_pair_expert_spec_holm -->). Specialist vs formula
+   constant answer 0.083<!-- num:gen_reenc_majority --> (all curves are tied). The specialist arm scores above tools alone by +0.097 [0.007, 0.194]<!-- num:gen_reenc_pair_expert_full -->
+   (uncorrected p = 0.038<!-- num:gen_reenc_pair_expert_full_p -->, not significant after Holm: 0.23<!-- num:gen_reenc_pair_expert_full_holm -->) and ties the specialist (−0.016 [−0.090, +0.058]<!-- num:gen_reenc_pair_expert_spec -->, Holm 1.0<!-- num:gen_reenc_pair_expert_spec_holm -->). Specialist vs formula
    (+0.079<!-- num:gen_reenc_pair_spec_formula -->, Holm 0.74<!-- num:gen_reenc_pair_spec_formula_holm -->) is not significant here. The agent follows the specialist less than on test
    (56 %<!-- num:gen_reenc_expert_agree --> of Log calls).
 5. **Both test-slice failure modes reappear on `reencode`.** Frames-only Opus answers S-Log3 on 0.285<!-- num:gen_reenc_prior_view --> of Log
@@ -54,6 +54,8 @@ Holm-adjusted over the 6 tests of each subset.
 - **Not untouched for the specialist.** Every specialist training run evaluates `real_chart` and `reencode` (they
   are in `make train`'s evaluation list, and the v2 round's dev score uses `reencode`). The v1 design choices were
   made on real_dev and synth_scene, but these subsets were visible during development. For Opus they are new.
-- **D-Log M.** `reencode` has six D-Log M clips, which the specialist and the formula baseline can never answer
-  (no published formula); Opus can, so these clips favour the agent slightly.
+- **D-Log M.** `reencode` has six D-Log M clips. The specialist can never answer D-Log M (no published formula, so it
+  is not in its training classes; recall 0.000<!-- num:gen_reenc_dlogm_spec -->). The formula baseline (via the benchmark's unverified fitted
+  D-Log M curve) and Opus can and do (D-Log M recall 0.333<!-- num:gen_reenc_dlogm_formula -->
+  and 0.417<!-- num:gen_reenc_dlogm_expert --> with the specialist), so these clips favour the agent over the specialist, not over the formula baseline.
 - **One run.** One Opus run per arm, one model version; run-to-run variance is not measured.

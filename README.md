@@ -149,10 +149,11 @@ slice ([docs/stats/test.md](docs/stats/test.md)).
    in both arms it finished (above). With tools only it rarely falls for S-Log3 (0.136<!-- num:slog3_share_sol_full --> of Log answers, gold share
    0.091<!-- num:test_gold_slog3_share -->) but answers `undetermined` on 0.449 [0.389, 0.509]<!-- num:undet_on_log_sol_full --> of Log clips whose true curve is offered, about as often as on
    the probe (0.434<!-- num:absent_sol_full -->), so its abstentions are not informative.
-6. **Evidence, not reasoning, is the bottleneck.** High effort makes Opus think 2.87<!-- num:efft_ratio_think_expert -->× as much with the specialist
+6. **More reasoning does not help; more evidence may.** High effort makes Opus think 2.87<!-- num:efft_ratio_think_expert -->× as much with the specialist
    and changes about a fifth to a third of its answers, but wins and losses cancel
-   ([docs/findings_effort.md](docs/findings_effort.md)). A colour chart in frame instead lifts the tools arm from
-   0.167<!-- num:gen_chart_view --> to 0.700<!-- num:gen_chart_full --> ([docs/findings_generalisation.md](docs/findings_generalisation.md)).
+   ([docs/findings_effort.md](docs/findings_effort.md)). On the benchmark's colour-chart clips the tools arm instead
+   rises from 0.167<!-- num:gen_chart_view --> (frames only) to 0.700<!-- num:gen_chart_full --> ([docs/findings_generalisation.md](docs/findings_generalisation.md)). Our reading, not a
+   controlled comparison (different clips, one frame instead of three): the missing piece is evidence in the frame.
 
 The honest bottom line: the best system is right on fewer than a quarter of Log clips. The three specialist
 seeds score between 0.158<!-- num:acc_seed0 --> and 0.185<!-- num:acc_seed2 -->, so the README and the docs compare only seed means. Per-curve recall,

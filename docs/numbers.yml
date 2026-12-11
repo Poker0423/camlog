@@ -476,6 +476,9 @@ gen_reenc_notlog_expert: generalisation.json#subsets/reencode/systems/opus:exper
 gen_reenc_prior_view: generalisation.json#subsets/reencode/systems/opus:view/log_prior
 gen_reenc_gold_prior: generalisation.json#subsets/reencode/gold_prior_share
 gen_reenc_expert_agree: generalisation.json#subsets/reencode/systems/opus:expert/vs_specialist/agree_rate
+gen_reenc_dlogm_spec: generalisation.json#subsets/reencode/systems/specialist:seeds/per_curve/dji_dlogm
+gen_reenc_dlogm_formula: generalisation.json#subsets/reencode/systems/formula:formula/per_curve/dji_dlogm
+gen_reenc_dlogm_expert: generalisation.json#subsets/reencode/systems/opus:expert/per_curve/dji_dlogm
 gen_chart_patches_full: generalisation.json#subsets/real_chart/tool_use/opus:full/tools/find_patches/share
 gen_reenc_patches_full: generalisation.json#subsets/reencode/tool_use/opus:full/tools/find_patches/share
 gen_chart_tools_full: generalisation.json#subsets/real_chart/tool_use/opus:full/mean_tool_calls

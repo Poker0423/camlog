@@ -478,7 +478,7 @@
       aria: `Heatmap of recall per true curve (columns) for every system (rows) on the ${R.split} slice; the table view lists the values`,
     });
     $("heat-chart").append(scaleLegend("100 % of the calls on that curve right"));
-    $("heat-note").textContent = `Share of calls answered correctly, per true curve (${R.split} slice); cell labels are percent. Rows: view = frames only, full = + measurement tools, expert = + tools + specialist. The specialist and the formula fit cannot answer D-Log M, which has no published formula. Select a row label to inspect that system.`;
+    $("heat-note").textContent = `Share of calls answered correctly, per true curve (${R.split} slice); cell labels are percent. Rows: view = frames only, full = + measurement tools, expert = + tools + specialist. The specialist cannot answer D-Log M, which has no published formula. Select a row label to inspect that system.`;
     fill("heat-table", table(["system"].concat(cols.map((c) => c.label)),
       sids.map((sid) => [sysLabel(sid)].concat(cols.map((c) => { const v = S.systems[sid].per_curve[c.id]; return v == null ? "" : pct(v); })))));
   }
