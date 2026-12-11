@@ -30,7 +30,7 @@ alone? And do LLM agents do better when they can *measure* the frames instead of
 We split the real subset once, with a fixed seed and stratified by curve. 84<!-- num:dev_n_clips --> dev clips made every decision
 (prompts, tools, architectures, thresholds). The test slice of 265<!-- num:test_n_log --> Log and 58<!-- num:test_n_notlog --> graded clips was evaluated
 once. Each clip gets one score, CIs come from 10 000<!-- num:test_bootstrap --> clip-bootstrap resamples, comparisons are paired on the
-same clips, and p-values are Holm-adjusted over all 9<!-- num:test_n_pairs --> paired tests.
+same clips, and p-values are Holm-adjusted over all 12<!-- num:test_n_pairs --> paired tests.
 
 ## What worked
 
@@ -51,25 +51,31 @@ compare seed means.
 Claude Code session with its own MCP server. The `view` arm can only fetch frames. `full` adds code-value
 statistics, an eyedropper, the published curve table and a tool that decodes the frame with every candidate
 curve. `expert` adds the specialist. Claude Opus 5.5 goes from 0.104<!-- num:acc_opus_view --> to 0.166<!-- num:acc_opus_full --> to
-0.230 [0.185, 0.279]<!-- num:acc_opus_expert -->; frames only to `expert` is +0.126 [+0.070, +0.181]<!-- num:pair_expert_view --> (Holm p = 0.0009<!-- num:pair_expert_view_holm -->). The step from tools to tools + specialist alone (+0.064<!-- num:pair_expert_full -->) does not survive
-the Holm correction (p = 0.081<!-- num:pair_expert_full_holm -->), so "the specialist adds to the tools" is suggestive, not established.
+0.230 [0.185, 0.279]<!-- num:acc_opus_expert -->; frames only to `expert` is +0.126 [+0.070, +0.181]<!-- num:pair_expert_view --> (Holm p = 0.0012<!-- num:pair_expert_view_holm -->). The step from tools to tools + specialist alone (+0.064<!-- num:pair_expert_full -->) does not survive
+the Holm correction (p = 0.135<!-- num:pair_expert_full_holm -->), so "the specialist adds to the tools" is suggestive, not established.
 
 **The agent beats the tool it is given.** Opus with the specialist beats the exact checkpoint it calls by
 +0.072 [+0.038, +0.108]<!-- num:pair_expert_seed0 -->. When the two disagree, Opus is right on 47<!-- num:expert_disagree_llm_right --> calls, the specialist on
 9<!-- num:expert_disagree_specialist_right -->, and both are wrong on 106<!-- num:expert_disagree_both_wrong -->. The agent does not simply copy the hint.
 
+**A second vendor's model gets the same answer.** GPT-6.2 Sol ran the frozen protocol on the same test clips
+through the Codex CLI (one option order; its frames-only arm ran out of quota). With the specialist it scores
+0.223 [0.174, 0.275]<!-- num:acc_sol_expert -->; paired with Opus on the identical prompt, the difference is +0.011 [−0.026, +0.049]<!-- num:r0_pair_sol_opus_expert -->. The
+agent result is not a quirk of one model.
+
 ## What did not work
 
 **The middle step is not established.** Tools → tools + specialist is +0.064<!-- num:pair_expert_full --> (raw p = 0.027<!-- num:pair_expert_full_p -->, Holm
-0.081<!-- num:pair_expert_full_holm -->): plausible, but not a claim we can make.
+0.135<!-- num:pair_expert_full_holm -->): plausible, but not a claim we can make.
 
 **The specialist is close to a majority guess in top-1 accuracy.** Its value lies in macro recall
 (0.169<!-- num:macro_specialist --> against 0.077<!-- num:ref_majority_test_macro --> for always D-Log), in not-Log detection and in its use as a tool.
 
 **Nobody says "I don't know".** On a probe twin of each question the benchmark removes the true curve, so the
 right answer becomes `undetermined`. Opus never gives it: 0 of 530<!-- num:absent_calls_opus_view --> probe calls in every arm. Yet in the `expert` arm,
-353<!-- num:eg_expert_hedged_absent --> of 530 probe answers say in words that the call is uncertain and then name a curve anyway. GPT-6.2 Sol, in a dev pilot, has the opposite problem: with tools it answers `undetermined` on
-29<!-- num:dev_sol_full_undet_on_log --> of 65<!-- num:dev_n_log --> Log calls where the true curve *is* offered. The specialist's reject option is only weakly informative
+353<!-- num:eg_expert_hedged_absent --> of 530 probe answers say in words that the call is uncertain and then name a curve anyway. GPT-6.2 Sol has the opposite problem: with tools it answers `undetermined` on
+29<!-- num:dev_sol_full_undet_on_log --> of 65<!-- num:dev_n_log --> dev Log calls and on 0.449<!-- num:undet_on_log_sol_full --> of test Log clips where the true curve *is* offered, about as often as
+on the probe (0.434<!-- num:absent_sol_full -->). The specialist's reject option is only weakly informative
 (AURC 0.773<!-- num:aurc_msp --> against 0.838<!-- num:aurc_random --> for a random score and 0.544<!-- num:aurc_oracle --> for an oracle). Its conformal sets reach their
 nominal coverage, but they hold 12.7<!-- num:lac10_size --> of 15 classes on average: valid, and almost useless.
 
@@ -90,7 +96,7 @@ weakest of the five original seeds on the dev composite (0.175<!-- num:v2_codec_
    question gets a fresh MCP server that knows only its three frames and addresses them by number. No tool
    output or error message contains a path.
 2. **Pair, correct, and report what does not survive.** Paired tests on the same clips are much tighter than two
-   overlapping CIs. With nine comparisons, a raw p of 0.027<!-- num:pair_expert_full_p --> is not a finding.
+   overlapping CIs. With twelve comparisons, a raw p of 0.027<!-- num:pair_expert_full_p --> is not a finding.
 3. **Measure run-to-run variance, or say you did not.** We ran each arm once. Opus changes its answer between two
    orders of the same options on 93<!-- num:eg_flip_view -->, 113<!-- num:eg_flip_full --> and 53<!-- num:eg_flip_expert --> of 323 test clips (frames only, tools, +
    specialist). That is a lower bound on noise the bootstrap does not capture.

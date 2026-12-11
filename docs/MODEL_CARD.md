@@ -90,14 +90,15 @@ Real test slice: 265 Log clips and 58 graded not-Log clips, one score per clip (
 | Reference: formula baseline (no learning) | 0.087 [0.053, 0.121] | 0.245 [0.192, 0.298] | 0.177 [0.132, 0.226] | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] |
 | Reference: Claude Opus 5.5 + measurement tools | 0.166 [0.128, 0.206] | 0.328 [0.277, 0.381] | 0.264 [0.217, 0.315] | 0.534 [0.414, 0.647] | 0.004 [0.000, 0.009] |
 | Reference: Claude Opus 5.5 + tools + this specialist as a tool | 0.230 [0.185, 0.279] | 0.400 [0.345, 0.455] | 0.338 [0.283, 0.392] | 0.922 [0.845, 0.983] | 0.009 [0.002, 0.021] |
+| Reference: GPT-6.2 Sol + tools + this specialist as a tool (1 option order) | 0.223 [0.174, 0.275] | 0.358 [0.302, 0.419] | 0.279 [0.226, 0.336] | 0.983 [0.948, 1.000] | 0.042 [0.019, 0.068] |
 
-Paired differences in Log accuracy on the same clips (p (Holm): adjusted over all 9 paired tests of `docs/stats/test.md`):
+Paired differences in Log accuracy on the same clips (p (Holm): adjusted over all 12 paired tests of `docs/stats/test.md`):
 
 | a - b | difference | p | p (Holm) | clips a better / b better |
 |---|---|---|---|---|
-| specialist:seeds - formula:formula | +0.083 [+0.031, +0.135] | 0.0016 | 0.0096 | 60 / 21 |
+| specialist:seeds - formula:formula | +0.083 [+0.031, +0.135] | 0.0016 | 0.0144 | 60 / 21 |
 | specialist:seeds - opus:full | +0.004 [-0.056, +0.062] | 0.9054 | 1.0000 | 63 / 56 |
-| opus:expert - specialist:seeds | +0.060 [+0.025, +0.097] | 0.0004 | 0.0028 | 44 / 29 |
+| opus:expert - specialist:seeds | +0.060 [+0.025, +0.097] | 0.0004 | 0.0040 | 44 / 29 |
 
 Reject option (max softmax of the seed ensemble, threshold set on real_dev for 80 % coverage, `raw` rule; source: `docs/stats/selective_test.json`):
 

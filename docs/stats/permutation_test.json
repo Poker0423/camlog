@@ -1,5 +1,5 @@
 {
- "source": "docs/stats/test.json pairs; clip scores rebuilt from runs/test/test__opus_med.jsonl, runs/test/test__formula.jsonl, runs/model/camera_both{,_s1,_s2}/preds_real_test.jsonl",
+ "source": "docs/stats/test.json pairs; clip scores rebuilt from runs/test/test__{opus,sol}_med.jsonl, runs/test/test__formula.jsonl, runs/model/camera_both{,_s1,_s2}/preds_real_test.jsonl",
  "n_perm": 100000,
  "seed": 20261201,
  "n_log": 265,
@@ -8,49 +8,49 @@
    "diff": 0.062264150943396226,
    "n": 265,
    "p_boot": 0.0016,
-   "p_boot_holm": 0.009600000000000001,
+   "p_boot_holm": 0.014400000000000001,
    "p_perm": 0.0025299747002529975,
-   "p_perm_holm": 0.012649873501264987
+   "p_perm_holm": 0.02023979760202398
   },
   "opus:expert - opus:full": {
    "diff": 0.06415094339622641,
    "n": 265,
    "p_boot": 0.027,
-   "p_boot_holm": 0.081,
+   "p_boot_holm": 0.135,
    "p_perm": 0.03173968260317397,
-   "p_perm_holm": 0.0952190478095219
+   "p_perm_holm": 0.15869841301586984
   },
   "opus:expert - opus:view": {
    "diff": 0.12641509433962264,
    "n": 265,
    "p_boot": 0.0001,
-   "p_boot_holm": 0.0009000000000000001,
+   "p_boot_holm": 0.0012000000000000001,
    "p_perm": 9.99990000099999e-06,
-   "p_perm_holm": 8.999910000899992e-05
+   "p_perm_holm": 0.00011999880001199988
   },
   "opus:expert - specialist:seeds": {
    "diff": 0.06037735849056605,
    "n": 265,
    "p_boot": 0.0004,
-   "p_boot_holm": 0.0028,
+   "p_boot_holm": 0.004,
    "p_perm": 0.0010699893001069989,
-   "p_perm_holm": 0.007489925100748992
+   "p_perm_holm": 0.010699893001069988
   },
   "opus:expert - specialist:camera_both": {
    "diff": 0.07169811320754717,
    "n": 265,
    "p_boot": 0.0002,
-   "p_boot_holm": 0.0016,
+   "p_boot_holm": 0.0022,
    "p_perm": 5.999940000599994e-05,
-   "p_perm_holm": 0.00047999520004799953
+   "p_perm_holm": 0.0006599934000659993
   },
   "specialist:seeds - formula:formula": {
    "diff": 0.08301886792452828,
    "n": 265,
    "p_boot": 0.0016,
-   "p_boot_holm": 0.009600000000000001,
+   "p_boot_holm": 0.014400000000000001,
    "p_perm": 0.0017399826001739983,
-   "p_perm_holm": 0.01043989560104399
+   "p_perm_holm": 0.015659843401565985
   },
   "opus:view - formula:formula": {
    "diff": 0.016981132075471698,
@@ -64,9 +64,9 @@
    "diff": 0.06603773584905659,
    "n": 265,
    "p_boot": 0.0198,
-   "p_boot_holm": 0.0792,
+   "p_boot_holm": 0.11880000000000002,
    "p_perm": 0.01995980040199598,
-   "p_perm_holm": 0.07983920160798393
+   "p_perm_holm": 0.1197588024119759
   },
   "specialist:seeds - opus:full": {
    "diff": 0.0037735849056603674,
@@ -74,6 +74,30 @@
    "p_boot": 0.9054,
    "p_boot_holm": 1.0,
    "p_perm": 0.917230827691723,
+   "p_perm_holm": 1.0
+  },
+  "sol:expert - sol:full": {
+   "diff": 0.07169811320754717,
+   "n": 265,
+   "p_boot": 0.0138,
+   "p_boot_holm": 0.09659999999999999,
+   "p_perm": 0.013869861301386986,
+   "p_perm_holm": 0.0970890291097089
+  },
+  "sol:full - opus:full": {
+   "diff": -0.01509433962264151,
+   "n": 265,
+   "p_boot": 0.5498,
+   "p_boot_holm": 1.0,
+   "p_perm": 0.5715242847571524,
+   "p_perm_holm": 1.0
+  },
+  "sol:expert - opus:expert": {
+   "diff": -0.007547169811320755,
+   "n": 265,
+   "p_boot": 0.7206,
+   "p_boot_holm": 1.0,
+   "p_perm": 0.7620723792762072,
    "p_perm_holm": 1.0
   }
  }

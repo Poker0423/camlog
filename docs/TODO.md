@@ -181,7 +181,8 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   report, so adding the Sol pairs (task 17: 6 more tests in `DEFAULT_PAIRS`) will raise every adjusted p of the
   test report. Re-read the "significant" wording in the README, `docs/findings_test.md` and the report after
   regenerating; prose must follow the `p (Holm)` column. Decide whether Opus and Sol form one family or two (one
-  is the conservative default the code implements).
+  is the conservative default the code implements). (Done in task 17: one family of 12 in `test.json`; every
+  Opus p_Holm rose, no verdict changed at 5 %; README, findings, blog, report, model card and site updated.)
 - [ ] Hiring review (task 14): `camlog/cli.py` (543 lines) mixes frame I/O, inference, the formula check and
   text rendering. Move `read_inputs` / `specialist` / `analyse*` into a `camlog/predict.py` library module, leave
   argument parsing and rendering in `cli.py`, and keep `camlog.demo` importing the library part. The existing
@@ -211,7 +212,8 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   unlike Opus (`docs/findings_dev.md`).
 - [ ] Opus vs Sol (task 02): the dev comparison has one Sol option order; a second Sol order on dev (paid, Codex
   quota) would remove the order-noise caveat. Merge the Sol test-slice run (task 17) into `camlog.analysis` the
-  same way (`--usage`), and quote it in `docs/findings_dev.md` / `findings_test.md`.
+  same way (`--usage`), and quote it in `docs/findings_dev.md` / `findings_test.md`. (Merged in task 17, without
+  `--usage`: the test-slice usage tables would need the nested token fields that `results/agent/` drops.)
 - [ ] Agent records (task 02): `latency_s` is timed around the usage guard and the retry back-off
   (`camlog.agent_cli.run_one`), so a call that waited for a usage cap records hours. `camlog.analysis --usage`
   excludes those, but recording model time and wait time separately in the runner would be cleaner.
@@ -272,7 +274,8 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   the first candidate to move back.
 - [ ] Report (task 09): GPT-6.2 Sol's test-slice run (`runs/test/test__sol_med.jsonl`) was still in progress, so the
   report compares Opus and Sol on dev only. Once it is complete and analysed, add a test-slice Sol row
-  (`make analysis` + `make report`) and update Sections 5, 6.6 and 8.
+  (`make analysis` + `make report`) and update Sections 5, 6.6 and 8. (Done in task 17 for `full` / `expert`;
+  Table 1 rows, Section 6.5, Appendix D.1 / Table D5.)
 - [ ] Report (task 09): the specialist's CPU inference latency is not benchmarked (the report says so). A small
   timing script over `camlog predict` on the demo examples would give a number for the cost comparison.
 - [ ] Specialist v2 (task 22, see `docs/findings_v2_dev.md`): each variant is one seed, and real_dev cannot
@@ -338,7 +341,7 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] README v2 (task 28): the README's Opus vs Sol table is the dev slice only. When Sol's test-slice run
   (`runs/test/test__sol_med.jsonl`) is analysed (see the report item above), add its rows to the README results
   table (rows named like `opus:expert` in backticks are already checked against `docs/stats/test.md` by
-  `tests/test_readme.py`) and drop the "not analysed yet" notes in the README.
+  `tests/test_readme.py`) and drop the "not analysed yet" notes in the README. (Done in task 17.)
 - [ ] README v2 (task 28): the project-page link points at `docs/site/index.html`, which GitHub shows as source.
   Once the Pages URL exists, link the published page in the README's link bar instead.
 - [ ] Interactive page (task 29): `tests/test_site.py::test_page_links_resolve_and_load_nothing_from_the_network`
@@ -348,6 +351,7 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] Interactive page (task 29): the GPT-6.2 Sol rows exist only for the dev slice; once
   `runs/test/test__sol_med.jsonl` is analysed into `docs/stats/test.json` (see the README v2 item), rerunning
   `python scripts/build_site.py` adds Sol to the test view with no page change (the explorer already handles it).
+  (Done in task 17; the template's intro sentence and a fifth finding were updated as well.)
 - [ ] Interactive page (task 29): the trace excerpts (`docs/stats/site_traces.json`) can be regenerated only where
   the recorded traces are (`runs/test/traces_opus_med`, not shipped); elsewhere `scripts/site_extras.py` keeps the
   committed file. Only `site_curves.json` has a `--check`. The risk-coverage curves of the margin, seed-agreement
@@ -357,3 +361,14 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   (placeholders in `CODE_OF_CONDUCT.md` / `CITATION.cff` / `OWNER`, review list, the history-scan findings, Pages,
   tag, release notes, settings) are in `docs/RELEASE_CHECKLIST.md`. Machine-specific agent runs from this checkout
   now need `CAMLOG_USAGE_PY` etc. set (`docs/dev/README.md`).
+- [ ] Sol on test (task 17): Sol's `view` arm was still waiting for Codex quota when this was analysed (answers for
+  233 of 323 clips in the 2026-12-11 snapshot). `results/agent/test__sol_med.*` ships that snapshot and
+  `make analysis` leaves the arm out (`TEST_EXCLUDE ?= sol:view`). When `queues/sol_test.sh` logs "DONE Sol
+  test queue": re-export (`python -m camlog.results export runs/test/test__sol_med.jsonl --out
+  results/agent/test__sol_med.jsonl`, then `verify`), run `make analysis TEST_EXCLUDE=` and `make report`, and
+  update the prose (the test family grows to 15 tests, so every p_Holm moves again). The official scorer report
+  `runs/test/test_report_sol_med.md` is written by that queue (and by `make report-tables`), not by task 17.
+- [ ] Sol on test (task 17): the error analysis (`scripts/error_gallery.py`, `docs/error_analysis.md`) and the
+  selective-prediction comparison (`camlog.selective --agent`) still read the Opus test records only; Sol's
+  test traces are in `runs/test/traces_sol_med/`. Sol's unselective `undetermined` with tools (0.449 of Log clips)
+  is the obvious case to dissect.

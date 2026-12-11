@@ -67,6 +67,32 @@ p = two-sided paired bootstrap p (floored at 1/10000); p (Holm) = Holm-Bonferron
 | sol:full | undetermined 29, sony_slog3 9, dji_dlog 6 | 0.45 | 2.71 | 12 | - |
 | sol:expert | arri_logc4 10, nikon_nlog 9, canon_clog3 8 | 0.15 | 3.56 | 15 | - |
 
+## Prior and abstention on Log clips (the true curve is offered)
+
+Share of Log clips answered `sony_slog3` (gold share 0.092) and `undetermined`, with 95 % clip-bootstrap CIs.
+
+| system | answers sony_slog3 | answers undetermined |
+|---|---|---|
+| formula:formula | 0.015 [0.000, 0.046] | 0.000 [0.000, 0.000] |
+| specialist:camera_both | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] |
+| specialist:camera_both_s1 | 0.015 [0.000, 0.046] | 0.000 [0.000, 0.000] |
+| specialist:camera_both_s2 | 0.046 [0.000, 0.108] | 0.000 [0.000, 0.000] |
+| specialist:seeds | 0.021 [0.005, 0.041] | 0.000 [0.000, 0.000] |
+| opus:view | 0.469 [0.369, 0.569] | 0.000 [0.000, 0.000] |
+| opus:full | 0.577 [0.469, 0.677] | 0.000 [0.000, 0.000] |
+| opus:expert | 0.085 [0.031, 0.146] | 0.000 [0.000, 0.000] |
+| sol:view | 0.338 [0.231, 0.462] | 0.200 [0.108, 0.308] |
+| sol:full | 0.138 [0.062, 0.231] | 0.446 [0.323, 0.569] |
+| sol:expert | 0.000 [0.000, 0.000] | 0.015 [0.000, 0.046] |
+
+## Agreement between models (same arm, same Log question and option order)
+
+| a ~ b | Log questions | same answer | acc when same | both right | only a right | only b right | both wrong |
+|---|---|---|---|---|---|---|---|
+| sol:view ~ opus:view | 65 | 0.262 | 0.235 | 4 | 8 | 4 | 49 |
+| sol:full ~ opus:full | 65 | 0.200 | 0.308 | 4 | 3 | 8 | 50 |
+| sol:expert ~ opus:expert | 65 | 0.738 | 0.271 | 13 | 6 | 1 | 45 |
+
 ## opus:expert vs the specialist it was offered
 
 Agrees on 75% of 130 Log calls (accuracy when agreeing 0.224). Of 32 disagreements: the LLM was right 7, the specialist was right 4, both wrong 21.

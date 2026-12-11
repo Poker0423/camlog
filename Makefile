@@ -31,7 +31,7 @@ CROPS  := $(TRAIN_ROOT)/crops
 SEEDS  := camera_both camera_both_s1 camera_both_s2
 EXTRA_SEEDS := camera_both_s3 camera_both_s4  # trained later, for the seed spread only
 ABLATIONS := formula_both exposure_both camera_hist camera_image camera_both_long
-AGENT_RESULTS := test/test__opus_med agent/dev__opus agent/dev__opus_med agent/dev__sol_med
+AGENT_RESULTS := test/test__opus_med test/test__sol_med agent/dev__opus agent/dev__opus_med agent/dev__sol_med
 EVAL_DEV := real_dev=$(SPLITS)/real_dev.jsonl synth_scene=$(A)/synth_scene.jsonl \
             real_chart=$(A)/real_chart.jsonl reencode=$(A)/reencode.jsonl
 SPECIALISTS := $(foreach r,$(SEEDS),$(RUNS)/model/$(r))
@@ -180,13 +180,20 @@ agent-dev:  ## [PAID, off by default] agent arms on real_dev: Opus 5.5 and GPT-6
 	      --traces $(RUNS)/agent/traces_dev_sol_med --out $(RUNS)/agent/dev__sol_med.jsonl || exit 1; \
 	done
 
-agent-test:  ## [PAID, off by default] the frozen agent arms (Opus 5.5) on real_test, once
+# Sol ran later, on one option order (order 0, the prompt Opus also saw), arms in priority order for its quota.
+agent-test:  ## [PAID, off by default] the frozen agent arms (Opus 5.5, GPT-6.2 Sol) on real_test, once
 	$(agent-guard)
 	@mkdir -p $(RUNS)/test
 	CAMLOG_CKPT=$(RUNS)/model/camera_both/ckpt.pt $(PYTHON) -m camlog.agent_cli --backend claude \
 	    --annotations $(SPLITS)/real_test.jsonl --data-root $(DATA_ROOT) --model claude-opus-5-5 --effort medium \
 	    --arms view full expert --tasks curve curve_absent --rotations 2 --workers 6 \
 	    --traces $(RUNS)/test/traces_opus_med --out $(RUNS)/test/test__opus_med.jsonl
+	for arm in expert full view; do \
+	  CAMLOG_CKPT=$(RUNS)/model/camera_both/ckpt.pt $(PYTHON) -m camlog.agent_cli --backend codex \
+	      --annotations $(SPLITS)/real_test.jsonl --data-root $(DATA_ROOT) --model gpt-6.2-sol --effort medium \
+	      --arms $$arm --tasks curve curve_absent --rotations 1 --workers 2 \
+	      --traces $(RUNS)/test/traces_sol_med --out $(RUNS)/test/test__sol_med.jsonl || exit 1; \
+	done
 
 # ---- analysis of the test slice: clip-bootstrap CIs, paired tests, selective prediction (CPU, seconds)
 # Inputs that are not in the repository: the formula baseline on real_test (`make baseline`, CPU) and the specialist
@@ -199,11 +206,20 @@ need-analysis-inputs = @missing=; for f in $(ANALYSIS_INPUTS); do [ -f "$$f" ] |
 	echo "test__formula.jsonl comes from 'make baseline' (CPU), preds_real_*.jsonl from 'make train eval' (GPU)."; \
 	echo "See 'Rebuilding the docs tables' in docs/REPRODUCE.md."; exit 1; fi
 
+# Opus ran 2 option orders on test, GPT-6.2 Sol 1 (order 0). test = Opus averaged over both orders; test_r0 = order 0
+# only, the identical prompt for both models (the pairing for Opus vs Sol). Sol's `view` arm ran out of quota before
+# it finished, so it is not scored (TEST_EXCLUDE; empty it once the arm is complete).
+TEST_EXCLUDE ?= sol:view
+TEST_ANALYSIS = $(PYTHON) -m camlog.analysis --split test \
+    --agent $(RUNS)/test/test__opus_med.jsonl $(RUNS)/test/test__sol_med.jsonl \
+    $(if $(TEST_EXCLUDE),--exclude $(TEST_EXCLUDE)) \
+    --formula $(RUNS)/test/test__formula.jsonl --specialist $(SPECIALISTS)
+
 analysis: agent-results  ## statistics: per-clip bootstrap CIs, paired tests, selective prediction
 	$(need-analysis-inputs)
 	@mkdir -p $(RUNS)/analysis
-	$(PYTHON) -m camlog.analysis --split test --agent $(RUNS)/test/test__opus_med.jsonl \
-	    --formula $(RUNS)/test/test__formula.jsonl --specialist $(SPECIALISTS) --out $(RUNS)/analysis/test
+	$(TEST_ANALYSIS) --out $(RUNS)/analysis/test
+	$(TEST_ANALYSIS) --rotation 0 --out $(RUNS)/analysis/test_r0 > /dev/null
 	$(PYTHON) -m camlog.selective --specialist $(SPECIALISTS) --agent $(RUNS)/test/test__opus_med.jsonl \
 	    --out $(RUNS)/analysis/selective_test
 
@@ -238,15 +254,17 @@ figures:  ## report figures (needs matplotlib) -> FIGURES (make figures FIGURES=
 report-tables: $(SPLITS)/real_test.jsonl  ## official scorer report of the agent arms + the analysis tables -> STATS (docs/stats to update)
 	$(PYTHON) -m cameralogbench.eval.score --annotations $(SPLITS)/real_test.jsonl \
 	    --results $(RUNS)/test/test__opus_med.jsonl --report $(RUNS)/test/test_report_opus_med
+	$(PYTHON) -m cameralogbench.eval.score --annotations $(SPLITS)/real_test.jsonl \
+	    --results $(RUNS)/test/test__sol_med.jsonl --report $(RUNS)/test/test_report_sol_med
 	@mkdir -p $(STATS)
-	cp $(RUNS)/analysis/test.json $(RUNS)/analysis/test.md $(RUNS)/analysis/selective_test.json \
-	    $(RUNS)/analysis/selective_test.md $(STATS)/
-	@for f in test.md selective_test.md; do \
+	cp $(RUNS)/analysis/test.json $(RUNS)/analysis/test.md $(RUNS)/analysis/test_r0.json $(RUNS)/analysis/test_r0.md \
+	    $(RUNS)/analysis/selective_test.json $(RUNS)/analysis/selective_test.md $(STATS)/
+	@for f in test.md test_r0.md selective_test.md; do \
 	  if cmp -s $(STATS)/$$f docs/stats/$$f; then echo "$$f: identical to docs/stats/$$f"; \
 	  else echo "$$f: differs from docs/stats/$$f (expected after retraining; see docs/REPRODUCE.md)"; fi; \
 	done
 
-# Sign-flip permutation p-values for the 9 paired tests of docs/stats/test.json, from the recorded predictions
+# Sign-flip permutation p-values for the 12 paired tests of docs/stats/test.json, from the recorded predictions
 # (restored agent records, formula baseline, specialist preds); re-evaluates nothing.
 permutation-check:  ## docs/stats/permutation_test.{json,md}: sign-flip check of the test report's paired p-values (CPU)
 	$(PYTHON) scripts/permutation_check.py --runs $(RUNS)

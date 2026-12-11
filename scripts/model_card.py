@@ -38,6 +38,7 @@ TEST_ROWS = [  # (system in test.json, label)
     ("formula:formula", "Reference: formula baseline (no learning)"),
     ("opus:full", "Reference: Claude Opus 5.5 + measurement tools"),
     ("opus:expert", "Reference: Claude Opus 5.5 + tools + this specialist as a tool"),
+    ("sol:expert", "Reference: GPT-6.2 Sol + tools + this specialist as a tool (1 option order)"),
 ]
 TEST_COLS = [("log_acc", "Log acc"), ("log_top2", "top-2"), ("log_family", "right brand"),
              ("notlog_recall", "not-Log recall"), ("log_false_notlog", "Log called not-Log")]

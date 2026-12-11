@@ -102,3 +102,21 @@ def test_committed_permutation_table_is_consistent_with_the_test_report():
     assert [r["p_perm_holm"] for r in rows] == analysis.holm([r["p_perm"] for r in rows])
     # the conclusion the report draws at the 5 % level is the same under both tests
     assert all((r["p_boot_holm"] < 0.05) == (r["p_perm_holm"] < 0.05) for r in rows)
+
+
+def test_run_reads_the_sol_records_next_to_the_opus_ones(tmp_path):
+    pc = _script()
+    runs = fake_runs(tmp_path / "runs")
+    opus = [json.loads(line) for line in (runs / "test" / "test__opus_med.jsonl").read_text().splitlines()]
+    sol = [dict(r, model="gpt-6.2-sol", tier=r["tier"].replace("cc_", "cx_")) for r in opus
+           if r["rotation"] == 0 and (r["tier"] != "cc_view" or r["clip_id"] < "C010")]    # view unfinished
+    _write(runs / "test" / "test__sol_med.jsonl", sol)
+    curve, absent = analysis.agent_calls(opus + sol)
+    curve.pop("sol:view")
+    curve["formula:formula"] = analysis.load_formula(runs / "test" / "test__formula.jsonl")
+    curve.update(analysis.load_specialist([runs / "model" / s for s in pc.SEEDS], "test"))
+    ref = analysis.analyse(curve, absent, 500, 0, analysis.DEFAULT_PAIRS)
+    (tmp_path / "test.json").write_text(json.dumps(ref))
+    res = pc.run(runs, 500, 0, test_json=tmp_path / "test.json")
+    assert len(res["pairs"]) == 12 and "sol:expert - opus:expert" in res["pairs"]
+    assert "Holm over the same 12 tests" in pc.render(res)

@@ -19,8 +19,9 @@ written by `make analysis-dev` (`python -m camlog.analysis --split dev ... --usa
   frozen protocol (prompt v5, medium effort) without changes.
 - **Many tests:** 15<!-- num:dev_n_pairs --> paired tests share one Holm correction. On this slice, only one difference
   survives it.
-- **Test slice pending:** a Sol run on the held-out test slice is queued separately and is not part of this
-  page. Test-slice findings for Opus are in [findings_test.md](findings_test.md).
+- **Test slice:** Sol's held-out test run (`full` and `expert` arms; `view` did not finish) is analysed in
+  [findings_test.md](findings_test.md), findings 9-11. There Sol ties Opus with tools and with the specialist,
+  and its specialist gain does not survive the Holm correction.
 
 ## Accuracy on the 65 Log clips (95 % CI)
 

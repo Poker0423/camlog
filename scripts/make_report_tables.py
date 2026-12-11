@@ -45,6 +45,7 @@ ABLATION_RUNS = ("camera_both", "exposure_both", "formula_both", "camera_image",
 SYNTH_ARMS = ("formula", "exposure", "camera")
 EFFORT_FILES = {"high": "dev__opus.jsonl", "medium": "dev__opus_med.jsonl"}
 ARMS = ("view", "measure", "full", "expert")
+PRIOR = "sony_slog3"  # camlog.analysis.PRIOR: the curve the LLMs answer without evidence
 ARM_NAME = {"view": "frames only", "measure": "+ image statistics", "full": "+ measurement tools",
             "expert": "+ tools + specialist"}
 
@@ -135,11 +136,46 @@ def t_main(s: dict) -> list[str]:
         rows.append([label(name), ci(sy["log_acc"]), ci(sy["log_top2"]), num(sy["macro_recall"]),
                      ci(sy["notlog_recall"]), num(ab["abstain"]) if ab else "n/a", f"`{top}` {share:.0%}"])
     return [f"Held-out real test slice: {test['n_log']} Log and {test['n_notlog']} graded not-Log clips, one score "
-            f"per clip, 95 % clip-bootstrap CIs ({test['B']} resamples). Probe: share of `curve_absent` calls "
-            "answered `undetermined` (the correct answer). Source: `docs/stats/test.json`; the two reference rows "
-            "are computed from its gold counts.", "",
+            f"per clip, 95 % clip-bootstrap CIs ({test['B']} resamples). Opus rows average 2 option orders, GPT-6.2 "
+            f"Sol rows have 1 (order 0){_excluded_note(test)}. Probe: share of `curve_absent` calls answered "
+            "`undetermined` (the correct answer). Source: `docs/stats/test.json`; the two reference rows are "
+            "computed from its gold counts.", "",
             *table(["system", "Log acc", "top-2", "macro recall", "not-Log recall", "probe: abstains",
                     "most common answer on Log clips"], rows)]
+
+
+def _excluded_note(stats: dict) -> str:
+    """'; Sol frames only is not scored (its run did not finish)' for the systems camlog.analysis --exclude dropped."""
+    names = [label(k).replace("GPT-6.2 Sol, ", "Sol ") for k in stats.get("excluded") or {}]
+    return f"; {', '.join(names)} is not scored (its run did not finish)" if names else ""
+
+
+def t_test_models(s: dict) -> list[str]:
+    """Opus vs GPT-6.2 Sol on the test slice, paired on the option order both ran (docs/stats/test_r0.json)."""
+    both, r0 = s["test.json"], s["test_r0.json"]
+    rows = []
+    for arm in ARMS:
+        a, b = f"sol:{arm}", f"opus:{arm}"
+        if a not in r0["systems"] or b not in r0["systems"]:
+            continue
+        pr, ag = r0["pairs"][f"{a} - {b}"], r0["agreement"][f"{a} ~ {b}"]
+        rows.append([ARM_NAME[arm], ci(both["systems"][b]["log_acc"]), ci(r0["systems"][b]["log_acc"]),
+                     ci(r0["systems"][a]["log_acc"]), signed_ci(pr), pval(pr["p_holm"]), num(ag["agree_rate"])])
+    prior = r0["systems"]
+    prow = [[label(n), ci(prior[n]["log_prior"]), ci(prior[n]["log_undetermined"])]
+            for n in prior if n.split(":")[0] in ("opus", "sol")]
+    return [f"Claude Opus 5.5 vs GPT-6.2 Sol on the held-out test slice ({r0['n_log']} Log clips), both at medium "
+            "effort. Sol ran one option order (order 0), so the comparison is paired on that order, the identical "
+            "prompt for both models; the Opus column with 2 orders is the headline number of Table 1. p (Holm) is "
+            f"adjusted over the {len(r0['pairs'])} tests of `docs/stats/test_r0.md`; *same answer* is the share of "
+            f"Log questions where both models chose the same option{_excluded_note(both)}. Source: "
+            "`docs/stats/test_r0.json` and `docs/stats/test.json`.", "",
+            *table(["arm", "Opus Log acc (2 orders)", "Opus Log acc (order 0)", "Sol Log acc (order 0)",
+                    "Sol − Opus (order 0)", "p (Holm)", "same answer"], rows), "",
+            f"Answers on Log clips when the true curve is offered (order 0): share answered `{PRIOR}` (its gold "
+            f"share is {r0['gold_prior_share']:.3f}) and share answered `undetermined`, with 95 % clip-bootstrap "
+            "CIs.", "",
+            *table(["system", f"answers `{PRIOR}`", "answers `undetermined`"], prow)]
 
 
 def _pairs(stats: dict, source: str) -> list[str]:
@@ -222,11 +258,15 @@ def t_selective(s: dict) -> list[str]:
             *table(["quantity", "value"], rows)]
 
 
+CURVE_COL = {"specialist:seeds": "specialist (3 seeds)", "opus:view": "Opus frames", "opus:full": "Opus tools",
+             "opus:expert": "Opus tools + spec.", "sol:expert": "Sol tools + spec."}
+
+
 def t_curves(s: dict) -> list[str]:
     """Recall per gold curve on the test slice, with the number of clips."""
     sy = s["test.json"]["systems"]
     counts = gold_counts(sy["formula:formula"])
-    names = ["specialist:seeds", "opus:view", "opus:full", "opus:expert"]
+    names = [n for n in ("specialist:seeds", "opus:view", "opus:full", "opus:expert", "sol:expert") if n in sy]
     rows = []
     for g in sorted(counts, key=lambda k: (k == "not_log", -counts[k], k)):
         conf = [f"`{b}` {share:.0%}" for a, b, _, share in sy["opus:full"]["top_confusions"] if a == g][:1]
@@ -235,8 +275,7 @@ def t_curves(s: dict) -> list[str]:
     return ["Recall per gold curve on the test slice (descriptive: several curves have few clips). Rows sorted by "
             "number of clips. Last column: the most frequent wrong answer of Opus with tools on that curve, among "
             "its eight most frequent confusions. Source: `docs/stats/test.json`.", "",
-            *table(["gold curve", "clips", "specialist (3 seeds)", "Opus frames", "Opus tools", "Opus tools + spec.",
-                    "Opus tools: top confusion"], rows)]
+            *table(["gold curve", "clips"] + [CURVE_COL[n] for n in names] + ["Opus tools: top confusion"], rows)]
 
 
 def t_seeds(s: dict) -> list[str]:
@@ -326,6 +365,7 @@ TABLE_BUILDERS: dict[str, tuple[Callable[[dict], list[str]], tuple[str, ...]]] =
     "report_seeds": (t_seeds, ("seed_spread.json",)),
     "report_ablations": (t_ablations, ("report_ablations.json", "seed_spread.json")),
     "report_robustness": (t_robustness, ("robustness.json",)),
+    "report_test_models": (t_test_models, ("test.json", "test_r0.json")),
     "report_dev": (t_dev, ("dev.json",)),
     "report_dev_pairs": (t_dev_pairs, ("dev.json",)),
     "report_usage": (t_usage, ("dev.json",)),
