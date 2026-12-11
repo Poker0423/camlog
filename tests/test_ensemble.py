@@ -165,3 +165,10 @@ def test_recorded_dev_table_matches_its_stats() -> None:
     stats = ROOT / "docs" / "stats" / "ensemble_dev.json"
     table = ROOT / "docs" / "tables" / "ensemble_dev.md"
     assert table.read_text() == ens.render_dev(json.loads(stats.read_text()))
+
+
+def test_recorded_test_table_matches_its_stats() -> None:
+    """docs/tables/ensemble_test.md is the rendering of docs/stats/ensemble_test.json (the single test evaluation)."""
+    stats = json.loads((ROOT / "docs" / "stats" / "ensemble_test.json").read_text())
+    assert (ROOT / "docs" / "tables" / "ensemble_test.md").read_text() == ens.render_test(stats)
+    assert stats["criterion"] == ens.criterion(stats)

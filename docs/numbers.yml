@@ -596,3 +596,39 @@ ens_dev_ece_loo_band_min: ensemble_dev.json#calibration/band/T_loo/min
 ens_dev_ece_loo_band_max: ensemble_dev.json#calibration/band/T_loo/max
 ens_dev_pair_primary: ensemble_dev.json#pairs/specialist:ens5 - specialist:seeds3
 ens_dev_rounding_mismatch: ensemble_dev.json#recorded_vs_full_mismatch
+
+# ---- docs/stats/ensemble_test.json (python -m camlog.ensemble test, run once after docs/preregistration_ensemble.md)
+ens_test_acc_ens5: ensemble_test.json#systems/specialist:ens5/log_acc
+ens_test_acc_ens3: ensemble_test.json#systems/specialist:ens3/log_acc
+ens_test_acc_seeds3: ensemble_test.json#systems/specialist:seeds3/log_acc
+ens_test_acc_seeds5: ensemble_test.json#systems/specialist:seeds5/log_acc
+ens_test_acc_band_min: ensemble_test.json#seed_band/log_acc/min
+ens_test_acc_band_max: ensemble_test.json#seed_band/log_acc/max
+ens_test_pair_primary: ensemble_test.json#pairs/specialist:ens5 - specialist:seeds3
+ens_test_pair_primary_p: ensemble_test.json#pairs/specialist:ens5 - specialist:seeds3/p
+ens_test_pair_primary_better: ensemble_test.json#pairs/specialist:ens5 - specialist:seeds3/a_only
+ens_test_pair_primary_worse: ensemble_test.json#pairs/specialist:ens5 - specialist:seeds3/b_only
+ens_test_signflip_p: ensemble_test.json#primary_sign_flip/p
+ens_test_pair_seeds5: ensemble_test.json#pairs/specialist:ens5 - specialist:seeds5
+ens_test_pair_seeds5_p_holm: ensemble_test.json#pairs/specialist:ens5 - specialist:seeds5/p_holm
+ens_test_pair_ens3: ensemble_test.json#pairs/specialist:ens5 - specialist:ens3
+ens_test_pair_ens3_p: ensemble_test.json#pairs/specialist:ens5 - specialist:ens3/p
+ens_test_pair_ens3_p_holm: ensemble_test.json#pairs/specialist:ens5 - specialist:ens3/p_holm
+ens_test_pair_ens3_better: ensemble_test.json#pairs/specialist:ens5 - specialist:ens3/a_only
+ens_test_pair_ens3_worse: ensemble_test.json#pairs/specialist:ens5 - specialist:ens3/b_only
+ens_test_top2_ens5: ensemble_test.json#systems/specialist:ens5/log_top2
+ens_test_top2_ens3: ensemble_test.json#systems/specialist:ens3/log_top2
+ens_test_top2_band_min: ensemble_test.json#seed_band/log_top2/min
+ens_test_top2_band_max: ensemble_test.json#seed_band/log_top2/max
+ens_test_macro_ens5: ensemble_test.json#systems/specialist:ens5/macro_recall
+ens_test_macro_band_max: ensemble_test.json#seed_band/macro_recall/max
+ens_test_notlog_ens5: ensemble_test.json#systems/specialist:ens5/notlog_recall
+ens_test_notlog_seeds3: ensemble_test.json#systems/specialist:seeds3/notlog_recall
+ens_test_false_notlog_ens5: ensemble_test.json#systems/specialist:ens5/log_false_notlog
+ens_test_false_notlog_seeds3: ensemble_test.json#systems/specialist:seeds3/log_false_notlog
+ens_test_ece_ens5: ensemble_test.json#systems/specialist:ens5/ece_raw
+ens_test_ece_ens3: ensemble_test.json#systems/specialist:ens3/ece_raw
+ens_test_ece_band_min: ensemble_test.json#seed_band/ece_raw/min
+ens_test_ece_band_max: ensemble_test.json#seed_band/ece_raw/max
+ens_test_near_ties: ensemble_test.json#systems/specialist:ens5/near_ties
+ens_dev_pair_ens3: ensemble_dev.json#pairs/specialist:ens5 - specialist:ens3

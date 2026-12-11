@@ -264,10 +264,13 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   eval-only passes of `test_final.sh` / `gpu_seeds.sh` ran the frozen copy of the repo, which overwrote the
   recorded args (fixed since task 14). The seed of each run is known only from its name and the queue scripts in
   `scripts/legacy/`. A one-off provenance file (`runs/model/<run>/provenance.json`) would make that explicit.
-- [ ] Seed ensemble (task 15): the headline numbers and `camlog predict` use seeds 0-2. Seeds 3 and 4 exist now;
+- [x] Seed ensemble (task 15): the headline numbers and `camlog predict` use seeds 0-2. Seeds 3 and 4 exist now;
   whether a 5-seed ensemble (or vote entropy over 5 seeds for selective prediction, see the task-01 item above)
   helps should be decided on real_dev only, and the test numbers would then need a fresh, documented re-analysis
   of the recorded test predictions (no new test evaluation is needed: `preds_real_test.jsonl` exists for all five).
+  Done in task 38 for the probability-average ensemble: preregistered, one test re-analysis, criterion not met
+  (docs/findings_ensemble.md); seeds 0-2 stay the headline. Vote entropy over 5 seeds for selective prediction
+  is still open.
 - [ ] Calibration reproduction (task 15): recomputing the clip logits on the GPU (bf16) reproduces the recorded
   answers exactly on real_dev, reencode and real_chart except 1 real_chart clip of seed 2, and differs on 0-2 of
   the 600 synth_scene clips per seed (near-ties under bf16). The calibration uses the recomputed logits, so this
@@ -409,3 +412,7 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   option orders), while the README, the video and SCRIPT.md quote the identical-prompt comparison +0.011
   (`docs/stats/test_r0.json`). Both are correct; label the chart row so viewers do not read them as a
   contradiction.
+- [ ] Ensemble log paths (task 38): `python -m camlog.ensemble test` records its command line verbatim, so an
+  absolute `--runs` path lands in `docs/stats/ensemble_test.json`. The repository copy was shortened by hand to
+  `runs` (noted in its `log.command_note`). A future preregistered command should log paths relative to the
+  repository or the runs directory.
