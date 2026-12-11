@@ -28,7 +28,7 @@ Questions with a valid answer (curve / curve_absent), CLI sessions used (retries
 | medium | + tools + specialist | 646 / 646 | 530 / 530 | 1.000 | 1.000 / 1.000 | 1176 | 1.000 | - |
 | high | + tools + specialist | 646 / 646 | 530 / 530 | 1.000 | 1.000 / 1.000 | 1176 | 1.000 | - |
 
-low:expert on its answered questions only (133 Log, 56 not-Log clips with an answer): Log acc 0.211 [0.143, 0.282], not-Log recall 0.946 [0.884, 0.991], answers sony_slog3 0.068 [0.034, 0.109]. Its failed final sessions called specialist_model 100%, frame_stats 100%, candidate_check 17%, curve_table 0% and cost 0.029 USD on average.
+low:expert on its answered questions only (133 Log, 56 not-Log clips with an answer): Log acc 0.211 [0.143, 0.282], not-Log recall 0.946 [0.884, 0.991], answers sony_slog3 0.068 [0.034, 0.109]. Its failed final sessions called frame_stats 100%, specialist_model 100%, candidate_check 17%, curve_table 0% and cost 0.029 USD on average.
 
 ## Paired against medium effort (same clips and option orders)
 
