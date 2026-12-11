@@ -40,6 +40,9 @@ accuracy (0.223 [0.174, 0.275]<!-- num:acc_sol_expert -->; paired with Opus on i
 
 ## News
 
+- **2026-12-11** Second batch of follow-up runs: low effort mostly answers without viewing a frame, one frame does
+  as well as three, and high effort changes nothing on the colour-chart and re-encoded clips either
+  ([docs/findings_effort.md](docs/findings_effort.md), [docs/findings_generalisation.md](docs/findings_generalisation.md)).
 - **2026-12-11** Follow-up runs of the frozen Opus agent: high reasoning effort on the test slice buys nothing
   ([docs/findings_effort.md](docs/findings_effort.md)); on the benchmark's colour-chart clips the measurement tools
   finally pay off ([docs/findings_generalisation.md](docs/findings_generalisation.md)).
@@ -105,7 +108,8 @@ specialist by +0.069 [+0.000, +0.146]<!-- num:dev_pair_expert -->, which is not 
 (p = 0.69<!-- num:dev_pair_expert_holm -->).
 
 **Follow-up runs of the frozen Opus agent** (nothing selected on them; sources
-[docs/stats/generalisation.md](docs/stats/generalisation.md) and [docs/stats/effort_test.md](docs/stats/effort_test.md)).
+[docs/stats/generalisation.md](docs/stats/generalisation.md), [docs/stats/effort_test.md](docs/stats/effort_test.md) and
+[docs/stats/frames_test.md](docs/stats/frames_test.md)).
 Log accuracy on the benchmark's two other real subsets, one frame per item: `real_chart` (30<!-- num:gen_chart_n_log --> clips of a colour
 chart shot in camera, half of them LogC4) and `reencode` (72<!-- num:gen_reenc_n_log --> Log frames re-encoded from 6<!-- num:gen_reenc_n_scenes --> real scenes):
 
@@ -116,11 +120,20 @@ chart shot in camera, half of them LogC4) and `reencode` (72<!-- num:gen_reenc_n
 | Opus, frames only | 0.167 [0.083, 0.250]<!-- num:gen_chart_view --> | 0.083 [0.028, 0.153]<!-- num:gen_reenc_view --> |
 | Opus + measurement tools | 0.700 [0.550, 0.850]<!-- num:gen_chart_full --> | 0.104 [0.042, 0.181]<!-- num:gen_reenc_full --> |
 | Opus + tools + specialist | 0.700 [0.550, 0.850]<!-- num:gen_chart_expert --> | 0.201 [0.125, 0.292]<!-- num:gen_reenc_expert --> |
+| Opus + tools + specialist, high effort | 0.700 [0.550, 0.850]<!-- num:gen_chart_expert_high --> | 0.188 [0.104, 0.278]<!-- num:gen_reenc_expert_high --> |
 | Always the most frequent curve | 0.500<!-- num:gen_chart_majority --> | 0.083<!-- num:gen_reenc_majority --> |
 
-With a chart in frame the measurement tools work; on re-encoded footage the test-slice ordering returns. High
-reasoning effort on the test slice changes no arm (with the specialist +0.004 [-0.021, +0.028]<!-- num:efft_pair_expert -->, paired) and costs
-1.77<!-- num:efft_ratio_cost_expert -->× as much per call.
+With a chart in frame the measurement tools work; on re-encoded footage the test-slice ordering returns. On the
+test slice, with the specialist and paired against the protocol's medium effort and three frames:
+
+| setting | Log accuracy | paired difference | cost per call |
+|---|---|---|---|
+| high effort | 0.234 [0.187, 0.283]<!-- num:efft_acc_high_expert --> | +0.004 [-0.021, +0.028]<!-- num:efft_pair_expert --> | 1.77<!-- num:efft_ratio_cost_expert -->× |
+| low effort (no valid answer counts as wrong) | 0.075 [0.049, 0.104]<!-- num:efft_acc_low_expert --> | −0.155 [−0.196, −0.115]<!-- num:efft_pair_low --> | 0.59<!-- num:efft_ratio_cost_low -->× |
+| one frame instead of three | 0.219 [0.172, 0.266]<!-- num:frm_acc_single --> | −0.011 [−0.042, +0.019]<!-- num:frm_pair --> | 0.80<!-- num:frm_ratio_cost -->× |
+
+At low effort Opus answers from the specialist and frame statistics without viewing a frame, which the harness
+rejects: only 39.5 %<!-- num:efft_cov_low --> of its questions got a valid answer, and on those it matches medium.
 
 ### Findings
 
@@ -150,7 +163,8 @@ slice ([docs/stats/test.md](docs/stats/test.md)).
    0.091<!-- num:test_gold_slog3_share -->) but answers `undetermined` on 0.449 [0.389, 0.509]<!-- num:undet_on_log_sol_full --> of Log clips whose true curve is offered, about as often as on
    the probe (0.434<!-- num:absent_sol_full -->), so its abstentions are not informative.
 6. **More reasoning does not help; more evidence may.** High effort makes Opus think 2.87<!-- num:efft_ratio_think_expert -->× as much with the specialist
-   and changes about a fifth to a third of its answers, but wins and losses cancel
+   and changes about a fifth to a third of its answers, but wins and losses cancel; the same holds on the colour-chart
+   and re-encoded clips, and two more frames of the same scene add nothing measurable
    ([docs/findings_effort.md](docs/findings_effort.md)). On the benchmark's colour-chart clips the tools arm instead
    rises from 0.167<!-- num:gen_chart_view --> (frames only) to 0.700<!-- num:gen_chart_full --> ([docs/findings_generalisation.md](docs/findings_generalisation.md)). Our reading, not a
    controlled comparison (different clips, one frame instead of three): the missing piece is evidence in the frame.
@@ -277,7 +291,7 @@ Makefile, Dockerfile      one-command setup / reproduction, CPU image
   [specialist v2 on dev](docs/findings_v2_dev.md) ([preregistration](docs/preregistration_v2.md),
   [part 2: no config selected, test slice not used](docs/findings_v2.md)) ·
   [error analysis of the agents](docs/error_analysis.md) · [other real subsets](docs/findings_generalisation.md) ·
-  [reasoning effort on test](docs/findings_effort.md)
+  [reasoning effort and frame input on test](docs/findings_effort.md)
 - [Demo script and media](docs/demo/SCRIPT.md) · [Open items](docs/TODO.md) · [Review notes](docs/review_notes.md)
   and [round 2](docs/review_round2.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) ·
   [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [Release checklist](docs/RELEASE_CHECKLIST.md)

@@ -186,3 +186,104 @@ def test_analyse_handles_a_subset_without_not_log_clips():
     res = analysis.analyse({"opus:view": calls}, {}, 100, 0, [])
     assert res["n_notlog"] == 0 and res["systems"]["opus:view"]["notlog_recall"] is None
     assert "| - |" in analysis.render(res, "t")
+
+
+def _with_low(fail_every: int = 3) -> dict[str, list[dict]]:
+    """medium + a low run whose every ``fail_every``-th question failed in all its sessions (scored as wrong)."""
+    runs = _effort_runs()
+    low = []
+    for i, r in enumerate(x for x in runs["medium"] if x["tier"] == "cc_full"):
+        r = dict(r, effort="low")
+        if i % fail_every == 0:
+            # two passes of a never-answered question: five sessions each, the last tools and cost recorded
+            fail = dict(r, error="model answered without viewing a frame", choice_id=None, attempts=5,
+                        tool_calls=["frame_stats", "specialist_model"], cost_usd_equiv=0.03)
+            low += [fail, dict(fail)]
+        else:
+            low.append(dict(r, attempts=2 if i % fail_every == 1 else 1))
+    return {"low": low, "medium": runs["medium"]}
+
+
+def test_effort_scores_failed_questions_as_wrong_and_pairs_answered_ones_apart():
+    runs = _with_low()
+    res = followup.effort(runs, B=300, seed=0)
+    assert list(res["systems"]) == ["medium:view", "low:full", "medium:full"]
+    cov = res["coverage"]["low:full"]
+    n_q = len(followup.analysis.latest_records(runs["low"]))
+    n_fail = len(range(0, n_q, 3))
+    assert cov["answered_share"] == pytest.approx(1 - n_fail / n_q)
+    assert cov["errors"] == {"model answered without viewing a frame": n_fail}
+    assert cov["sessions"] == 10 * n_fail + sum(1 if i % 3 == 2 else 2 for i in range(n_q) if i % 3)
+    assert cov["first_session_ok"] == pytest.approx(sum(i % 3 == 2 for i in range(n_q)) / n_q)
+    assert cov["failed_tool_share"] == {"frame_stats": 1.0, "specialist_model": 1.0}
+    assert cov["failed_cost_mean"] == pytest.approx(0.03)
+    assert res["coverage"]["medium:full"]["answered_share"] == 1.0
+    # protocol score: failed = wrong, so low is below medium; on answered questions they are the same answers
+    d, d2 = res["pairs"]["low:full - medium:full"], res["pairs_answered"]["low:full - medium:full"]
+    assert d["diff"] < 0 and d2["diff"] == 0 and d2["n_questions"] < d["n_questions"]
+    assert res["agreement"]["low:full ~ medium:full"]["same_answer"] == 1.0
+    assert "low:full" in res["answered"] and "medium:full" not in res["answered"]
+    assert res["usage"]["low:full"]["errors"] == 0                       # usage covers the answered calls only
+    assert res["ratios"]["low:full"]["cost_usd_equiv"]["ratio"] == pytest.approx(1)
+    md = followup.render_effort(res)
+    assert "## Coverage" in md and "On the questions both runs answered" in md and "(" + str(n_fail) + ")" in md
+
+
+def test_frames_compare_holds_effort_fixed_and_filters_arms():
+    runs = _effort_runs()
+    k3 = [dict(r, frames_mode="k3") for r in runs["medium"]]
+    single = [dict(r, frames_mode="single") for r in runs["medium"] if r["tier"] == "cc_full"]
+    res = followup.compare({"single": single, "k3": k3}, "frames_mode", "k3", B=200, seed=0, arms=("full",))
+    assert list(res["systems"]) == ["single:full", "k3:full"] and res["held"] == {"effort": ["medium"]}
+    assert res["pairs"]["single:full - k3:full"]["diff"] == 0 and not res["pairs_answered"]
+    assert "## Paired against k3 frame input" in followup.render_frames(res)
+    with pytest.raises(SystemExit, match="differ in"):
+        followup.compare({"single": single, "k3": [dict(r, effort="high") for r in k3]}, "frames_mode", "k3", B=10)
+    assert list(followup.parse_runs(["k3=a", "single=b"], followup.FRAMES_ORDER)) == ["single", "k3"]
+
+
+def test_generalisation_gives_another_effort_its_own_block(tmp_path):
+    items = _items(tmp_path)
+    recs, spec = [], []
+    for c, it in items.items():
+        g = it["gold"]
+        for rot in (0, 1):
+            recs.append(record(c, g, g if rot == 0 else "sony_slog3", arm="expert", rot=rot))
+            recs.append(record(c, g, g, arm="full", rot=rot))
+            recs.append(record(c, g, g, arm="expert", rot=rot, effort="high", cost=0.2))
+        spec.append(dict(clip=c, gold=g, accept=[g], pred=g, top2=[], err=False, rot=0, probs=[]))
+    specialist = {"specialist:seeds": spec, "specialist:camera_both": spec}
+    alone = followup.generalisation([r for r in recs if r["effort"] == "medium"], [], specialist, items, B=200,
+                                    seed=0)
+    res = followup.generalisation(recs, [], specialist, items, B=200, seed=0,
+                                  test_stats=None, effort_stats=None)
+    assert res["efforts"] == ["medium"] and res["other_efforts"] == ["opus@high:expert"]
+    for k, s in res["subsets"].items():                       # the planned analysis is untouched
+        assert s["systems"] == alone["subsets"][k]["systems"] and s["pairs"] == alone["subsets"][k]["pairs"]
+    b = res["subsets"]["reencode"]["other_efforts"]["opus@high:expert"]
+    assert b["base"] == "opus:expert" and b["system"]["log_acc"][0] == 1.0 and "log_acc_scene_ci" in b["system"]
+    assert set(b["pairs"]) == {"opus@high:expert - opus:expert", "opus@high:expert - specialist:seeds"}
+    assert b["pairs"]["opus@high:expert - opus:expert"]["diff"] > 0 and "scene_ci" in b["pairs"][
+        "opus@high:expert - opus:expert"]
+    assert b["ratios"]["cost_usd_equiv"]["ratio"] == pytest.approx(2) and b["system"]["vs_specialist"]["n"] > 0
+    assert b["tool_use"]["n_calls"] == 36
+    md = followup.render_generalisation(res)
+    assert "Opus, + tools + specialist, high effort" in md and "a family of its own" in md
+    assert followup.label("opus@high:expert") == "Opus, + tools + specialist, high effort"
+    with pytest.raises(SystemExit, match="reference effort"):
+        followup.generalisation([r for r in recs if r["effort"] == "high"], [], specialist, items, B=10)
+
+
+def test_traces_split_off_questions_without_a_valid_answer(tmp_path):
+    d = tmp_path / "low"
+    d.mkdir()
+    for i in range(4):
+        _trace(d / f"claude-opus-5-5__full__R{i}__curve__r0.jsonl", thinking=100 * (i + 1))
+    recs = [record(f"R{i}", "sony_slog3", "sony_slog3", effort="low") for i in range(4)]
+    recs[3] = dict(recs[3], error="model answered without viewing a frame", choice_id=None)
+    keys = followup.answered_keys(recs)
+    assert keys == {("full", "curve", f"R{i}", 0) for i in range(3)}
+    res = followup.traces({"low": d}, B=50, seed=0, answered={"low": keys})
+    s = res["systems"]["low:full"]
+    assert s["n"] == 3 and s["unanswered"]["n"] == 1 and s["unanswered"]["thinking"]["median"] == 400
+    assert "(no valid answer)" in followup.render_traces(res)

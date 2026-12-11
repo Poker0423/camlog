@@ -1,11 +1,18 @@
 {
- "n_log": 265,
- "n_notlog": 58,
- "B": 10000,
- "efforts": [
+ "factor": "effort",
+ "levels": [
+  "low",
   "medium",
   "high"
  ],
+ "held": {
+  "frames_mode": [
+   "k3"
+  ]
+ },
+ "n_log": 265,
+ "n_notlog": 58,
+ "B": 10000,
  "reference": "medium",
  "gold_prior_share": 0.09056603773584905,
  "systems": {
@@ -369,6 +376,96 @@
     "nikon_nlog": 0.0
    }
   },
+  "low:expert": {
+   "n_calls": 646,
+   "errors": 361,
+   "log_acc": [
+    0.07547169811320754,
+    0.04905660377358491,
+    0.10377358490566038
+   ],
+   "log_top2": [
+    0.12264150943396226,
+    0.09056603773584905,
+    0.15849056603773584
+   ],
+   "log_family": [
+    0.1,
+    0.06981132075471698,
+    0.1320754716981132
+   ],
+   "notlog_recall": [
+    0.8103448275862069,
+    0.7241379310344828,
+    0.8793103448275862
+   ],
+   "macro_recall": 0.05734117749205091,
+   "log_prior": [
+    0.02830188679245283,
+    0.013207547169811321,
+    0.045283018867924525
+   ],
+   "log_false_notlog": [
+    0.013207547169811321,
+    0.0018867924528301887,
+    0.02830188679245283
+   ],
+   "bias": {
+    "top": [
+     [
+      "ERR",
+      344
+     ],
+     [
+      "canon_clog3",
+      25
+     ],
+     [
+      "arri_logc3",
+      25
+     ]
+    ],
+    "top_share": 0.6490566037735849,
+    "entropy_bits": 2.2178199153525977,
+    "n_distinct": 16
+   },
+   "absent": {
+    "n": 530,
+    "abstain": 0.0,
+    "chose_notlog": 0.016981132075471698,
+    "top_wrong": [
+     [
+      null,
+      351
+     ],
+     [
+      "arri_logc3",
+      27
+     ],
+     [
+      "nikon_nlog",
+      23
+     ]
+    ]
+   },
+   "rotation_consistency": 0.6749226006191951,
+   "per_curve": {
+    "arri_logc3": 0.125,
+    "not_log": 0.8103448275862069,
+    "fuji_flog2c": 0.0,
+    "red_log3g10": 0.13095238095238096,
+    "sony_slog3": 0.0625,
+    "canon_clog2": 0.03125,
+    "dji_dlog": 0.1511627906976744,
+    "bmd_film_gen5": 0.07692307692307693,
+    "arri_logc4": 0.0,
+    "apple_log2": 0.0,
+    "canon_clog3": 0.11764705882352941,
+    "nikon_nlog": 0.05,
+    "kine_log3": 0.0,
+    "apple_log": 0.0
+   }
+  },
   "medium:expert": {
    "n_calls": 646,
    "errors": 0,
@@ -550,6 +647,177 @@
    }
   }
  },
+ "coverage": {
+  "medium:view": {
+   "questions": {
+    "curve": 646,
+    "curve_absent": 530
+   },
+   "answered": {
+    "curve": 646,
+    "curve_absent": 530
+   },
+   "answered_share": 1.0,
+   "curve_answered_share": {
+    "log": 1.0,
+    "not_log": 1.0
+   },
+   "sessions": 1176,
+   "first_session_ok": 1.0,
+   "errors": {},
+   "failed_tool_share": {},
+   "failed_cost_mean": null
+  },
+  "high:view": {
+   "questions": {
+    "curve": 646,
+    "curve_absent": 530
+   },
+   "answered": {
+    "curve": 646,
+    "curve_absent": 530
+   },
+   "answered_share": 1.0,
+   "curve_answered_share": {
+    "log": 1.0,
+    "not_log": 1.0
+   },
+   "sessions": 1176,
+   "first_session_ok": 1.0,
+   "errors": {},
+   "failed_tool_share": {},
+   "failed_cost_mean": null
+  },
+  "medium:full": {
+   "questions": {
+    "curve": 646,
+    "curve_absent": 530
+   },
+   "answered": {
+    "curve": 646,
+    "curve_absent": 530
+   },
+   "answered_share": 1.0,
+   "curve_answered_share": {
+    "log": 1.0,
+    "not_log": 1.0
+   },
+   "sessions": 1176,
+   "first_session_ok": 1.0,
+   "errors": {},
+   "failed_tool_share": {},
+   "failed_cost_mean": null
+  },
+  "high:full": {
+   "questions": {
+    "curve": 646,
+    "curve_absent": 530
+   },
+   "answered": {
+    "curve": 646,
+    "curve_absent": 530
+   },
+   "answered_share": 1.0,
+   "curve_answered_share": {
+    "log": 1.0,
+    "not_log": 1.0
+   },
+   "sessions": 1176,
+   "first_session_ok": 1.0,
+   "errors": {},
+   "failed_tool_share": {},
+   "failed_cost_mean": null
+  },
+  "low:expert": {
+   "questions": {
+    "curve": 646,
+    "curve_absent": 530
+   },
+   "answered": {
+    "curve": 285,
+    "curve_absent": 179
+   },
+   "answered_share": 0.3945578231292517,
+   "curve_answered_share": {
+    "log": 0.35094339622641507,
+    "not_log": 0.853448275862069
+   },
+   "sessions": 13173,
+   "first_session_ok": 0.10374149659863946,
+   "errors": {
+    "model answered without viewing a frame": 712
+   },
+   "failed_tool_share": {
+    "specialist_model": 1.0,
+    "frame_stats": 1.0,
+    "candidate_check": 0.16853932584269662,
+    "curve_table": 0.004213483146067416
+   },
+   "failed_cost_mean": 0.02931884269662921
+  },
+  "medium:expert": {
+   "questions": {
+    "curve": 646,
+    "curve_absent": 530
+   },
+   "answered": {
+    "curve": 646,
+    "curve_absent": 530
+   },
+   "answered_share": 1.0,
+   "curve_answered_share": {
+    "log": 1.0,
+    "not_log": 1.0
+   },
+   "sessions": 1176,
+   "first_session_ok": 1.0,
+   "errors": {},
+   "failed_tool_share": {},
+   "failed_cost_mean": null
+  },
+  "high:expert": {
+   "questions": {
+    "curve": 646,
+    "curve_absent": 530
+   },
+   "answered": {
+    "curve": 646,
+    "curve_absent": 530
+   },
+   "answered_share": 1.0,
+   "curve_answered_share": {
+    "log": 1.0,
+    "not_log": 1.0
+   },
+   "sessions": 1176,
+   "first_session_ok": 1.0,
+   "errors": {},
+   "failed_tool_share": {},
+   "failed_cost_mean": null
+  }
+ },
+ "answered": {
+  "low:expert": {
+   "n_log": 133,
+   "n_notlog": 56,
+   "n_calls": 285,
+   "log_acc": [
+    0.21052631578947367,
+    0.14285714285714285,
+    0.2819548872180451
+   ],
+   "notlog_recall": [
+    0.9464285714285714,
+    0.8839285714285714,
+    0.9910714285714286
+   ],
+   "log_prior": [
+    0.06766917293233082,
+    0.03374060150375948,
+    0.10902255639097744
+   ]
+  }
+ },
  "pairs": {
   "high:view - medium:view": {
    "diff": -0.011320754716981131,
@@ -573,16 +841,40 @@
    "n_questions": 530,
    "p_holm": 0.7602
   },
+  "low:expert - medium:expert": {
+   "diff": -0.15471698113207547,
+   "lo": -0.19622641509433963,
+   "hi": -0.11509433962264151,
+   "p": 0.0001,
+   "n": 265,
+   "a_only": 3,
+   "b_only": 56,
+   "n_questions": 530,
+   "p_holm": 0.0004
+  },
   "high:expert - medium:expert": {
    "diff": 0.0037735849056603774,
    "lo": -0.020754716981132074,
    "hi": 0.02830188679245283,
-   "p": 0.8154,
+   "p": 0.8166,
    "n": 265,
    "a_only": 16,
    "b_only": 15,
    "n_questions": 530,
    "p_holm": 0.8432
+  }
+ },
+ "pairs_answered": {
+  "low:expert - medium:expert": {
+   "diff": -0.007518796992481203,
+   "lo": -0.041353383458646614,
+   "hi": 0.022556390977443608,
+   "p": 0.7138,
+   "n": 133,
+   "a_only": 4,
+   "b_only": 5,
+   "n_questions": 186,
+   "p_holm": 0.7138
   }
  },
  "agreement": {
@@ -599,6 +891,13 @@
    "both_right": 65,
    "a_only_right": 32,
    "b_only_right": 23
+  },
+  "low:expert ~ medium:expert": {
+   "n": 186,
+   "same_answer": 0.8225806451612904,
+   "both_right": 35,
+   "a_only_right": 5,
+   "b_only_right": 6
   },
   "high:expert ~ medium:expert": {
    "n": 530,
@@ -677,35 +976,69 @@
     "mean_b": 25.311712328767122
    }
   },
+  "low:expert": {
+   "cost_usd_equiv": {
+    "ratio": 0.5937854634143486,
+    "lo": 0.5693837794948728,
+    "hi": 0.6203262725735572,
+    "n_calls": 464,
+    "mean_a": 0.056225275,
+    "mean_b": 0.09468954439655174
+   },
+   "output_tokens": {
+    "ratio": 0.5730971883429434,
+    "lo": 0.5512224132661697,
+    "hi": 0.5959923533144301,
+    "n_calls": 464,
+    "mean_a": 775.2090517241379,
+    "mean_b": 1352.665948275862
+   },
+   "tool_calls": {
+    "ratio": 0.6280045784051889,
+    "lo": 0.6054090677069311,
+    "hi": 0.6525491918812254,
+    "n_calls": 464,
+    "mean_a": 3.5474137931034484,
+    "mean_b": 5.648706896551724
+   },
+   "latency_s": {
+    "ratio": 0.7318262989515426,
+    "lo": 0.7038373075203141,
+    "hi": 0.763157017193551,
+    "n_calls": 169,
+    "mean_a": 18.25958579881657,
+    "mean_b": 24.95071005917159
+   }
+  },
   "high:expert": {
    "cost_usd_equiv": {
     "ratio": 1.771440772675347,
-    "lo": 1.7377325935691939,
-    "hi": 1.8059102046073918,
+    "lo": 1.7378213412474437,
+    "hi": 1.8060818746470761,
     "n_calls": 1176,
     "mean_a": 0.17738840986394558,
     "mean_b": 0.1001379287414966
    },
    "output_tokens": {
     "ratio": 1.9189484030417348,
-    "lo": 1.8650270316955566,
-    "hi": 1.9741236779253757,
+    "lo": 1.8652594445454285,
+    "hi": 1.9742670850061497,
     "n_calls": 1176,
     "mean_a": 2749.232993197279,
     "mean_b": 1432.6768707482993
    },
    "tool_calls": {
     "ratio": 1.7242223502304148,
-    "lo": 1.6924481391225126,
-    "hi": 1.7555164476891059,
+    "lo": 1.6926758403425812,
+    "hi": 1.756084805666293,
     "n_calls": 1176,
     "mean_a": 10.181122448979592,
     "mean_b": 5.904761904761905
    },
    "latency_s": {
     "ratio": 1.4437231002807338,
-    "lo": 1.4048671098804486,
-    "hi": 1.482108593595179,
+    "lo": 1.4047962407542207,
+    "hi": 1.482135916639043,
     "n_calls": 1174,
     "mean_a": 36.384207836456554,
     "mean_b": 25.20165247018739
@@ -977,6 +1310,72 @@
     "total": 213.6489464
    }
   },
+  "low:expert": {
+   "n_records": 464,
+   "calls": {
+    "curve": {
+     "got": 285,
+     "expected": 646
+    },
+    "curve_absent": {
+     "got": 179,
+     "expected": 530
+    }
+   },
+   "errors": 0,
+   "retried": 295,
+   "waited": 0,
+   "latency_s": {
+    "n": 169,
+    "median": 17.83,
+    "q25": 16.55,
+    "q75": 19.39,
+    "p90": 21.176000000000002,
+    "mean": 18.259585798816566,
+    "max": 29.07,
+    "total": 3085.87
+   },
+   "tool_calls": {
+    "n": 464,
+    "median": 4.0,
+    "q25": 3.0,
+    "q75": 4.0,
+    "p90": 4.0,
+    "mean": 3.5474137931034484,
+    "max": 5.0,
+    "total": 1646.0
+   },
+   "input_tokens": {
+    "n": 464,
+    "median": 24037.0,
+    "q25": 15049.0,
+    "q75": 24232.25,
+    "p90": 24331.4,
+    "mean": 20117.47629310345,
+    "max": 35058.0,
+    "total": 9334509.0
+   },
+   "output_tokens": {
+    "n": 464,
+    "median": 782.0,
+    "q25": 690.0,
+    "q75": 866.5,
+    "p90": 954.7,
+    "mean": 775.2090517241379,
+    "max": 1456.0,
+    "total": 359697.0
+   },
+   "cost_usd": {
+    "n": 464,
+    "median": 0.06262799999999999,
+    "q25": 0.04449985000000001,
+    "q75": 0.0660467,
+    "p90": 0.06838316,
+    "mean": 0.056225275,
+    "max": 0.0839886,
+    "total": 26.0885276
+   }
+  },
   "medium:expert": {
    "n_records": 1176,
    "calls": {
@@ -1115,6 +1514,7 @@
   "high:view": 84.344463,
   "medium:full": 142.47865339999998,
   "high:full": 213.6489464,
+  "low:expert": 26.0885276,
   "medium:expert": 117.76220420000001,
   "high:expert": 208.60877
  }

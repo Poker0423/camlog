@@ -67,7 +67,7 @@ including its real_dev evaluation (`rc=0 elapsed=1710s` in
 | `analysis` | per-clip bootstrap CIs, paired tests (`camlog.analysis`), selective prediction (`camlog.selective`) | CPU | 18 s for analysis, figures and report-tables | `RUNS/analysis/` |
 | `figures` | `docs/figures`-style PNG/SVG | CPU | (included above) | `FIGURES` |
 | `report-tables` | official scorer report of the agent arms; copies the analysis tables to `STATS` and says whether they match `docs/stats/` | CPU | (included above) | `STATS` |
-| `followup` | follow-up studies of the frozen systems (`camlog.followup`): Opus vs the specialist and the formula baseline on `real_chart` / `reencode`, and medium vs high effort on `real_test`; says whether they match `docs/stats/` | CPU | seconds (+ about 20 s for the per-call traces, if present) | `STATS/{generalisation,effort_test,effort_traces}.*`, `FIGURES` |
+| `followup` | follow-up studies of the frozen systems (`camlog.followup`): Opus vs the specialist and the formula baseline on `real_chart` / `reencode`, low vs medium vs high effort and one vs three frames on `real_test`; says whether they match `docs/stats/` | CPU | seconds (+ about 20 s for the per-call traces, if present) | `STATS/{generalisation,effort_test,frames_test,effort_traces}.*`, `FIGURES` |
 
 `ablations` (not part of `reproduce`) retrains the dev-only ablations: `formula_both`, `exposure_both`,
 `camera_hist`, `camera_image` and `camera_both_long`. Each takes 30–60 min of GPU time. Likewise, `seeds-extra`
@@ -183,7 +183,7 @@ two inputs that are not in the repository:
 
 `make followup` additionally reads `RUNS/baseline/{real_chart,reencode}__formula.jsonl` (`make baseline`) and
 `RUNS/model/<seed>/preds_{real_chart,reencode}.jsonl` (written by `make train`). Its thinking-token summary
-(`docs/stats/effort_traces.*`) needs the per-call traces of the two effort runs, which are not shipped; without
+(`docs/stats/effort_traces.*`) needs the per-call traces of the three effort runs, which are not shipped; without
 them that file is left as recorded.
 
 Without them, `analysis` and `figures` stop with the list of missing files. Until the checkpoints are published,
@@ -196,7 +196,7 @@ The LLM-agent numbers (Claude Opus 5.5 with and without tools; GPT-6.2 Sol on th
 the Claude Code and Codex CLIs on paid subscriptions. Rerunning them costs quota, and the answers would differ
 anyway (sampling, model updates). `make reproduce` therefore reads the recorded results instead.
 
-- **Shipped in the repo:** `results/agent/` (7 runs, 25.2 MB in total), see
+- **Shipped in the repo:** `results/agent/` (10 runs, 31.3 MB in total), see
   [results/README.md](../results/README.md). It holds model outputs only (answer, parsed evidence, tool-call
   names, token usage) and no image. CameraLogBench's labels are not redistributed. The fields copied from the
   annotations (gold label, accepted answers, item metadata, and the correctness flags derived from them) are
@@ -213,8 +213,8 @@ anyway (sampling, model updates). `make reproduce` therefore reads the recorded 
   `make agent-results` decrypts the sealed part with your own copy of the annotations, adds the label fields back,
   and writes the records in their original order (`camlog.results restore`). The tests check that the plain-text file
   stays the same when only the labels change (`tests/test_reproduce.py`).
-- **Checked:** for all seven runs (the two follow-up runs `test__opus_high` and `chart_reencode__opus_med` on
-  2026-12-11), the restored records equal the originals in every field except the dropped
+- **Checked:** for all ten runs (the follow-up runs `test__opus_high`, `chart_reencode__opus_med`,
+  `test__opus_low`, `test__opus_med_single` and `chart_reencode__opus_high` on 2026-12-11), the restored records equal the originals in every field except the dropped
   `raw` reply text and nested `usage` parts (`camlog.results verify`: 0 differences). Running `make agent-results
   analysis report-tables` on the restored files, with the recorded specialist predictions and formula baseline,
   reproduced `docs/stats/test.{md,json}` and `docs/stats/selective_test.{md,json}` byte for byte

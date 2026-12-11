@@ -61,6 +61,14 @@ The first version. Nothing has been tagged or published yet.
   Appendix F, README, project page; the two runs ship in `results/agent/` (`test__opus_high`,
   `chart_reencode__opus_med`). `camlog.analysis.analyse` now accepts a clip set without not-Log clips, and
   `load_specialist` reads `preds_<subset>.jsonl`.
+- **Second batch of follow-up runs** (`make followup`; no new LLM call): low reasoning effort on the test slice
+  (expert arm), with coverage of the questions that got a valid answer, a paired test on the questions both runs
+  answered, and the rejected sessions' traces summarised apart (`camlog.followup effort` / `traces --records`);
+  one frame instead of three (`camlog.followup frames`, `docs/stats/frames_test.*`, report Table F3); and the
+  expert arm at high effort on `real_chart` / `reencode` as a separate family of tests per subset (`other_efforts`
+  in `docs/stats/generalisation.json`). The effort family of paired tests grew from 3 to 4; the Holm-adjusted p of
+  the high-effort tests did not change at the precision quoted. Three more runs ship in `results/agent/`
+  (`test__opus_low`, `test__opus_med_single`, `chart_reencode__opus_high`).
 - **Opus vs Sol on the dev slice** (`docs/findings_dev.md`, `make analysis-dev`): `camlog.analysis --usage`
   adds coverage (missing / failed / retried calls), latency, tool-call and token tables; `--rotation N` gives an
   order-matched comparison; `camlog.figures --prefix/--split` and a usage figure (`docs/figures/dev_*`).

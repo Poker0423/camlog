@@ -2,16 +2,22 @@
 
 Out-of-scope findings noted by task sessions (fix in a dedicated task).
 
-- [ ] Follow-up Opus runs not merged by task 31 (`queues/opus_extra2.sh`, task 32): E5 low effort on test is
-  partial (464 answered records of 1176 in `runs/test/test__opus_low.jsonl`), E6 single-frame input on test and
-  E7 high effort on `real_chart` / `reencode` are complete. `camlog.followup effort` already pairs a partial run on
-  the questions both runs answered (`--run low=...`), and `generalisation` takes several `--agent` files, but the
-  two runs share system names (`opus:expert`), so E7 needs its own output (or an effort prefix) rather than one pool.
+- [x] Follow-up Opus runs not merged by task 31 (`queues/opus_extra2.sh`): E5 low effort, E6 single frame and E7
+  high effort on `real_chart` / `reencode`. (Done in task 32: all three runs are complete; E5 has valid answers
+  for 464 of 1176 questions because low effort mostly answered without viewing a frame, which `agent_cli`
+  rejects. Failed questions count as wrong, answered ones are paired apart; E7 is an `other_efforts` block.)
+- [ ] The rejected low-effort sessions (`runs/test/traces_opus_low`, the last session of the 712 unanswered
+  questions) hold the answer the model gave without viewing a frame. Parsing those answers would show whether
+  low effort just copies the specialist (every one of them called `specialist_model`); they must stay out of the
+  protocol score. Task 32.
+- [ ] Low effort and the single frame ran only the expert arm, the high-effort generalisation run only the expert
+  arm too. The tools arm with one frame on the test slice would make the chart comparison (one frame each) a
+  controlled one; it needs new paid calls. Task 32.
 - [ ] The queue scripts of the follow-up Opus runs (`opus_extra.sh`, `opus_extra2.sh` next to the runs, not in the
   repo) are not under `scripts/legacy/` like the earlier queues; ship them with their machine paths made
   overridable. Task 31.
 - [ ] `CHANGELOG.md` (Sol on the test slice) points at "report Table 2"; the Opus vs Sol table is Table D5 and
-  Table 2 does not exist (the follow-up tables are F1 / F2). Found in task 31.
+  Table 2 does not exist (the follow-up tables are F1 / F2 / F3). Found in task 31.
 - [ ] `reencode` has six source scenes; `camlog.followup` reports a scene-cluster percentile CI next to the clip
   CI, but with six clusters that interval is rough (it can even be narrower than the clip CI). A permutation or
   exact test over scenes would be the better second opinion. Task 31.

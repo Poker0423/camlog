@@ -358,12 +358,19 @@ def t_effort(s: dict) -> list[str]:
 
 
 def t_generalisation(s: dict) -> list[str]:
-    """Opus arms vs the specialist and the formula baseline on the benchmark's real_chart and reencode subsets."""
+    """Opus arms vs the specialist and the formula baseline on the benchmark's real_chart and reencode subsets,
+    plus the expert arm at high effort (its own family of tests per subset)."""
     g = s["generalisation.json"]
     subs, ref = g["subsets"], g["test_reference"]
     names = ["formula:formula", "specialist:seeds", "opus:view", "opus:full", "opus:expert"]
     rows = [[label(n), ci(ref["systems"][n]["log_acc"]),
              *(ci(x["systems"][n]["log_acc"]) for x in subs.values())] for n in names]
+    for n in g.get("other_efforts", []):
+        eff = n.split(":")[0].split("@")[1]
+        rows.append([f"{label(n.replace('@' + eff, ''))}, {eff} effort",
+                     ci(ref["systems"].get(n, {}).get("log_acc")),
+                     *(ci(x.get("other_efforts", {}).get(n, {}).get("system", {}).get("log_acc"))
+                       for x in subs.values())])
 
     def maj(m: dict) -> str:
         return f"{num(m['acc'])} (`{m['curve']}`)" if m["curve"] else f"{num(m['acc'])} ({m['n_tied']} curves tied)"
@@ -372,44 +379,92 @@ def t_generalisation(s: dict) -> list[str]:
     prow = [[k, f"`{p}`", signed_ci(d), pval(d["p_holm"]), f"{d['a_only']} / {d['b_only']}"]
             for k, x in subs.items() for p, d in x["pairs"].items()
             if p in ("opus:expert - specialist:seeds", "opus:full - opus:view", "opus:expert - opus:full")]
+    prow += [[k, f"`{p}`", signed_ci(d), f"{pval(d['p_holm'])} (own family)", f"{d['a_only']} / {d['b_only']}"]
+             for k, x in subs.items() for b in x.get("other_efforts", {}).values() for p, d in b["pairs"].items()]
     rec = subs["reencode"]
+    other = ""
+    if g.get("other_efforts"):
+        other = (" The high-effort row (expert arm only) ran after the medium-effort arms; its two tests per subset "
+                 "(vs medium effort, vs the specialist) are Holm-adjusted as a family of their own, so the planned "
+                 "tests keep their p-values. Its test-slice value is from `docs/stats/effort_test.json`.")
     return [f"Log accuracy on the benchmark's two other real subsets, with the test slice (Table 1) for reference. "
             f"`real_chart`: {subs['real_chart']['n_log']} Log clips of colour charts shot in camera; `reencode`: "
             f"{rec['n_log']} Log and {rec['n_notlog']} not-Log frames re-encoded from {rec['n_scenes']} source scenes. "
             f"Opus ran at {'/'.join(g['efforts'])} effort with 2 option orders on a single frame per item (these "
             "subsets ship one); the specialist and the formula baseline saw the same frame. 95 % clip-bootstrap "
-            "CIs. Source: `docs/stats/generalisation.json`.", "",
+            f"CIs.{other} Source: `docs/stats/generalisation.json`.", "",
             *table(["system", f"test slice ({ref['n_log']})", *(f"`{k}` ({x['n_log']})" for k, x in subs.items())],
                    rows), "",
             *table(["subset", "a - b (paired)", "difference [95 % CI]", "p (Holm, per subset)",
                     "clips a better / b better"], prow)]
 
 
+def _n_tests(n: int) -> str:
+    return f"{n} test" + ("" if n == 1 else "s")
+
+
 def t_effort_test(s: dict) -> list[str]:
-    """Opus at medium vs high reasoning effort on the test slice, paired, with per-call cost."""
+    """Opus at low, medium and high reasoning effort on the test slice, paired, with coverage and per-call cost."""
     e, t = s["effort_test.json"], s["effort_traces.json"]
     rows = []
     for n, sy in e["systems"].items():
         eff, arm = n.split(":")
-        u, tr = e["usage"][n], t["systems"][n]
+        u, tr, cov = e["usage"][n], t["systems"][n], e["coverage"][n]
         rows.append([eff, ARM_NAME[arm], ci(sy["log_acc"]), num(sy["notlog_recall"][0]), num(sy["absent"]["abstain"]),
-                     num(u["tool_calls"]["median"], 0), num(tr["thinking"]["median"], 0),
+                     num(cov["answered_share"]), num(u["tool_calls"]["median"], 0), num(tr["thinking"]["median"], 0),
                      num(u["latency_s"]["median"], 1), num(u["cost_usd"]["mean"])])
     prow = []
     for (k, d), r, rt in zip(e["pairs"].items(), e["ratios"].values(), t["ratios"].values(), strict=True):
-        prow.append([ARM_NAME[k.split(" - ")[0].split(":")[1]], signed_ci(d), pval(d["p_holm"]),
+        a = k.split(" - ")[0]
+        prow.append([a.split(":")[0], ARM_NAME[a.split(":")[1]], signed_ci(d), pval(d["p_holm"]),
                      f"{d['a_only']} / {d['b_only']}",
+                     signed_ci(e["pairs_answered"][k]) if k in e["pairs_answered"] else "-",
                      *(f"{x['ratio']:.2f}×" for x in (r["cost_usd_equiv"], rt["thinking"], r["latency_s"]))])
-    return [f"Claude Opus 5.5 on the held-out test slice at medium (Table 1) and high reasoning effort, same prompt, "
-            f"tools and harness; {e['n_log']} Log and {e['n_notlog']} not-Log clips, 2 option orders each, 95 % "
-            "clip-bootstrap CIs. Per call (`curve` and `curve_absent`): median tool calls, thinking tokens and "
-            "wall-clock latency; mean cost is the Claude Code CLI's list-price equivalent. Source: "
-            "`docs/stats/effort_test.json`, thinking tokens from `docs/stats/effort_traces.json` (per-call traces).",
+    partial = [n for n, c in e["coverage"].items() if c["answered_share"] < 1]
+    note = ""
+    if partial:
+        note = (" *answered*: share of questions with a valid answer (the protocol rejects an answer given without "
+                f"viewing a frame; only {', '.join(partial)} has such questions). A question without a valid answer "
+                "counts as wrong; *on answered questions* pairs only the questions both runs answered, a subset the "
+                "failing run selected. Usage columns cover answered calls.")
+    levels = ", ".join(e["levels"][:-1]) + " and " + e["levels"][-1] if len(e["levels"]) > 1 else e["levels"][0]
+    return [f"Claude Opus 5.5 on the held-out test slice at {levels} reasoning effort (medium is "
+            f"Table 1), same prompt, tools and harness; {e['n_log']} Log and {e['n_notlog']} not-Log clips, 2 option "
+            "orders each, 95 % clip-bootstrap CIs. Per call (`curve` and `curve_absent`): median tool calls, thinking "
+            "tokens and wall-clock latency; mean cost is the Claude Code CLI's list-price equivalent." + note +
+            " Source: `docs/stats/effort_test.json`, thinking tokens from `docs/stats/effort_traces.json` (per-call "
+            "traces).",
             "",
-            *table(["effort", "arm", "Log acc", "not-Log recall", "probe: abstains", "tool calls", "thinking tokens",
+            *table(["effort", "arm", "Log acc", "not-Log recall", "probe: abstains", "answered", "tool calls",
+                    "thinking tokens", "latency (s)", "mean cost (USD)"], rows), "",
+            *table(["effort", "arm", f"− {e['reference']} (paired)", f"p (Holm, {_n_tests(len(e['pairs']))})",
+                    f"clips better / {e['reference']} better", "on answered questions", "cost ratio",
+                    "thinking ratio", "latency ratio"], prow)]
+
+
+def t_frames_test(s: dict) -> list[str]:
+    """Opus with the middle frame only vs the default three frames on the test slice, paired."""
+    f = s["frames_test.json"]
+    rows = []
+    for n, sy in f["systems"].items():
+        lev, arm = n.split(":")
+        u = f["usage"][n]
+        rows.append([lev, ARM_NAME[arm], ci(sy["log_acc"]), num(sy["notlog_recall"][0]), num(sy["log_prior"][0]),
+                     num(u["tool_calls"]["median"], 0), num(u["latency_s"]["median"], 1), num(u["cost_usd"]["mean"])])
+    prow = [[k, signed_ci(d), pval(d["p_holm"]), f"{d['a_only']} / {d['b_only']}",
+             f"{g['same_answer']:.3f}",
+             *(f"{r[x]['ratio']:.2f}×" for x in ("cost_usd_equiv", "tool_calls", "latency_s"))]
+            for (k, d), g, r in zip(f["pairs"].items(), f["agreement"].values(), f["ratios"].values(), strict=True)]
+    held = ", ".join(f"{'/'.join(v)} {k.split('_')[0]}" for k, v in f["held"].items())
+    return [f"Claude Opus 5.5 on the held-out test slice with one frame (the clip's middle frame, `single`) instead "
+            f"of the default three (`k3`), {held}; {f['n_log']} Log and {f['n_notlog']} not-Log clips, 2 option "
+            f"orders each, 95 % clip-bootstrap CIs. *same answer*: share of Log questions answered identically. "
+            "Source: `docs/stats/frames_test.json`.", "",
+            *table(["frames", "arm", "Log acc", "not-Log recall", "answers S-Log3 (Log clips)", "tool calls",
                     "latency (s)", "mean cost (USD)"], rows), "",
-            *table(["arm", "high − medium (paired)", "p (Holm, 3 tests)", "clips high better / medium better",
-                    "cost ratio", "thinking ratio", "latency ratio"], prow)]
+            *table(["a - b (paired)", "difference [95 % CI]", f"p (Holm, {_n_tests(len(f['pairs']))})",
+                    "clips a better / b better", "same answer", "cost ratio", "tool-call ratio", "latency ratio"],
+                   prow)]
 
 
 TABLE_BUILDERS: dict[str, tuple[Callable[[dict], list[str]], tuple[str, ...]]] = {
@@ -427,6 +482,7 @@ TABLE_BUILDERS: dict[str, tuple[Callable[[dict], list[str]], tuple[str, ...]]] =
     "report_effort": (t_effort, ("report_effort.json",)),
     "report_generalisation": (t_generalisation, ("generalisation.json",)),
     "report_effort_test": (t_effort_test, ("effort_test.json", "effort_traces.json")),
+    "report_frames_test": (t_frames_test, ("frames_test.json",)),
 }
 
 

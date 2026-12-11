@@ -711,21 +711,24 @@
 
     const E = A.effort;
     const effortRows = [];
-    for (const eff of ["medium", "high"]) {
+    const effCls = { low: "c3", medium: "c1", high: "c2" };
+    for (const eff of E.levels) {
       effortRows.push({ group: `${eff} effort` });
       for (const [k, v] of Object.entries(E.systems)) {
         const [e, arm] = k.split(":");
         if (e !== eff) continue;
         const armLab = D.arms[arm] || "+ measurement tools only (no formula tools)";
-        effortRows.push({ label: armLab, value: ci(v), est: v[0], lo: v[1], hi: v[2], mark: "dot", cls: eff === "high" ? "c2" : "c1",
-          tip: `Opus, ${eff} effort, ${armLab}\n${E.split} Log accuracy ${ci(v)}\nmean cost per call ${E.cost[k].toFixed(3)} USD` });
+        const ans = E.answered[k] < 1 ? `\nvalid answer to ${pct(E.answered[k])} of questions (the rest count as wrong)` : "";
+        effortRows.push({ label: armLab, value: ci(v), est: v[0], lo: v[1], hi: v[2], mark: "dot", cls: effCls[eff] || "c4",
+          tip: `Opus, ${eff} effort, ${armLab}\n${E.split} Log accuracy ${ci(v)}\nmean cost per answered call ${E.cost[k].toFixed(3)} USD${ans}` });
       }
     }
     const ehi = Math.max(...Object.values(E.systems).map((v) => v[2]));
-    rowChart($("eff-chart"), effortRows, { domain: [0, niceMax(ehi * 1.05)], aria: `${E.split} Log accuracy of Claude Opus 5.5 at medium and high reasoning effort per arm` });
-    $("eff-note").textContent = `${E.n_log} ${E.split} Log clips, paired on the same clips and option orders. ` + E.pairs.map((p) => `${p.name.replace(/:/g, " ").replace(" - ", " minus ")}: ${sci(p.diff, p.lo, p.hi)}, Holm ${pval(p.p_holm)}`).join("; ") + ". High effort was run after the main evaluation; it changes no arm and costs more per call (table view).";
-    fill("eff-table", table(["effort", "arm", `${E.split} Log accuracy`, "low", "high", "mean cost per call (USD)"],
-      Object.entries(E.systems).map(([k, v]) => { const [e, arm] = k.split(":"); return [e, arm, f3(v[0]), f3(v[1]), f3(v[2]), f3(E.cost[k])]; })));
+    rowChart($("eff-chart"), effortRows, { domain: [0, niceMax(ehi * 1.05)], aria: `${E.split} Log accuracy of Claude Opus 5.5 at ${E.levels.join(", ")} reasoning effort per arm` });
+    $("eff-note").textContent = `${E.n_log} ${E.split} Log clips, paired on the same clips and option orders. ` + E.pairs.map((p) => `${p.name.replace(/:/g, " ").replace(" - ", " minus ")}: ${sci(p.diff, p.lo, p.hi)}, Holm ${pval(p.p_holm)}`).join("; ") + ". The other efforts ran after the main evaluation; high effort changes no arm and costs more per call (table view)." +
+      Object.entries(E.answered).filter(([, a]) => a < 1).map(([k, a]) => { const [e, arm] = k.split(":"); return ` At ${e} effort (${arm} arm) only ${pct(a)} of the questions got a valid answer: an answer given without viewing a frame is rejected and counts as wrong.`; }).join("");
+    fill("eff-table", table(["effort", "arm", `${E.split} Log accuracy`, "low", "high", "valid answers", "mean cost per answered call (USD)"],
+      Object.entries(E.systems).map(([k, v]) => { const [e, arm] = k.split(":"); return [e, arm, f3(v[0]), f3(v[1]), f3(v[2]), f3(E.answered[k]), f3(E.cost[k])]; })));
 
     const facts = $("abl-facts");
     facts.textContent = "";
