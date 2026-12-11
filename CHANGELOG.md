@@ -56,7 +56,8 @@ The first version. Nothing has been tagged or published yet.
   shares on Log clips, and the complete recorded run in `results/agent/test__sol_med.*`. The `view` arm finished
   last and was merged separately (`camlog.analysis --exclude` kept it out while it ran): from frames alone Sol
   beats Opus and its tools make it worse. The test family of paired tests grew from 9 to 15, which raised every
-  Holm-adjusted p; no verdict changed.
+  Holm-adjusted p that was below 1 (those already at 1.0, among them the matched Sol − Opus comparisons with tools
+  and with the specialist, stayed there); no verdict changed.
 - **Follow-up studies of the frozen Opus agent** (`camlog.followup`, `make followup`; no LLM call, no GPU):
   generalisation to the benchmark's `real_chart` and `reencode` subsets against the specialist seeds and the
   formula baseline, with scene-cluster CIs for `reencode` and per-subset tool use

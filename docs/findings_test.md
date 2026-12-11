@@ -36,7 +36,7 @@ changed no verdict at the 5 % level.
    seeds of the same frozen config (evaluated once, nothing tuned) widen the range to 0.143<!-- num:spread_test_acc_min --> – 0.196<!-- num:spread_test_acc_max -->: over five seeds the
    mean is 0.170<!-- num:spread_test_acc_mean --> with sd 0.021<!-- num:spread_test_acc_sd --> ([docs/tables/seed_spread.md](tables/seed_spread.md)), so the 3-seed headline mean is not a lucky draw. Always
    report the seed mean; single-seed comparisons are not reliable.
-9. **With tools, GPT-6.2 Sol ties Opus on the test slice.** Sol ran the frozen protocol once, on one option order
+9. **With tools, no difference between GPT-6.2 Sol and Opus is detected on the test slice.** Sol ran the frozen protocol once, on one option order
    (order 0), arms in the order `expert`, `full`, `view`, all three on all 323<!-- num:test_n_clips --> clips. Sol scores 0.151 [0.109, 0.196]<!-- num:acc_sol_full -->
    with tools and 0.223 [0.174, 0.275]<!-- num:acc_sol_expert --> with tools + specialist. Paired with Opus on the same option order (the
    identical prompt, `docs/stats/test_r0.md`), Sol − Opus is −0.011 [−0.064, +0.042]<!-- num:r0_pair_sol_opus_full --> with tools and +0.011 [−0.026, +0.049]<!-- num:r0_pair_sol_opus_expert -->

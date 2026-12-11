@@ -14,7 +14,8 @@ released or uploaded. The development loop pushed `main` of the private reposito
   17:41; all three arms answered every question on all 323<!-- num:test_n_clips --> clips. Task 37 scored the frames-only (`view`) arm,
   regenerated the statistics, figures, tables, page and model card, and re-exported `results/agent/test__sol_med`.
   The Holm family of the test slice is now the 15<!-- num:test_n_pairs --> tests fixed in `camlog.analysis.DEFAULT_PAIRS` on 12-01; the
-  larger family raised every adjusted p but changed no verdict at the 5 % level.
+  larger family raised every adjusted p that was below 1 (those at 1.0, such as the matched Sol − Opus `expert`
+  comparison, stayed at 1.0) but changed no verdict at the 5 % level.
 - **Opus follow-ups:** all complete (high effort on the test slice; low effort; one frame; chart and re-encode
   subsets at medium and high effort). One caveat: low effort gave a valid answer to only
   39.5 %<!-- num:efft_cov_low --> of its questions, because it mostly answered without viewing a frame. The protocol counts
@@ -49,8 +50,9 @@ Sources: `docs/stats/test.md`, `test_r0.md`, `effort_test.md`, `frames_test.md` 
 
 - Opus gains +0.126 [+0.070, +0.181]<!-- num:pair_expert_view --> from frames only to tools + specialist (Holm p = 0.0015<!-- num:pair_expert_view_holm -->).
   The step from tools to tools + specialist is not significant after correction (Holm p = 0.162<!-- num:pair_expert_full_holm -->).
-- Sol ties Opus on identical prompts: Sol − Opus is +0.011 [-0.026, +0.049]<!-- num:r0_pair_sol_opus_expert --> with the specialist and
-  -0.011 [-0.064, +0.042]<!-- num:r0_pair_sol_opus_full --> with tools only.
+- No difference between Sol and Opus is detected on identical prompts with tools: Sol − Opus is +0.011 [-0.026, +0.049]<!-- num:r0_pair_sol_opus_expert --> with the specialist and
+  -0.011 [-0.064, +0.042]<!-- num:r0_pair_sol_opus_full --> with tools only. Both intervals allow a difference either way, so this is
+  not evidence of equal accuracy.
 - From the frames alone Sol is far ahead of Opus: +0.140 [+0.087, +0.196]<!-- num:r0_pair_sol_opus_view --> on identical prompts (Holm p = 0.0015<!-- num:r0_pair_sol_opus_view_holm -->).
   Tools make Sol worse, −0.087 [−0.125, −0.053]<!-- num:pair_sol_full_view -->, and the specialist only wins that back, so "tools help" holds for
   Opus only (`docs/findings_test.md`, finding 10).

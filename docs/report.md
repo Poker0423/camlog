@@ -13,7 +13,7 @@ classifier trained only on synthetic renders of the published formulas reaches
 0.971<!-- num:notlog_recall_specialist --> recall, yet barely beats always answering the most frequent curve (0.162<!-- num:ref_majority_test -->). A
 Claude Opus 5.5 agent improves from 0.104<!-- num:acc_opus_view --> (frames only) to 0.166<!-- num:acc_opus_full --> (measurement tools) and
 0.230 [0.185, 0.279]<!-- num:acc_opus_expert --> with the specialist as a tool, beating that checkpoint by +0.072<!-- num:pair_expert_seed0 --> (Holm p = 0.0024<!-- num:pair_expert_seed0_holm -->).
-GPT-6.2 Sol ties Opus with the specialist (+0.011 [−0.026, +0.049]<!-- num:r0_pair_sol_opus_expert --> on identical prompts) but scores
+GPT-6.2 Sol − Opus with the specialist is +0.011 [−0.026, +0.049]<!-- num:r0_pair_sol_opus_expert --> (identical prompts); Sol scores
 0.238<!-- num:acc_sol_view --> from frames alone; tools hurt it. Opus never answers "cannot be determined" when the true curve is
 removed (0 of 530<!-- num:absent_calls_opus_view --> calls per arm), Sol abstains equally whether it is offered or not. More effort or frames
 do not help; a colour chart in frame lifts tool-using Opus to 0.700<!-- num:gen_chart_full -->. The task remains unsolved.
@@ -51,8 +51,8 @@ compare two complementary systems on the same held-out clips.
   CLIs with a hermetic per-question Model Context Protocol (MCP) server ([Anthropic, 2024](#ref-anthropic2024mcp))
   of measurement tools and, in one arm, the specialist. Tools help Opus (+0.062<!-- num:pair_full_view -->, Holm p = 0.016<!-- num:pair_full_view_holm -->), the
   largest gain over frames only comes with the specialist as a tool (+0.126<!-- num:pair_expert_view -->; its step over tools alone is not
-  significant after the correction), and the agent adds value over the tool it is given. A second vendor's model,
-  GPT-6.2 Sol, ties Opus with tools but is far ahead from frames alone, where tools hurt it.
+  significant after the correction), and the agent adds value over the tool it is given. GPT-6.2 Sol shows no
+  detected difference from Opus with tools but leads from frames alone, where tools hurt it.
 - **A negative result on abstention**: Opus never abstains, with or without tools; GPT-6.2 Sol with tools abstains
   often but not selectively, and with the specialist rarely; the specialist's reject option detects a missing
   answer only weakly.

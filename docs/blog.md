@@ -58,18 +58,20 @@ the Holm correction (p = 0.162<!-- num:pair_expert_full_holm -->), so "the speci
 +0.072 [+0.038, +0.108]<!-- num:pair_expert_seed0 -->. When the two disagree, Opus is right on 47<!-- num:expert_disagree_llm_right --> calls, the specialist on
 9<!-- num:expert_disagree_specialist_right -->, and both are wrong on 106<!-- num:expert_disagree_both_wrong -->. The agent does not simply copy the hint.
 
-**A second vendor's model gets the same answer with the specialist.** GPT-6.2 Sol ran the frozen protocol on the
+**A second vendor's model shows no detectable difference with the specialist.** GPT-6.2 Sol ran the frozen protocol on the
 same test clips through the Codex CLI (one option order). With the specialist it scores
-0.223 [0.174, 0.275]<!-- num:acc_sol_expert -->; paired with Opus on the identical prompt, the difference is +0.011 [−0.026, +0.049]<!-- num:r0_pair_sol_opus_expert -->. The
-agent-with-specialist result is not a quirk of one model.
+0.223 [0.174, 0.275]<!-- num:acc_sol_expert -->; paired with Opus on the identical prompt, the difference is +0.011 [−0.026, +0.049]<!-- num:r0_pair_sol_opus_expert -->. That
+interval allows a small gap either way, so it is no proof of equal accuracy, but the agent-with-specialist result
+is not a quirk of one model.
 
 ## What did not work
 
 **"Tools help" is about Opus, not about LLMs.** From the frames alone Sol scores 0.238 [0.189, 0.291]<!-- num:acc_sol_view -->, the highest
-point estimate of any system and +0.134 [+0.085, +0.185]<!-- num:pair_sol_opus_view --> over Opus from frames. Sol's measurement tools cost it
+point estimate of any system and +0.140 [+0.087, +0.196]<!-- num:r0_pair_sol_opus_view --> over Opus from frames on identical prompts. Sol's measurement tools cost it
 −0.087 [−0.125, −0.053]<!-- num:pair_sol_full_view --> (Holm p = 0.0015<!-- num:pair_sol_full_view_holm -->), and adding the specialist only wins that back. Much of Sol's frames-only
 accuracy sits on two curves (D-Log recall 0.81<!-- num:recall_sol_view_dlog -->, S-Log3 0.71<!-- num:recall_sol_view_slog3 -->), and S-Log3 is also its most common answer
-(0.272<!-- num:slog3_share_sol_view --> of Log clips against a gold share of 0.091<!-- num:test_gold_slog3_share -->), so part of that lead is a prior.
+(0.272<!-- num:slog3_share_sol_view --> of Log clips against a gold share of 0.091<!-- num:test_gold_slog3_share -->). That overprediction fits a
+prior toward S-Log3, but these counts alone cannot say how much of the lead, if any, it explains.
 
 **The middle step is not established.** Tools → tools + specialist is +0.064<!-- num:pair_expert_full --> (raw p = 0.027<!-- num:pair_expert_full_p -->, Holm
 0.162<!-- num:pair_expert_full_holm -->): plausible, but not a claim we can make.

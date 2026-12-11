@@ -107,9 +107,9 @@
   {
    "start_s": 130.4,
    "end_s": 139.32,
-   "caption": "The best system is right on 0.230 of Log clips: far from solved, and the report says why.",
+   "caption": "No system is right on even a quarter of Log clips (best: 0.238): far from solved, and the report says why.",
    "numbers": {
-    "acc_opus_expert:est": "0.230"
+    "acc_sol_view:est": "0.238"
    }
   },
   {

@@ -24,6 +24,7 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
 - [ ] Binaries in git history (review of task 26, task 34): each re-recording of `docs/demo/` adds about 13 MB
   (`demo.mp4` already has an 8.7 MB and a superseded 6.6 MB version in history). Before more re-recordings, move
   the media to Git LFS or to release assets, or squash the public history (docs/RELEASE_CHECKLIST.md, section 3).
+  Task 37 re-recorded once more (the shipped video filmed a stale Sol state), adding another ~13 MB version.
 - [ ] Dockerfile builder stage (found by `scripts/ci_local.sh`, task 20): the two `pip install` calls resolve
   separately, like `make setup` did before it was merged into one call. `cameralogbench` first pulls OpenCV 5.x,
   and `pip install -e .[...]` then replaces it with the 4.x that camlog pins (`<5`). That wastes about 64 MB of
@@ -389,18 +390,20 @@ Out-of-scope findings noted by task sessions (fix in a dedicated task).
   now need `CAMLOG_USAGE_PY` etc. set (`docs/dev/README.md`).
 - [x] Sol on test (task 17 -> task 37): the `view` arm finished on 2026-12-11 and is scored; the 15-test family,
   `results/agent/test__sol_med.*` (re-exported, round trip verified) and the prose are updated (task 37).
-- [ ] Demo media (task 37): `docs/demo/demo.mp4` / `demo.gif` film the project page as it was before Sol's
-  `view` arm was merged (no Sol frames-only row, "only `full` and `expert` finished"). The narration in
-  `docs/demo/SCRIPT.md` is still true. Re-record with `make demo-media` (needs the checkpoints and Playwright).
+- [x] Demo media (task 37): `docs/demo/demo.mp4` / `demo.gif` filmed the project page as it was before Sol's
+  `view` arm was merged (no Sol frames-only row, "only `full` and `expert` finished"). Re-recorded with
+  `make demo-media` after `make site` (task 37, fix round 1). The closing caption no longer calls Opus + specialist
+  "the best system" (Sol frames-only has the higher point estimate); shot times are unchanged, so
+  `docs/demo/SCRIPT.md` keeps its times.
 - [ ] Sol on test (task 17): the error analysis (`scripts/error_gallery.py`, `docs/error_analysis.md`) and the
   selective-prediction comparison (`camlog.selective --agent`) still read the Opus test records only; Sol's
   test traces are in `runs/test/traces_sol_med/`. Sol's unselective `undetermined` with tools (0.449 of Log clips)
   is the obvious case to dissect.
-- [ ] Demo refresh (task 26): the video now quotes test-slice numbers (`docs/demo/demo_manifest.json`, `numbers`
+- [x] Demo refresh (task 26): the video now quotes test-slice numbers (`docs/demo/demo_manifest.json`, `numbers`
   per shot), and `tests/test_demo_media.py` fails when they drift from `docs/stats/`. When Sol's `view` arm is
   analysed (item above), the Holm p-values move but the quoted accuracies should not; if any quoted value
   changes, rebuild the site, then `make demo-media`, and update the times in `docs/demo/SCRIPT.md` from the new
-  manifest.
+  manifest. (Done in task 37: the quoted accuracies did not move; the media were re-recorded for the page.)
 - [ ] Demo refresh (task 26): the project page's charts show some CIs 0.001 off the tables (bars: Sol `expert`
   [0.174, 0.276] against 0.275 in `docs/stats/test.json` and the table; pairs: Opus expert - seed 0 upper bound
   +0.107 against +0.108). Double rounding: `data.json` stores 4 decimals (0.27547 -> 0.2755, 0.10755 ->

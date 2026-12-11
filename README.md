@@ -47,8 +47,8 @@ alone too (0.238 [0.189, 0.291]<!-- num:acc_sol_view -->), so whether tools help
 - **2026-12-11** Follow-up runs of the frozen Opus agent: high reasoning effort on the test slice buys nothing
   ([docs/findings_effort.md](docs/findings_effort.md)); on the benchmark's colour-chart clips the measurement tools
   finally pay off ([docs/findings_generalisation.md](docs/findings_generalisation.md)).
-- **2026-12-11** GPT-6.2 Sol on the held-out test slice, all three arms: with tools it ties Opus; from the frames
-  alone it beats Opus by +0.134<!-- num:pair_sol_opus_view --> and tools make it worse ([docs/findings_test.md](docs/findings_test.md), findings 9-12).
+- **2026-12-11** GPT-6.2 Sol on the held-out test slice, all three arms: with tools no difference from Opus is detected;
+  from the frames alone it beats Opus by +0.140<!-- num:r0_pair_sol_opus_view --> on identical prompts, and tools make it worse ([docs/findings_test.md](docs/findings_test.md), findings 9-12).
 - **2026-12-02** Technical report as a PDF ([docs/report.pdf](docs/report.pdf)), a static
   [project page](docs/site/index.html) and a [blog post](docs/blog.md).
 - **2026-12-02** GPT-6.2 Sol joins the dev-slice comparison ([docs/findings_dev.md](docs/findings_dev.md)), and a
@@ -162,8 +162,9 @@ slice ([docs/stats/test.md](docs/stats/test.md)).
    specialist with a reject option calibrated on dev scores 0.117 [0.083, 0.159]<!-- num:msp80_raw_dual --> on the benchmark's dual metric
    (right on the normal question *and* abstains on its probe twin), where Opus scores 0 by construction. That
    gain is real but small ([docs/findings_selective.md](docs/findings_selective.md)).
-5. **A second vendor's model behaves alike with the specialist, differently without it.** GPT-6.2 Sol ties Opus
-   with tools and with tools + specialist, but is far ahead from the frames alone (above). With tools only it rarely falls for S-Log3 (0.136<!-- num:slog3_share_sol_full --> of Log answers, gold share
+5. **A second vendor's model: no detected difference with the specialist, a large one without it.** No
+   difference between GPT-6.2 Sol and Opus is detected with tools or with tools + specialist (the CIs allow a gap
+   either way), but Sol is far ahead from the frames alone (above). With tools only it rarely falls for S-Log3 (0.136<!-- num:slog3_share_sol_full --> of Log answers, gold share
    0.091<!-- num:test_gold_slog3_share -->) but answers `undetermined` on 0.449 [0.389, 0.509]<!-- num:undet_on_log_sol_full --> of Log clips whose true curve is offered, about as often as on
    the probe (0.434<!-- num:absent_sol_full -->), so its abstentions are not informative.
 6. **More reasoning does not help; more evidence may.** High effort makes Opus think 2.87<!-- num:efft_ratio_think_expert -->× as much with the specialist

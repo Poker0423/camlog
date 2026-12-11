@@ -284,8 +284,8 @@ def record(url: str, analyse, workdir: Path, site: Path = SITE) -> tuple[list[Sh
         rec.hold(4)
         rec.scroll_to("#trace-panel .steps li:nth-child(3)", offset=60)
         rec.hold(6)
-        rec.shot("The best system is right on {{num:acc_opus_expert:est}} of Log clips: far from solved, "
-                 "and the report says why.", 1)
+        rec.shot("No system is right on even a quarter of Log clips (best: {{num:acc_sol_view:est}}): far from "
+                 "solved, and the report says why.", 1)
         rec.scroll_to("#results .findings", offset=FILTERS_H + 50)
         rec.hold(6)
         rec.scroll_to(None)
