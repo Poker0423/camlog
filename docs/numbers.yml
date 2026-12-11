@@ -577,3 +577,22 @@ frm_ratio_cost: frames_test.json#ratios/single:expert/cost_usd_equiv/ratio
 frm_ratio_tools: frames_test.json#ratios/single:expert/tool_calls/ratio
 frm_ratio_lat: frames_test.json#ratios/single:expert/latency_s/ratio
 frm_cost_single: frames_test.json#usage/single:expert/cost_usd/mean
+
+# ---- docs/stats/ensemble_dev.json (python -m camlog.ensemble dev): 5-seed ensemble vs the seed band, real_dev only
+ens_dev_acc_ens5: ensemble_dev.json#systems/specialist:ens5/log_acc
+ens_dev_acc_band_min: ensemble_dev.json#seed_band/log_acc/min
+ens_dev_acc_band_max: ensemble_dev.json#seed_band/log_acc/max
+ens_dev_top2_ens5: ensemble_dev.json#systems/specialist:ens5/log_top2
+ens_dev_top2_band_min: ensemble_dev.json#seed_band/log_top2/min
+ens_dev_top2_band_max: ensemble_dev.json#seed_band/log_top2/max
+ens_dev_notlog_ens5: ensemble_dev.json#systems/specialist:ens5/notlog_recall
+ens_dev_notlog_band_min: ensemble_dev.json#seed_band/notlog_recall/min
+ens_dev_notlog_band_max: ensemble_dev.json#seed_band/notlog_recall/max
+ens_dev_ece_raw_ens5: ensemble_dev.json#calibration/systems/ens5/raw/ece
+ens_dev_ece_raw_band_min: ensemble_dev.json#calibration/band/raw/min
+ens_dev_ece_raw_band_max: ensemble_dev.json#calibration/band/raw/max
+ens_dev_ece_loo_ens5: ensemble_dev.json#calibration/systems/ens5/T_loo/ece
+ens_dev_ece_loo_band_min: ensemble_dev.json#calibration/band/T_loo/min
+ens_dev_ece_loo_band_max: ensemble_dev.json#calibration/band/T_loo/max
+ens_dev_pair_primary: ensemble_dev.json#pairs/specialist:ens5 - specialist:seeds3
+ens_dev_rounding_mismatch: ensemble_dev.json#recorded_vs_full_mismatch
