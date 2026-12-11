@@ -118,12 +118,14 @@ scaling:  ## dev-only data scaling: 25 % / 50 % of the training panoramas, seed 
 	      --crop-fraction 0.$$f --device $(DEVICE) --out $(RUNS)/model/scale_$$f --eval $(EVAL_DEV) --data-root $(DATA_ROOT); \
 	done
 
-# Seed spread, data scaling and temperature scaling (fitted on real_dev; the test slice is never read).
-ablation-tables:  ## docs/tables/{seed_spread,data_scaling,calibration}.md + docs/stats + docs/figures (calibration logits: GPU or CPU)
+# Seed spread, data scaling, temperature scaling (fitted on real_dev) and the dev side of the 5-seed ensemble; the
+# test slice is never read (the ensemble's single test evaluation is `python -m camlog.ensemble test`, run once).
+ablation-tables:  ## docs/tables/{seed_spread,data_scaling,calibration,ensemble_dev}.md + docs/stats + docs/figures (calibration logits: GPU or CPU)
 	$(PYTHON) scripts/seed_spread.py --runs $(RUNS)
 	$(PYTHON) scripts/data_scaling.py --runs $(RUNS)
 	$(PYTHON) -m camlog.calibration logits --runs $(RUNS) --data-root $(DATA_ROOT) --device $(DEVICE) --sets $(EVAL_DEV)
 	$(PYTHON) -m camlog.calibration report --runs $(RUNS)
+	$(PYTHON) -m camlog.ensemble dev --runs $(RUNS)
 
 # The 5 seed checkpoints under delivery degradations (JPEG, H.264, downscaling, noise, exposure, contrast curve) on
 # real_dev and the synthetic sets; the test slice is never read. evaluate needs ffmpeg with libx264.

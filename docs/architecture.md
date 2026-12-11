@@ -75,6 +75,7 @@ sequenceDiagram
 | `camlog/followup.py` | Follow-up studies of the frozen systems from recorded outputs: other real subsets (scene-cluster CIs, tool use, other efforts as their own test family), and one-factor comparisons on the test slice (reasoning effort, frame input: paired accuracy, coverage of rejected calls, cost ratios, traces). |
 | `camlog/selective.py` | Specialist confidence: risk-coverage, dev-calibrated reject threshold, conformal sets. |
 | `camlog/calibration.py` | Temperature scaling of the specialist fitted on real_dev (refuses the test slice), ECE, reliability diagrams. |
+| `camlog/ensemble.py` | 5-seed probability-average ensemble vs the seed band from the recorded predictions: dev comparison, and the single preregistered test evaluation (refuses an uncommitted preregistration or a second run). |
 | `camlog/degrade.py` | Delivery degradations of an 8-bit frame (JPEG, H.264 via ffmpeg, downscaling, noise, exposure through the gold curve, contrast curve) for `scripts/robustness.py`. |
 | `camlog/figures.py` | Report figures from `analysis` JSON. |
 | `camlog/results.py` | Ship agent results without labels (plaintext + AES-GCM part keyed by the gold labels); restore them. |

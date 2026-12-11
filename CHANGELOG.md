@@ -22,6 +22,9 @@ The first version. Nothing has been tagged or published yet.
   (`docs/stats/`).
 - **Selective prediction** for the specialist: reject option calibrated on dev, risk-coverage, the
   `curve_absent` probe, and split conformal sets (`camlog.selective`, `docs/findings_selective.md`).
+- **Preregistered 5-seed ensemble** of the specialist (`camlog.ensemble`, `docs/preregistration_ensemble.md`,
+  `docs/findings_ensemble.md`): dev comparison with the seed band, then one re-analysis of the recorded test
+  predictions. The criterion was not met, so the headline stays the 3-seed mean.
 - **Specialist ablations** (`docs/findings_ablations.md`, `make ablation-tables`): the spread over five training
   seeds (`scripts/seed_spread.py`), data scaling at 25 % / 50 % of the training panoramas on the dev slice
   (`camlog.train --crop-fraction`, `scripts/data_scaling.py`), and temperature scaling fitted on real_dev with

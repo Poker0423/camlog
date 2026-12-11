@@ -109,8 +109,10 @@ their preconditions hold):
 
 - **37_sol_view_merge** merges Sol's `view` arm once its queue finishes. This changes the test family's Holm
   p-values again.
-- **38_seed_ensemble** is a preregistered 5-seed ensemble of the specialist. It makes **one new evaluation on the
-  test slice**, after committing a preregistration. Remove the task card if you do not want that.
+- **38_seed_ensemble** (done): a preregistered 5-seed ensemble of the specialist, evaluated once on the
+  recorded test predictions after the preregistration was committed. The criterion was not met (no
+  demonstrated gain over the 3-seed mean), so nothing changed in the headline; see
+  [findings_ensemble.md](findings_ensemble.md).
 - **39_publish_audit** writes a strict pre-publication audit with a GO/NO-GO verdict
   (`docs/PUBLISH_READINESS.md`).
 
