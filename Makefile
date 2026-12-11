@@ -347,7 +347,9 @@ site:  ## docs/site/ project page + data.json from the generated statistics and 
 model-card:  ## rewrite the tables of docs/MODEL_CARD.md from docs/stats and RUNS/model/*/metrics.json
 	$(PYTHON) scripts/model_card.py --runs $(RUNS)
 
-# docs/demo media: pip install -e ".[model,demo,record]" && playwright install chromium (ffmpeg on PATH)
+# docs/demo media: pip install -e ".[model,demo,record,dev]" && playwright install chromium (ffmpeg on PATH).
+# The video films docs/site/index.html, so the page must be current (make site) before recording.
 demo-media:  ## re-record docs/demo (demo.mp4, demo.gif, terminal.gif) with the three specialist checkpoints
+	$(PYTHON) scripts/build_site.py --check
 	$(PYTHON) scripts/record_demo.py --ckpt $(foreach r,$(SPECIALISTS),$(r)/ckpt.pt)
 	$(PYTHON) scripts/record_terminal.py --ckpt $(foreach r,$(SPECIALISTS),$(r)/ckpt.pt)

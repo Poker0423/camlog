@@ -167,8 +167,10 @@ Docker details in [docs/DOCKER.md](docs/DOCKER.md).
 
 <sub>The local web demo (`camlog demo`), recorded automatically by `scripts/record_demo.py`. The clip is a CC0
 scene rendered with S-Log3, and the specialist gets it wrong (it answers C-Log2); the demo shows the true curve
-so you can see the mistake. Full 82 s video: [docs/demo/demo.mp4](docs/demo/demo.mp4). In a terminal:
-[docs/demo/terminal.gif](docs/demo/terminal.gif).</sub>
+so you can see the mistake. The full 2:23 video ([docs/demo/demo.mp4](docs/demo/demo.mp4)) adds two more clips and
+then the test-slice results: the specialist, Opus and GPT-6.2 Sol, and a recorded agent transcript, with every
+number filled in from `docs/stats/`. In a terminal: [docs/demo/terminal.gif](docs/demo/terminal.gif); shot list
+and voice-over: [docs/demo/SCRIPT.md](docs/demo/SCRIPT.md).</sub>
 
 ## What is inside
 

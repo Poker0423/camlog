@@ -36,8 +36,10 @@ results = ["cryptography>=42"]
 plots = ["matplotlib>=3.8"]
 # `camlog demo`: the local web app (gradio 6 API) and its plots
 demo = ["gradio>=6,<7", "matplotlib>=3.8"]
-# scripts/record_demo.py: drives the demo in headless Chromium (then run `playwright install chromium`)
-record = ["playwright>=1.40"]
+# scripts/record_demo.py: drives the demo and the project page in headless Chromium (then run `playwright install
+# chromium`); pyyaml reads docs/numbers.yml for the captions, pillow measures them (with the dev extra: the number
+# resolver lives in tests/test_docs_numbers.py)
+record = ["playwright>=1.40", "pyyaml>=6", "pillow>=10"]
 # `make report-pdf` (scripts/build_report_pdf.py): Markdown -> HTML, printed by Playwright's Chromium (then run
 # `playwright install chromium`; no TeX needed); pypdfium2 renders pages to PNG for --preview
 report = ["markdown-it-py>=3", "playwright>=1.42", "pypdfium2>=4"]

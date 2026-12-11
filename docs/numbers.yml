@@ -1,6 +1,6 @@
 # Where the numbers quoted in the prose docs come from (checked by tests/test_docs_numbers.py).
 #
-# In README.md, docs/MODEL_CARD.md, docs/findings_*.md, docs/preregistration_*.md and docs/report.md, a quoted number is followed by `<!-- num:<key> -->`.
+# In README.md, docs/MODEL_CARD.md, docs/findings_*.md, docs/preregistration_*.md, docs/report.md and docs/demo/SCRIPT.md, a quoted number is followed by `<!-- num:<key> -->`.
 # Each key maps to `<file in docs/stats>#<path>`: the path walks the JSON with `/`, `@len` counts entries, and a
 # paired test (`pairs/<a - b>`, `probe_vs_normal_paired/<rule>`) stands for `[diff, lo, hi]`. Lists
 # `[estimate, low, high]` can be quoted with or without their CI. Add a key here when you quote a new number;
