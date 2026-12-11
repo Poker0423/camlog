@@ -15,7 +15,9 @@ synthetic renders of the vendors' published formulas, and tool-calling LLM agent
 
 | system | Log-curve accuracy |
 |---|---|
+| GPT-6.2 Sol, frames only (one option order) | 0.238 [0.189, 0.291]<!-- num:acc_sol_view --> |
 | Claude Opus 5.5, measurement tools + the specialist as a tool | 0.230 [0.185, 0.279]<!-- num:acc_opus_expert --> |
+| GPT-6.2 Sol, measurement tools + the specialist as a tool | 0.223 [0.174, 0.275]<!-- num:acc_sol_expert --> |
 | specialist alone (CPU, seconds per clip) | 0.170 [0.133, 0.211]<!-- num:acc_specialist --> |
 | Claude Opus 5.5, frames only | 0.104 [0.072, 0.138]<!-- num:acc_opus_view --> |
 | training-free formula baseline | 0.087 [0.053, 0.121]<!-- num:acc_formula --> |

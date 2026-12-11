@@ -51,10 +51,13 @@ The first version. Nothing has been tagged or published yet.
 - **Error analysis of the agents** (`scripts/error_gallery.py`, `docs/error_analysis.md`): failure-mode
   taxonomy with script-computed counts over the whole test slice (dev as replication), a seeded, stratified
   12-case gallery from the traces (text only, no frames), and fix ideas.
-- **GPT-6.2 Sol on the test slice** (`docs/findings_test.md` findings 9-11, `docs/stats/test_r0.md`, report
-  Table D5): `camlog.analysis --exclude` for an unfinished arm, Opus-Sol answer agreement matched on option order,
-  the S-Log3 and `undetermined` shares on Log clips, and the recorded run in `results/agent/test__sol_med.*`. The
-  test family of paired tests grew from 9 to 12, which raised every Holm-adjusted p; no verdict changed.
+- **GPT-6.2 Sol on the test slice** (`docs/findings_test.md` findings 9-12, `docs/stats/test_r0.md`, report
+  Table D5): all three arms, Opus-Sol answer agreement matched on option order, the S-Log3 and `undetermined`
+  shares on Log clips, and the complete recorded run in `results/agent/test__sol_med.*`. The `view` arm finished
+  last and was merged separately (`camlog.analysis --exclude` kept it out while it ran): from frames alone Sol
+  beats Opus and its tools make it worse. The test family of paired tests grew from 9 to 15, which raised every
+  Holm-adjusted p that was below 1 (those already at 1.0, among them the matched Sol − Opus comparisons with tools
+  and with the specialist, stayed there); no verdict changed.
 - **Follow-up studies of the frozen Opus agent** (`camlog.followup`, `make followup`; no LLM call, no GPU):
   generalisation to the benchmark's `real_chart` and `reencode` subsets against the specialist seeds and the
   formula baseline, with scene-cluster CIs for `reencode` and per-subset tool use
@@ -132,7 +135,7 @@ The first version. Nothing has been tagged or published yet.
   `scripts/check_hygiene.py` now also flags internal names, committed benchmark data, media outside the figure
   and demo directories and files above 50 MB (warning above 5 MB), and `--history` scans every blob and commit
   message of the git history.
-- **Handoff notes** (`docs/HANDOFF.md`): final state of the results (which arms are partial), the task list of
+- **Handoff notes** (`docs/HANDOFF.md`): final state of the results, the task list of
   the development week, the decisions left to the maintainer and the short publish path. Its numbers are checked
   by `tests/test_docs_numbers.py` like the other prose docs.
 

@@ -64,9 +64,21 @@ pair_specialist_view: test.json#pairs/specialist:seeds - opus:view
 pair_specialist_view_p: test.json#pairs/specialist:seeds - opus:view/p
 pair_specialist_view_holm: test.json#pairs/specialist:seeds - opus:view/p_holm
 
-# ---- GPT-6.2 Sol on the test slice (one option order; its unfinished `view` arm is not scored)
+# ---- GPT-6.2 Sol on the test slice (one option order, all three arms)
 test_n_clips: test.json#n_clips
-sol_view_curve_clips: test.json#excluded/sol:view/curve_clips
+acc_sol_view: test.json#systems/sol:view/log_acc
+notlog_recall_sol_view: test.json#systems/sol:view/notlog_recall
+absent_sol_view: test.json#systems/sol:view/absent/abstain
+undet_on_log_sol_view: test.json#systems/sol:view/log_undetermined
+slog3_share_sol_view: test.json#systems/sol:view/log_prior
+recall_sol_view_dlog: test.json#systems/sol:view/per_curve/dji_dlog
+recall_sol_view_slog3: test.json#systems/sol:view/per_curve/sony_slog3
+pair_sol_full_view: test.json#pairs/sol:full - sol:view
+pair_sol_full_view_holm: test.json#pairs/sol:full - sol:view/p_holm
+pair_sol_expert_view: test.json#pairs/sol:expert - sol:view
+pair_sol_expert_view_p: test.json#pairs/sol:expert - sol:view/p
+pair_sol_opus_view: test.json#pairs/sol:view - opus:view
+pair_sol_opus_view_holm: test.json#pairs/sol:view - opus:view/p_holm
 acc_sol_full: test.json#systems/sol:full/log_acc
 acc_sol_expert: test.json#systems/sol:expert/log_acc
 notlog_recall_sol_full: test.json#systems/sol:full/notlog_recall
@@ -96,6 +108,9 @@ r0_pair_sol_opus_expert_p: test_r0.json#pairs/sol:expert - opus:expert/p
 r0_pair_sol_opus_expert_holm: test_r0.json#pairs/sol:expert - opus:expert/p_holm
 r0_pair_sol_opus_full: test_r0.json#pairs/sol:full - opus:full
 r0_pair_sol_opus_full_p: test_r0.json#pairs/sol:full - opus:full/p
+r0_pair_sol_opus_view: test_r0.json#pairs/sol:view - opus:view
+r0_pair_sol_opus_view_holm: test_r0.json#pairs/sol:view - opus:view/p_holm
+r0_agree_view: test_r0.json#agreement/sol:view ~ opus:view/agree_rate
 r0_agree_expert: test_r0.json#agreement/sol:expert ~ opus:expert/agree_rate
 r0_agree_full: test_r0.json#agreement/sol:full ~ opus:full/agree_rate
 

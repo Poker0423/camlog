@@ -221,8 +221,9 @@ anyway (sampling, model updates). `make reproduce` therefore reads the recorded 
   (`runs/reproduce_results_check_20261201/`). The official scorer's CSV was identical as well. Its Markdown report
   differed only in the generated-at time and results path of its header. An earlier check of `make figures` gave
   the same PNG figures. The SVGs differ only in matplotlib's embedded date and random clip-path ids. When the
-  Sol test run was added (2026-12-11), `camlog.analysis` on the restored `test__sol_med` gave the same
-  `test.{md,json}` and `test_r0.{md,json}` as on the original records.
+  Sol test run was added (2026-12-11), and again when its last (`view`) arm was merged the same day, `camlog.analysis`
+  on the restored `test__opus_med` and `test__sol_med` gave the same `test.{md,json}` and `test_r0.{md,json}` as on
+  the original records.
 - **Not shipped:** the per-call traces (every tool call with its output; 3.2 GB for the test run alone).
 - **Rerunning (paid):** `make agent-test AGENT_OK=yes` (3528 calls: 3 arms × 2 option orders × 588 questions)
   and `make agent-dev AGENT_OK=yes`. They need `CAMLOG_CLAUDE` / `CAMLOG_CODEX` pointing to the CLI binaries.

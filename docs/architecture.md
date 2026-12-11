@@ -197,10 +197,10 @@ tier prefix, so the same model and arm on two backends would merge.
   knee); the tests exclude the published knee regions and bound the error there separately
   (`tests/test_render.py::test_lut_error_at_a_segment_knee_is_bounded_by_the_formulas_own_jump`).
 - Few test clips per curve; specialist seed variance is large relative to some effects (`docs/findings_test.md`).
-  The paired tests are Holm-adjusted over the 12 comparisons of `docs/stats/test.md`; tools → tools + specialist
-  is not significant after the adjustment, for Opus or for GPT-6.2 Sol. Sol ran one option order on test and its
-  frames-only arm did not finish (`--exclude sol:view`); Opus vs Sol is paired on that order in
-  `docs/stats/test_r0.md`.
+  The paired tests are Holm-adjusted over the 15 comparisons of `docs/stats/test.md`; tools → tools + specialist
+  is not significant after the adjustment, for Opus or for GPT-6.2 Sol. Sol ran one option order on test; Opus vs
+  Sol is paired on that order in `docs/stats/test_r0.md`. (`camlog.analysis --exclude` drops an unfinished arm;
+  no recorded run needs it now.)
 - `camlog.summary` defaults its `--root` to the development machine's directory when it exists.
 
 Usage: `docs/cli.md`, `docs/REPRODUCE.md`, `docs/CI.md`, `docs/DOCKER.md`. Open items: `docs/TODO.md`.

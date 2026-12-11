@@ -19,9 +19,10 @@ written by `make analysis-dev` (`python -m camlog.analysis --split dev ... --usa
   frozen protocol (prompt v5, medium effort) without changes.
 - **Many tests:** 15<!-- num:dev_n_pairs --> paired tests share one Holm correction. On this slice, only one difference
   survives it.
-- **Test slice:** Sol's held-out test run (`full` and `expert` arms; `view` did not finish) is analysed in
-  [findings_test.md](findings_test.md), findings 9-11. There Sol ties Opus with tools and with the specialist,
-  and its specialist gain does not survive the Holm correction.
+- **Test slice:** Sol's held-out test run (all three arms) is analysed in [findings_test.md](findings_test.md),
+  findings 9-12. There no Sol − Opus difference is detected with tools or with the specialist, and its specialist gain does not survive
+  the Holm correction; its frames-only lead over Opus and its loss from the tools, not significant here, hold on
+  test.
 
 ## Accuracy on the 65 Log clips (95 % CI)
 

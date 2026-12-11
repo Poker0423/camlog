@@ -139,7 +139,7 @@ it you still get the text, the headline table and the links; every number is als
 <section id="results" aria-labelledby="results-h">
   <h2 id="results-h">Results explorer</h2>
   <p>Pick a slice and a system. Every chart below redraws from <code>data.json</code>; GPT-6.2 Sol appears on
-  both slices; on test only its <code>full</code> and <code>expert</code> arms finished (one option order). Bars are point estimates, whiskers 95&#8239;%
+  both slices with all three arms (one option order). Bars are point estimates, whiskers 95&#8239;%
   clip-bootstrap CIs.</p>
   <form class="filters" id="filters" aria-label="Results filters">
     <fieldset><legend>Slice</legend><div class="seg" id="f-split"></div></fieldset>
@@ -183,7 +183,7 @@ it you still get the text, the headline table and the links; every number is als
 
   <h3>What we found</h3>
   <ol class="findings">
-    <li><strong>Measurement tools help an LLM, and the specialist as a tool gives the largest gain.</strong> Frames
+    <li><strong>Measurement tools help Opus, and the specialist as a tool gives the largest gain.</strong> Frames
     only to tools + specialist is {{num:pair_expert_view:sci}} (Holm {{num:pair_expert_view_holm:p}}). The middle
     step, tools to tools + specialist ({{num:pair_expert_full:sest}}), does not survive the correction (Holm
     {{num:pair_expert_full_holm:p}}).</li>
@@ -198,10 +198,13 @@ it you still get the text, the headline table and the links; every number is als
     <li><strong>Opus never says "I don't know".</strong> Without the specialist it falls back on a prior and answers
     S-Log3 for {{num:top_share_opus_view:pct}} (frames only) and {{num:top_share_opus_full:pct}} (tools) of Log
     clips. When the true curve is removed from the options, no arm answers <code>undetermined</code>.</li>
-    <li><strong>A second vendor's model ties.</strong> GPT-6.2 Sol with the specialist scores
-    {{num:acc_sol_expert:est}}; paired with Opus on the identical prompt the difference is
-    {{num:r0_pair_sol_opus_expert:sci}} (Holm {{num:r0_pair_sol_opus_expert_holm:p}}). With tools alone Sol answers
-    <code>undetermined</code> on {{num:undet_on_log_sol_full:pct}} of Log clips whose true curve is offered.</li>
+    <li><strong>A second vendor's model: no difference detected with the specialist, a large one without it.</strong> GPT-6.2 Sol with the
+    specialist scores {{num:acc_sol_expert:est}}; paired with Opus on the identical prompt the difference is
+    {{num:r0_pair_sol_opus_expert:sci}} (Holm {{num:r0_pair_sol_opus_expert_holm:p}}). From the frames alone Sol
+    scores {{num:acc_sol_view:est}}, ahead of Opus on the identical prompt by {{num:r0_pair_sol_opus_view:sci}} (Holm
+    {{num:r0_pair_sol_opus_view_holm:p}}), and its tools make it worse ({{num:pair_sol_full_view:sci}}): with tools alone
+    it answers <code>undetermined</code> on {{num:undet_on_log_sol_full:pct}} of Log clips whose true curve is
+    offered.</li>
     <li><strong>More reasoning does not help; more evidence may.</strong> In follow-up runs of the frozen agent, high
     reasoning effort changes no arm (with the specialist {{num:efft_pair_expert:sci}}) and costs
     {{num:efft_ratio_cost_expert:ratio}}&times; as much per call; low effort mostly answers without viewing a frame

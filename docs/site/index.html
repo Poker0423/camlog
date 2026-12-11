@@ -139,7 +139,7 @@ it you still get the text, the headline table and the links; every number is als
 <section id="results" aria-labelledby="results-h">
   <h2 id="results-h">Results explorer</h2>
   <p>Pick a slice and a system. Every chart below redraws from <code>data.json</code>; GPT-6.2 Sol appears on
-  both slices; on test only its <code>full</code> and <code>expert</code> arms finished (one option order). Bars are point estimates, whiskers 95&#8239;%
+  both slices with all three arms (one option order). Bars are point estimates, whiskers 95&#8239;%
   clip-bootstrap CIs.</p>
   <form class="filters" id="filters" aria-label="Results filters">
     <fieldset><legend>Slice</legend><div class="seg" id="f-split"></div></fieldset>
@@ -178,7 +178,7 @@ it you still get the text, the headline table and the links; every number is als
 
   <h3>Headline table (test slice)</h3>
 <figure class="table">
-<figcaption>Held-out real test slice: 265 Log and 58 graded not-Log clips, one score per clip, 95 % clip-bootstrap CIs (10000 resamples). Opus rows average 2 option orders, GPT-6.2 Sol rows have 1 (order 0); Sol frames only is not scored (its run did not finish). Probe: share of <code>curve_absent</code> calls answered <code>undetermined</code> (the correct answer). Source: <code>docs/stats/test.json</code>; the two reference rows are computed from its gold counts.</figcaption>
+<figcaption>Held-out real test slice: 265 Log and 58 graded not-Log clips, one score per clip, 95 % clip-bootstrap CIs (10000 resamples). Opus rows average 2 option orders, GPT-6.2 Sol rows have 1 (order 0). Probe: share of <code>curve_absent</code> calls answered <code>undetermined</code> (the correct answer). Source: <code>docs/stats/test.json</code>; the two reference rows are computed from its gold counts.</figcaption>
 <div class="table-wrap"><table>
 <thead><tr>
 <th scope="col">system</th>
@@ -196,18 +196,19 @@ it you still get the text, the headline table and the links; every number is als
 <tr><th scope="row">Claude Opus 5.5, frames only</th><td>0.104 <span class="ci">[0.072, 0.138]</span></td><td>0.268 <span class="ci">[0.219, 0.319]</span></td><td>0.071</td><td>0.698 <span class="ci">[0.586, 0.810]</span></td><td>0.000</td><td><code>sony_slog3</code> 45%</td></tr>
 <tr><th scope="row">Claude Opus 5.5, + measurement tools</th><td>0.166 <span class="ci">[0.128, 0.206]</span></td><td>0.328 <span class="ci">[0.277, 0.381]</span></td><td>0.152</td><td>0.534 <span class="ci">[0.414, 0.647]</span></td><td>0.000</td><td><code>sony_slog3</code> 51%</td></tr>
 <tr><th scope="row">Claude Opus 5.5, + tools + specialist</th><td>0.230 <span class="ci">[0.185, 0.279]</span></td><td>0.400 <span class="ci">[0.345, 0.455]</span></td><td>0.197</td><td>0.922 <span class="ci">[0.845, 0.983]</span></td><td>0.000</td><td><code>nikon_nlog</code> 14%</td></tr>
+<tr><th scope="row">GPT-6.2 Sol, frames only</th><td>0.238 <span class="ci">[0.189, 0.291]</span></td><td>0.351 <span class="ci">[0.294, 0.408]</span></td><td>0.171</td><td>0.983 <span class="ci">[0.948, 1.000]</span></td><td>0.264</td><td><code>sony_slog3</code> 27%</td></tr>
 <tr><th scope="row">GPT-6.2 Sol, + measurement tools</th><td>0.151 <span class="ci">[0.109, 0.196]</span></td><td>0.340 <span class="ci">[0.283, 0.396]</span></td><td>0.100</td><td>0.948 <span class="ci">[0.879, 1.000]</span></td><td>0.434</td><td><code>undetermined</code> 45%</td></tr>
 <tr><th scope="row">GPT-6.2 Sol, + tools + specialist</th><td>0.223 <span class="ci">[0.174, 0.275]</span></td><td>0.358 <span class="ci">[0.302, 0.419]</span></td><td>0.188</td><td>0.983 <span class="ci">[0.948, 1.000]</span></td><td>0.121</td><td><code>nikon_nlog</code> 15%</td></tr>
 </tbody></table></div></figure>
   <p class="note">Copied from <code>docs/tables/report_main.md</code> by <code>scripts/build_site.py</code>. Paired
-  differences use the same clips, with Holm-adjusted p-values over all 12 paired tests.</p>
+  differences use the same clips, with Holm-adjusted p-values over all 15 paired tests.</p>
 
   <h3>What we found</h3>
   <ol class="findings">
-    <li><strong>Measurement tools help an LLM, and the specialist as a tool gives the largest gain.</strong> Frames
-    only to tools + specialist is +0.126 [+0.070, +0.181] (Holm p&nbsp;=&nbsp;0.001). The middle
+    <li><strong>Measurement tools help Opus, and the specialist as a tool gives the largest gain.</strong> Frames
+    only to tools + specialist is +0.126 [+0.070, +0.181] (Holm p&nbsp;=&nbsp;0.002). The middle
     step, tools to tools + specialist (+0.064), does not survive the correction (Holm
-    p&nbsp;=&nbsp;0.135).</li>
+    p&nbsp;=&nbsp;0.162).</li>
     <li><strong>A classifier that never saw a real frame transfers, a little.</strong> It beats the training-free
     formula baseline by +0.083 [+0.031, +0.135] and finds graded (not-Log) footage with
     0.971 recall, but its top-1 accuracy is close to always answering the most
@@ -219,10 +220,13 @@ it you still get the text, the headline table and the links; every number is als
     <li><strong>Opus never says "I don't know".</strong> Without the specialist it falls back on a prior and answers
     S-Log3 for 45&#8239;% (frames only) and 51&#8239;% (tools) of Log
     clips. When the true curve is removed from the options, no arm answers <code>undetermined</code>.</li>
-    <li><strong>A second vendor's model ties.</strong> GPT-6.2 Sol with the specialist scores
-    0.223; paired with Opus on the identical prompt the difference is
-    +0.011 [-0.026, +0.049] (Holm p&nbsp;=&nbsp;1.000). With tools alone Sol answers
-    <code>undetermined</code> on 45&#8239;% of Log clips whose true curve is offered.</li>
+    <li><strong>A second vendor's model: no difference detected with the specialist, a large one without it.</strong> GPT-6.2 Sol with the
+    specialist scores 0.223; paired with Opus on the identical prompt the difference is
+    +0.011 [-0.026, +0.049] (Holm p&nbsp;=&nbsp;1.000). From the frames alone Sol
+    scores 0.238, ahead of Opus on the identical prompt by +0.140 [+0.087, +0.196] (Holm
+    p&nbsp;=&nbsp;0.002), and its tools make it worse (-0.087 [-0.125, -0.053]): with tools alone
+    it answers <code>undetermined</code> on 45&#8239;% of Log clips whose true curve is
+    offered.</li>
     <li><strong>More reasoning does not help; more evidence may.</strong> In follow-up runs of the frozen agent, high
     reasoning effort changes no arm (with the specialist +0.004 [-0.021, +0.028]) and costs
     1.77&times; as much per call; low effort mostly answers without viewing a frame
