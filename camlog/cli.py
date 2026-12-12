@@ -4,6 +4,7 @@
     camlog predict FRAME [FRAME ...] --formula-only [--json]   (no checkpoint: the formula check alone)
     camlog curves [--json]
     camlog demo [--ckpt PATH ...] [--host H] [--port N]   (local web app; needs the `demo` extra)
+    camlog fetch-weights [--all] [--dest DIR]   (download the published checkpoints, verified by sha256)
     camlog agent | analyse | train ...      (the module CLIs camlog.agent_cli / camlog.analysis / camlog.train)
 
 `predict` combines two independent sources of evidence:
@@ -21,10 +22,13 @@ the duration are taken (the benchmark's p25 / p50 / p75 positions).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -36,13 +40,18 @@ import cv2  # noqa: E402  (the env var must be set before OpenCV is imported)
 
 from camlog import __version__  # noqa: E402
 
-# TODO(weights): set once the specialist weights are published on Hugging Face. Nothing is uploaded from here.
-WEIGHTS_URL: str | None = None
+# The specialist weights are assets of the GitHub release v0.1.0 (Apache-2.0); `camlog fetch-weights` downloads them.
+WEIGHTS_URL = "https://github.com/Poker0423/camlog/releases/download/v0.1.0/"
+# sha256 of each asset, the same keys as tests/expected/specialist_dev.json; a download must match exactly.
+WEIGHTS_SHA256: dict[str, str] = {
+    "camera_both.pt": "69098e5e67e174f13d218bf8c1d32bef1638e2ce08438f432f39e518b88cfe37",       # seed 0
+    "camera_both_s1.pt": "089c9ba38ee0eccf92b2f8ad7547c0f236018e37fd40ea1c48376aaa71706097",
+    "camera_both_s2.pt": "8fcd85bd1fd4c24bc6535109d25512c041cc715daf840ef1f3511af2b07fb85c",
+}
 DEFAULT_CKPT_NAME = "camera_both"
 CKPT_ENV = "CAMLOG_CKPT"
-# The reject threshold calibrated on real_dev in task 01; the .json is the machine-readable twin of the .md.
-SELECTIVE_STATS = Path(__file__).resolve().parents[1] / "docs" / "stats" / "selective_test.md"
-ABSTAIN_SCORE, ABSTAIN_TARGET = "msp", "0.8"     # max softmax, threshold set for 80 % coverage on dev
+# The `auto` abstain threshold and the sha256 set of the ensemble it was calibrated on (shipped in the wheel).
+WEIGHTS_META = Path(__file__).resolve().parent / "weights.json"
 VIDEO_POSITIONS = (0.25, 0.50, 0.75)
 VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".mxf", ".webm", ".mts", ".m2ts"}
 UNDETERMINED = "undetermined"
@@ -155,51 +164,139 @@ def model_input(rgb: np.ndarray) -> np.ndarray:
 
 
 def cache_dir() -> Path:
-    """Where `camlog` looks for downloaded weights: $XDG_CACHE_HOME/camlog, default ~/.cache/camlog."""
+    """Where `camlog` keeps downloaded weights: $XDG_CACHE_HOME/camlog, default ~/.cache/camlog."""
     return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "camlog"
 
 
+def cached_checkpoints() -> list[Path]:
+    """The checkpoints `predict` uses when none is named: the 3-seed ensemble if `fetch-weights --all` put all
+    three in the cache (the ensemble the `auto` threshold belongs to), else seed 0 alone if present, else []."""
+    every = [cache_dir() / n for n in WEIGHTS_SHA256]
+    if all(p.is_file() for p in every):
+        return every
+    seed0 = cache_dir() / f"{DEFAULT_CKPT_NAME}.pt"
+    return [seed0] if seed0.is_file() else []
+
+
 def resolve_checkpoints(cli: Sequence[str] | None) -> list[Path]:
-    """--ckpt, else $CAMLOG_CKPT (os.pathsep-separated for an ensemble), else <cache_dir>/<name>.pt."""
+    """--ckpt, else $CAMLOG_CKPT (os.pathsep-separated for an ensemble), else the cache (`cached_checkpoints`)."""
     if cli:
         paths, origin = [Path(c) for c in cli], "--ckpt"
     elif os.environ.get(CKPT_ENV):
         paths, origin = [Path(c) for c in os.environ[CKPT_ENV].split(os.pathsep) if c], f"${CKPT_ENV}"
     else:
+        cached = cached_checkpoints()
+        if cached:
+            return cached
         default = cache_dir() / f"{DEFAULT_CKPT_NAME}.pt"
-        if default.is_file():
-            return [default]
-        where = f"download it from {WEIGHTS_URL}" if WEIGHTS_URL else \
-            "the weights are not published yet; train your own with `make data train`, see docs/REPRODUCE.md"
-        raise CLIError(f"no specialist checkpoint found. Pass --ckpt PATH, set {CKPT_ENV}=PATH, or put the "
-                       f"weights at {default} ({where}).")
+        raise CLIError(f"no specialist checkpoint found. Run `camlog fetch-weights` to download the published "
+                       f"weights to {cache_dir()}, or pass --ckpt PATH, or set {CKPT_ENV}=PATH (looked for {default}).")
     missing = [str(p) for p in paths if not p.is_file()]
     if missing:
         raise CLIError(f"checkpoint not found ({origin}): {', '.join(missing)}")
     return paths
 
 
-def default_abstain_threshold(stats_md: Path | None = None) -> tuple[float | None, str | None]:
-    """The dev-calibrated max-softmax threshold of task 01, or (None, None) if its report is not present.
+def sha256_file(path: Path) -> str:
+    """Hex sha256 of a file, read in 1 MiB chunks (a checkpoint is about 47 MB)."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
 
-    ``stats_md`` defaults to SELECTIVE_STATS. The number is read from the report's .json twin (same run, full
-    precision). An installed wheel ships no docs/, so there the default is to never abstain.
+
+def default_abstain_threshold(ckpts: Sequence[Path], meta: Path | None = None) -> tuple[float | None, str]:
+    """What `--abstain-threshold auto` means for these checkpoints: (threshold or None, why).
+
+    The shipped threshold (``meta``, default WEIGHTS_META) was calibrated on real_dev for one specific ensemble,
+    the three published seeds. It applies only when the loaded checkpoints are exactly that set (compared by
+    sha256): any other set, including a single published seed, is more or less confident than the ensemble mean
+    and would abstain at a different rate than calibrated, so `auto` then never abstains and says why.
     """
-    stats_md = SELECTIVE_STATS if stats_md is None else stats_md
-    js = stats_md.with_suffix(".json")
-    if not (stats_md.is_file() and js.is_file()):
-        return None, None
+    meta = WEIGHTS_META if meta is None else meta
     try:
-        doc = json.loads(js.read_text())
-        t = float(doc["selective"][ABSTAIN_SCORE][ABSTAIN_TARGET]["threshold"])
+        ab = json.loads(meta.read_text())["abstain"]
+        t, want, runs = float(ab["threshold"]), sorted(ab["checkpoints_sha256"]), list(ab["runs"])
+        target = float(ab["target_dev_coverage"])
+    except FileNotFoundError:
+        return None, f"auto: never abstains ({meta.name} is missing)"
     except (KeyError, TypeError, ValueError) as ex:
-        raise CLIError(f"{js}: no {ABSTAIN_SCORE} threshold for target {ABSTAIN_TARGET} ({ex!r})") from ex
-    where = f"{stats_md.parent.parent.name}/{stats_md.parent.name}/{js.name}"
-    # The threshold belongs to the ensemble it was calibrated on; say which, since a single checkpoint is more
-    # confident than the ensemble mean and therefore abstains less often than the target coverage implies.
-    runs = doc.get("runs") or []
-    of = f" of the {len(runs)}-checkpoint ensemble ({', '.join(runs)})" if runs else ""
-    return t, f"{where}: max softmax{of}, {float(ABSTAIN_TARGET):.0%} dev coverage"
+        raise CLIError(f"{meta}: malformed abstain entry ({ex!r})") from ex
+    if sorted(sha256_file(p) for p in ckpts) != want:
+        return None, (f"auto: never abstains, because the calibrated threshold belongs to the {len(want)}-seed "
+                      f"ensemble ({', '.join(runs)}) and the loaded {len(ckpts)} checkpoint(s) are not exactly "
+                      "that set (`camlog fetch-weights --all` downloads it)")
+    return t, (f"camlog/{meta.name}: max softmax of the {len(want)}-checkpoint ensemble ({', '.join(runs)}), "
+               f"{target:.0%} dev coverage")
+
+
+def resolve_threshold(arg: float | str | None, ckpts: Sequence[Path]) -> tuple[float | None, str | None]:
+    """--abstain-threshold value -> (threshold or None, source text or None): 'auto' depends on the checkpoints."""
+    if arg == "auto":
+        return default_abstain_threshold(ckpts)
+    if arg is None:
+        return None, None
+    return float(arg), "--abstain-threshold"
+
+
+# --------------------------------------------------------------------------- fetch-weights
+
+
+def _download(url: str, target: Path, expected: str) -> None:
+    """Stream ``url`` to a temporary file next to ``target``, check its sha256, then rename it into place.
+
+    Nothing is left behind on failure: an interrupted or corrupted download never appears under the final name.
+    """
+    fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".part")
+    tmp = Path(tmp_name)
+    try:
+        h = hashlib.sha256()
+        try:
+            with os.fdopen(fd, "wb") as out, urllib.request.urlopen(url, timeout=60) as r:
+                while chunk := r.read(1 << 20):
+                    h.update(chunk)
+                    out.write(chunk)
+        except OSError as ex:            # URLError, HTTPError, timeouts and socket errors are all OSErrors
+            reason = (f"HTTP {ex.code} {ex.reason}" if isinstance(ex, urllib.error.HTTPError)
+                      else str(ex.reason) if isinstance(ex, urllib.error.URLError) else f"{type(ex).__name__}: {ex}")
+            raise CLIError(f"could not download {url} ({reason}). If you are offline, download the file by hand "
+                           f"later, check that its sha256 is {expected}, and save it as {target}.") from None
+        got = h.hexdigest()
+        if got != expected:
+            raise CLIError(f"{url}: sha256 mismatch (got {got}, expected {expected}); the download was deleted. "
+                           "Try again; if it persists, the release asset differs from what this camlog "
+                           "version pins.")
+        tmp.chmod(0o644)                 # mkstemp creates 0600; the cache may be shared (e.g. a Docker mount)
+        os.replace(tmp, target)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def fetch_weights(all_seeds: bool = False, dest: Path | None = None,
+                  log: Callable[[str], None] = print) -> list[Path]:
+    """Download the published specialist checkpoint(s) into ``dest`` (default `cache_dir()`), verified by sha256.
+
+    Seed 0 alone by default; ``all_seeds`` adds seeds 1 and 2 (the ensemble the `auto` abstain threshold was
+    calibrated on). Files already present with the right hash are kept; anything else is downloaded again.
+    """
+    dest = cache_dir() if dest is None else dest
+    dest.mkdir(parents=True, exist_ok=True)
+    names = list(WEIGHTS_SHA256) if all_seeds else [f"{DEFAULT_CKPT_NAME}.pt"]
+    out = []
+    for name in names:
+        target, expected = dest / name, WEIGHTS_SHA256[name]
+        if target.is_file():
+            if sha256_file(target) == expected:
+                log(f"{target}: already present (sha256 ok)")
+                out.append(target)
+                continue
+            log(f"{target}: sha256 differs from the published file; downloading it again")
+        log(f"downloading {WEIGHTS_URL}{name} ...")
+        _download(WEIGHTS_URL + name, target, expected)
+        log(f"{target}: sha256 ok")
+        out.append(target)
+    return out
 
 
 def parse_threshold(text: str) -> float | str | None:
@@ -372,7 +469,8 @@ def render_predict(res: dict) -> str:
     else:
         lines.append(f"Prediction: {best}  ({label}), p = {res['confidence']:.3f}")
     if res["threshold_source"]:
-        lines.append(f"Abstain threshold from {res['threshold_source']}")
+        lines.append(f"Abstain threshold from {res['threshold_source']}" if res["abstain_threshold"] is not None
+                     else f"Abstention off: {res['threshold_source']}")
     fc = res["formula_check"]
     head = ["rank", "curve", "vendor", "p(clip)", "per frame"] + (["formula check"] if fc else [])
     table = []
@@ -463,14 +561,14 @@ def build_parser() -> argparse.ArgumentParser:
                                    "are treated as one clip from the same camera.")
     p.add_argument("frames", nargs="+", metavar="FRAME", help="image files (PNG/JPEG/WebP/TIFF) or a video file")
     p.add_argument("--ckpt", action="extend", nargs="+", metavar="PATH",
-                   help=f"specialist checkpoint(s); several = seed ensemble. Default: ${CKPT_ENV}, else "
-                        f"~/.cache/camlog/{DEFAULT_CKPT_NAME}.pt")
+                   help=f"specialist checkpoint(s); several = seed ensemble. Default: ${CKPT_ENV}, else the "
+                        "checkpoints `camlog fetch-weights` put in ~/.cache/camlog (all 3 seeds if present)")
     p.add_argument("--top", type=int, default=5, metavar="K", help="rows to show (default 5)")
     p.add_argument("--json", action="store_true", help="machine-readable output")
     p.add_argument("--abstain-threshold", type=parse_threshold, default="auto", metavar="T",
                    help="answer 'undetermined' when the top probability is below T. 'auto' (default) = the "
-                        "threshold calibrated on real_dev in docs/stats/selective_test.md if present, else never; "
-                        "'none' = never abstain")
+                        "threshold calibrated on real_dev for the 3 published seeds (camlog/weights.json), applied "
+                        "only when exactly those checkpoints are loaded, else never; 'none' = never abstain")
     p.add_argument("--no-check", action="store_true", help="skip the formula check (candidate_check)")
     p.add_argument("--formula-only", action="store_true",
                    help="run the formula check alone, without the specialist (no checkpoint or PyTorch needed); "
@@ -485,20 +583,30 @@ def build_parser() -> argparse.ArgumentParser:
                                    "evidence, a waveform and the frame decoded with the top-3 curves. No public "
                                    "share link is ever created. Without a checkpoint, only the formula check runs.")
     d.add_argument("--ckpt", action="extend", nargs="+", metavar="PATH",
-                   help=f"specialist checkpoint(s), as for predict. Default: ${CKPT_ENV}, else "
-                        f"~/.cache/camlog/{DEFAULT_CKPT_NAME}.pt, else formula check only")
+                   help=f"specialist checkpoint(s), as for predict. Default: ${CKPT_ENV}, else the cache "
+                        "(see predict), else formula check only")
     d.add_argument("--abstain-threshold", type=parse_threshold, default="auto", metavar="T",
                    help="as for predict (default auto)")
     d.add_argument("--host", default="127.0.0.1",
                    help="interface to bind (default 127.0.0.1; use 0.0.0.0 inside a container)")
     d.add_argument("--port", type=int, default=7860, help="port (default 7860)")
 
+    f = sub.add_parser("fetch-weights", help="download the published specialist checkpoints (sha256-verified)",
+                       description=f"Download the specialist weights (Apache-2.0) from the v0.1.0 GitHub release "
+                                   f"({WEIGHTS_URL}) and verify each file's sha256. Files already present with the "
+                                   "right hash are not downloaded again.")
+    f.add_argument("--all", action="store_true",
+                   help="all three seeds (the ensemble the 'auto' abstain threshold belongs to); default: seed 0")
+    f.add_argument("--dest", type=Path, default=None, metavar="DIR",
+                   help="target directory (default: $XDG_CACHE_HOME/camlog, else ~/.cache/camlog, where predict "
+                        "and demo look)")
+
     for name, (help_text, _) in ALIASES.items():
         sub.add_parser(name, help=help_text, add_help=False)
     return ap
 
 
-def run_demo(a: argparse.Namespace, threshold: float | None, source: str | None) -> int:
+def run_demo(a: argparse.Namespace) -> int:
     """`camlog demo`: serve the gradio app until interrupted (formula check only if no checkpoint is found)."""
     try:
         from camlog.demo.app import launch
@@ -511,6 +619,7 @@ def run_demo(a: argparse.Namespace, threshold: float | None, source: str | None)
             raise
         print(f"camlog demo: {ex}\ncamlog demo: running the formula check only.", file=sys.stderr)
         ckpts = None
+    threshold, source = resolve_threshold(a.abstain_threshold, ckpts) if ckpts else (None, None)
     launch(ckpts, threshold, source, host=a.host, port=a.port)
     return 0
 
@@ -526,13 +635,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             rows = curve_rows()
             print(json.dumps(rows, indent=1) if a.json else render_curves(rows))
             return 0
-        threshold, source = a.abstain_threshold, None
-        if threshold == "auto":
-            threshold, source = default_abstain_threshold()
-        elif threshold is not None:
-            source = "--abstain-threshold"
+        if a.command == "fetch-weights":
+            paths = fetch_weights(a.all, a.dest)
+            if a.dest is not None and a.dest.resolve() != cache_dir().resolve():
+                print(f"Use them with: camlog predict FRAME ... --ckpt {' '.join(map(str, paths))}")
+            else:
+                print("camlog predict / demo now find them without --ckpt.")
+            return 0
         if a.command == "demo":
-            return run_demo(a, threshold, source)
+            return run_demo(a)
         if a.top < 1:
             raise CLIError("--top must be at least 1")
         if a.formula_only:
@@ -546,6 +657,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             ckpts = resolve_checkpoints(a.ckpt)
         except CLIError as ex:
             raise CLIError(f"{str(ex).rstrip('.')}. To run the formula check alone, use --formula-only.") from None
+        threshold, source = resolve_threshold(a.abstain_threshold, ckpts)
         res = predict(a.frames, ckpts, a.top, threshold, source, check=not a.no_check)
         print(json.dumps(res, indent=1, allow_nan=False) if a.json else render_predict(res))
         return 0

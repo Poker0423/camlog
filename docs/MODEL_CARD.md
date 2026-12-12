@@ -1,7 +1,6 @@
 ---
-# Hugging Face model-card metadata. The weights are not published yet; the licence is a placeholder.
-license: other
-license_name: to-be-decided
+# Hugging Face model-card metadata. The weights are assets of the GitHub release v0.1.0 (see "Download").
+license: apache-2.0
 library_name: pytorch
 pipeline_tag: image-classification
 tags:
@@ -31,8 +30,8 @@ an LLM agent as a tool.
 | output | 15 logits: the 14 Log curves of the benchmark's option set that have a published formula, plus `not_log` ([`camlog/synth/render.py`](../camlog/synth/render.py), `CLASSES`) |
 | clip decision | mean log-probability over the frames, softmax; a seed ensemble averages the seeds' clip probabilities ([`camlog/cli.py`](../camlog/cli.py)) |
 | abstention | `undetermined` when the ensemble's top probability is below a threshold calibrated on real_dev ([selective prediction](findings_selective.md)) |
-| weights | not published yet (sha256 of the recorded files: [`tests/expected/specialist_dev.json`](../tests/expected/specialist_dev.json)) |
-| licence | code: Apache-2.0 ([LICENSE](../LICENSE)); weights: **to be decided** (placeholder) |
+| weights | `camera_both.pt`, `camera_both_s1.pt`, `camera_both_s2.pt`, assets of the GitHub release v0.1.0 ([Download](#download)) |
+| licence | code and weights: Apache-2.0 ([LICENSE](../LICENSE)) |
 
 ## Intended use
 
@@ -58,6 +57,13 @@ an LLM agent as a tool.
   quantises to 8 bits as in the benchmark frames. No rendered image is stored or seen twice.
 - **What it never saw**: real footage, CameraLogBench frames or labels (the benchmark is used for evaluation
   only), ImageNet or any other pre-training data.
+
+**Training-data statement.** The network starts from random initialisation (no ImageNet or other pre-trained
+weights). It was trained only on renders of CC0 1.0 Poly Haven panoramas, encoded through the vendors' published
+Log formulas as implemented in the official CameraLogBench code (`cameralogbench.curves`, Apache-2.0).
+CameraLogBench's data (CC BY-NC 4.0) was used only to evaluate the model and to make choices on the dev slice
+(arm, network, abstain threshold); no benchmark frame or label was ever used for training. This is why the
+weights can carry the same Apache-2.0 licence as the code.
 
 ## Training procedure
 
@@ -165,12 +171,42 @@ Mean, sd and min-max over the 5 seeds on every set, `real_test` included: [docs/
   which changes a few answers ([docs/REPRODUCE.md](REPRODUCE.md#numerical-precision-matters-for-the-specialist)).
 - **Closed set.** 15 classes only: DJI D-Log M and any curve released after the benchmark are out of scope.
 
+## Download
+
+The three checkpoints (about 47 MB each) are attached to the GitHub release
+[v0.1.0](https://github.com/Poker0423/camlog/releases/tag/v0.1.0) under Apache-2.0. The easiest way is the CLI,
+which puts them where `camlog predict` and `camlog demo` look and checks each file's sha256:
+
+```bash
+camlog fetch-weights          # seed 0 only, into ~/.cache/camlog (or $XDG_CACHE_HOME/camlog)
+camlog fetch-weights --all    # all three seeds: needed for the calibrated abstain threshold
+```
+
+By hand: download from `https://github.com/Poker0423/camlog/releases/download/v0.1.0/<file>` and compare with
+the release's `SHA256SUMS` (`sha256sum -c SHA256SUMS`):
+
+| file | seed | sha256 |
+|---|---|---|
+| `camera_both.pt` | 0 | `69098e5e67e174f13d218bf8c1d32bef1638e2ce08438f432f39e518b88cfe37` |
+| `camera_both_s1.pt` | 1 | `089c9ba38ee0eccf92b2f8ad7547c0f236018e37fd40ea1c48376aaa71706097` |
+| `camera_both_s2.pt` | 2 | `8fcd85bd1fd4c24bc6535109d25512c041cc715daf840ef1f3511af2b07fb85c` |
+
+These are the files the recorded evaluations used: the same hashes key
+[`tests/expected/specialist_dev.json`](../tests/expected/specialist_dev.json) and are pinned in
+[`camlog/cli.py`](../camlog/cli.py) (`WEIGHTS_SHA256`). Seeds 3 and 4 are not published; they only measure the
+seed spread.
+
 ## How to use
 
 ```bash
 pip install -e ".[model]"   # plus the official cameralogbench package, see docs/REPRODUCE.md
-camlog predict p25.png p50.png p75.png --ckpt camera_both.pt camera_both_s1.pt camera_both_s2.pt   # seed ensemble
+camlog fetch-weights --all
+camlog predict p25.png p50.png p75.png   # the 3-seed ensemble from the cache, with the calibrated abstain threshold
 ```
+
+The `auto` abstain threshold applies only when exactly these three checkpoints are loaded (compared by sha256,
+see [docs/cli.md](cli.md#abstaining)); with seed 0 alone, `predict` never abstains unless you pass
+`--abstain-threshold T`.
 
 ```python
 from camlog.model import load_checkpoint
@@ -180,5 +216,5 @@ net, classes = load_checkpoint("camera_both.pt")   # torch.load(weights_only=Tru
 ## Citation and licences
 
 Cite camlog with [CITATION.cff](../CITATION.cff) and the benchmark as in the [README](../README.md#citation). The
-training HDRIs are CC0 1.0 (Poly Haven). CameraLogBench is CC BY-NC 4.0 and was used for evaluation only; it is
-not redistributed. The licence of the weights is still to be decided and will be set when they are published.
+training HDRIs are CC0 1.0 (Poly Haven). CameraLogBench is CC BY-NC 4.0 and was used for evaluation and dev-slice
+choices only; it is not redistributed. The weights are released under Apache-2.0, like the code.

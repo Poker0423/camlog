@@ -5,6 +5,10 @@ changes, and the history at `fbf6eac` (85 commits). Nothing was published, tagge
 unchanged. The step-by-step procedure is [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md); this page gives the
 verdict and the evidence behind it.
 
+Update 2026-12-12 (task 40): decision 4 is taken. The weights go out under Apache-2.0 as assets of the v0.1.0
+release, and the repository side (`camlog fetch-weights`, pinned hashes, model-card licence, docs, dated
+CHANGELOG) is done. The placeholder table and the decision table below are marked accordingly.
+
 ## Verdict: GO after the listed edits
 
 Nothing in the tree or in any revision of the history blocks publication. None of these appears anywhere:
@@ -24,8 +28,10 @@ local replay of the GitHub CI. The statistics, report, PDF, page and model card 
 - [ ] `CITATION.cff` lines 11 to 15: uncomment `given-names` / `family-names` and add your name (keep `alias`).
   Then run `make site`, which regenerates the BibTeX block of `docs/site/index.html`. Until then the citation
   shows only the handle.
-- [ ] `CHANGELOG.md` line 7: replace `Unreleased` with the tag date, and delete line 9 ("Nothing has been tagged
-  or published yet."). Do this in the commit you tag (section 4, v0.1.0).
+- [x] `CHANGELOG.md`: dated `## [0.1.0] - 2026-12-12` and the "Nothing has been tagged" line removed (task 40).
+- [ ] Upload the weights (decision 4, taken): after the tag has created the release, attach `camera_both.pt`,
+  `camera_both_s1.pt`, `camera_both_s2.pt` and `SHA256SUMS`, and paste `docs/release_notes_v0.1.0.md` as the
+  release body (RELEASE_CHECKLIST.md §7).
 - [ ] Decide on the history (section 4). The recommendation is to keep it.
 
 Everything below this line is evidence. A box is ticked if the check was run in this task and passed.
@@ -95,11 +101,11 @@ The history was not rewritten. Section 4 gives the options.
   |---|---|---|---|
   | `CODE_OF_CONDUCT.md` | 3, 41 | maintainer comment; `[CONTACT: ...]` | **must**: contact method (decision 3) |
   | `CITATION.cff` | 11-15 | commented `given-names` / `family-names` | should: your name, then `make site` (decision 2) |
-  | `CHANGELOG.md` | 7, 9 | `Unreleased`; "Nothing has been tagged or published yet." | at tag time |
+  | `CHANGELOG.md` | 7, 9 | `Unreleased`; "Nothing has been tagged or published yet." | **done in task 40**: dated 2026-12-12 |
   | `README.md` / `CONTRIBUTING.md` | clone lines | was `OWNER` | **done in this task**: `Poker0423/camlog` |
-  | `camlog/cli.py` | 40 | `WEIGHTS_URL = None` | only if the weights are published (decision 4) |
-  | `docs/MODEL_CARD.md` | 3-4 | `license: other`, `license_name: to-be-decided` | only if the weights are published |
-  | `README.md` | 204, 349 | "weights are not published yet (licence to be decided)" | only if the weights are published |
+  | `camlog/cli.py` | 40 | `WEIGHTS_URL = None` | **done in task 40**: release URL and three pinned sha256 values |
+  | `docs/MODEL_CARD.md` | 3-4 | `license: other`, `license_name: to-be-decided` | **done in task 40**: `license: apache-2.0` |
+  | `README.md` | 204, 349 | "weights are not published yet (licence to be decided)" | **done in task 40** |
 
 ## 3. Consistency
 
@@ -134,7 +140,7 @@ The history was not rewritten. Section 4 gives the options.
 | 1 | **Git history**: keep, squash, or rewrite | **Keep.** See the pros and cons below. |
 | 2 | **CITATION name** | Add your real name. A portfolio project should be citable under the name on your CV; the handle stays as `alias`. Then run `make site`. |
 | 3 | **Code-of-conduct contact** | Avoid a new e-mail address in the repository. Use the wording the checklist suggests: "the maintainer, through the e-mail address on their GitHub profile". It keeps the hygiene scan green. If you do use an address, add it to `EMAIL_ALLOWED` in `scripts/check_hygiene.py`. |
-| 4 | **Trained weights as a release asset** | Publish them. They are the main thing a newcomer cannot reproduce without a GPU. Licence: **Apache-2.0**, like the code. The network is randomly initialised (no ImageNet weights) and trained only on renders of CC0 Poly Haven panoramas through the vendors' published formulas, using the Apache-2.0 official curve code, so no CC BY-NC material is in the weights. The benchmark was used only for evaluation and dev-slice choices; say so in the model card. Attach the 3 seeds' checkpoints (47 MB each, `runs/analysis/publish_audit/ckpt_sizes.txt`) and their SHA-256 to the v0.1.0 release (or the HF Hub). Then set `WEIGHTS_URL` (`camlog/cli.py:40`) and the model-card licence. |
+| 4 | **Trained weights as a release asset** | **Taken on 2026-12-12: published under Apache-2.0 as v0.1.0 release assets; repository side done in task 40, the upload is yours (RELEASE_CHECKLIST.md §7).** The original recommendation: publish them. They are the main thing a newcomer cannot reproduce without a GPU. Licence: **Apache-2.0**, like the code. The network is randomly initialised (no ImageNet weights) and trained only on renders of CC0 Poly Haven panoramas through the vendors' published formulas, using the Apache-2.0 official curve code, so no CC BY-NC material is in the weights. The benchmark was used only for evaluation and dev-slice choices; say so in the model card. Attach the 3 seeds' checkpoints (47 MB each, `runs/analysis/publish_audit/ckpt_sizes.txt`) and their SHA-256 to the v0.1.0 release (or the HF Hub). Then set `WEIGHTS_URL` (`camlog/cli.py:40`) and the model-card licence. |
 | 5 | **Open Dependabot PRs** | Not checked: this task has no GitHub access. The config (`.github/dependabot.yml`) opens at most one grouped PR per month per ecosystem. Before going public, merge each grouped PR only if CI is green. Otherwise close it; it reopens next month. Do not leave stale bot PRs on a portfolio repository. |
 | 6 | **Enabling Pages** | Yes, right after the switch to public (Settings → Pages → Source: GitHub Actions, then run the manual `Pages` workflow). The project page is the best entry point for a reader. Free Pages needs a public repository. |
 | 7 | **Tagging v0.1.0** | Yes, after decisions 2-4 are merged. Tag and `release.yml` build the dists and the GHCR image (RELEASE_CHECKLIST.md §7). Fill in the CHANGELOG date in that commit. |

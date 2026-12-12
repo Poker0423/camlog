@@ -5,11 +5,12 @@ runs on a CPU in a few seconds.
 
 ```bash
 pip install -e '.[model]'          # in a clone; [model] adds PyTorch (cameralogbench: see the README)
-camlog predict p25.webp p50.webp p75.webp --ckpt camera_both.pt
+camlog fetch-weights --all         # the 3 published checkpoints (Apache-2.0, sha256-checked) into ~/.cache/camlog
+camlog predict p25.webp p50.webp p75.webp      # uses the cached checkpoints; or --ckpt PATH ...
 camlog predict clip.mov            # uses the frames at 25 / 50 / 75 % of the clip
 camlog predict clip.mov --formula-only   # no checkpoint or PyTorch needed: the formula check alone
 camlog curves                      # supported curves with their code values for black, 18 % grey and 90 % white
-camlog demo --ckpt camera_both.pt  # local web app (pip install -e '.[model,demo]'), see below
+camlog demo                        # local web app (pip install -e '.[model,demo]'), see below
 camlog train | analyse | agent ... # run the module CLIs camlog.train / camlog.analysis / camlog.agent_cli
 ```
 
@@ -35,41 +36,46 @@ All the inputs are treated as one clip from one camera. The output combines two 
 `tests/test_cli.py` checks this schema.
 
 Example on a real dev clip (`frames/real/R002/p{25,50,75}.webp` of CameraLogBench, gold label ARRI LogC3), with
-`runs/model/camera_both/ckpt.pt`:
+the three published checkpoints in the cache (`camlog fetch-weights --all`; the same files as
+`runs/model/camera_both{,_s1,_s2}/ckpt.pt`):
 
 ```text
-3 frame(s), specialist ensemble of 1 checkpoint(s)
-Prediction: undetermined  (best guess fuji_flog2, p = 0.408 < abstain threshold 0.438)
-Abstain threshold from docs/stats/selective_test.json: max softmax of the 3-checkpoint ensemble (camera_both, camera_both_s1, camera_both_s2), 80% dev coverage
+3 frame(s), specialist ensemble of 3 checkpoint(s)
+Prediction: undetermined  (best guess fuji_flog2, p = 0.433 < abstain threshold 0.438)
+Abstain threshold from camlog/weights.json: max softmax of the 3-checkpoint ensemble (camera_both, camera_both_s1, camera_both_s2), 80% dev coverage
 
 rank  curve       vendor    p(clip)  per frame       formula check
-1     fuji_flog2  Fujifilm  0.408    0.50 0.44 0.29  pass
-2     apple_log2  Apple     0.194    0.20 0.18 0.18  pass
-3     sony_slog3  Sony      0.171    0.13 0.17 0.21  pass
-4     arri_logc3  ARRI      0.092    0.06 0.08 0.15  pass
-5     dji_dlog    DJI       0.051    0.03 0.05 0.08  pass
+1     fuji_flog2  Fujifilm  0.433    0.55 0.43 0.34  pass
+2     arri_logc3  ARRI      0.185    0.09 0.19 0.27  pass
+3     sony_slog3  Sony      0.095    0.07 0.10 0.11  pass
+4     apple_log2  Apple     0.087    0.09 0.08 0.08  pass
+5     apple_log   Apple     0.077    0.09 0.08 0.07  pass
 
 Ruled out by the published formulas (frames): red_log3g10 (3/3)
 ```
 
-On this clip the specialist is wrong (it ranks the gold curve fourth), and the reject option correctly abstains.
+On this clip the specialist is wrong (it ranks the gold curve second), and the reject option correctly abstains.
+With seed 0 alone (`camlog fetch-weights` without `--all`) the top class is the same (p = 0.408), but `auto`
+does not abstain, for the reason explained under [Abstaining](#abstaining).
 That is typical. The specialist's accuracy on real footage is low (see [findings_test.md](findings_test.md)),
 so treat its ranking as a hint, not an answer.
 
 ### Abstaining
 
-`--abstain-threshold T` makes the CLI answer `undetermined` whenever the top probability is below `T`. The
-default, `auto`, reads the max-softmax threshold for 80 % dev coverage from `docs/stats/selective_test.json`.
-That file is the machine-readable twin of [selective_test.md](stats/selective_test.md), and the threshold was
-calibrated on real_dev in task 01. If the report is missing, as in an installed wheel, `auto` never abstains.
-`none` turns abstention off. Caveats:
+`--abstain-threshold T` makes the CLI answer `undetermined` whenever the top probability is below `T`, for any
+checkpoints. `none` turns abstention off. The default, `auto`, uses the max-softmax threshold for 80 % dev
+coverage that was calibrated on real_dev in task 01 for the three-seed ensemble (`camera_both`, `_s1`, `_s2`).
+It ships in the package as [`camlog/weights.json`](../camlog/weights.json), together with the sorted sha256
+values of those three checkpoints; the value is copied from `docs/stats/selective_test.json` (the twin of
+[selective_test.md](stats/selective_test.md)), and `tests/test_cli.py` checks that the two agree.
 
-- The threshold was calibrated on the three-seed ensemble (`camera_both`, `_s1`, `_s2`; the output names them).
-  A single checkpoint is more confident than the ensemble mean, so with one `--ckpt` the CLI abstains less often
-  than the 80 % coverage target implies, and with other checkpoints the threshold is only an approximation.
-  Pass all three checkpoints to get the calibrated behaviour.
-- On test, the threshold answers fewer questions than its target (see
-  [findings_selective.md](findings_selective.md)).
+`auto` applies the threshold only if the loaded checkpoints are exactly those three files (compared by
+sha256, in any order). Otherwise it never abstains, and the output says why (`Abstention off: ...`, and in
+`--json` the `threshold_source` field). The reason: a single checkpoint is more confident than the ensemble
+mean, so the ensemble's threshold would make it abstain less often than the 80 % target, and for other
+checkpoints the number has no calibration at all. Run `camlog fetch-weights --all` (or pass the three files) to
+get the calibrated behaviour. On test, even the calibrated threshold answers fewer questions than its target
+(see [findings_selective.md](findings_selective.md)).
 
 ### Inputs
 
@@ -92,12 +98,29 @@ The CLI looks for checkpoints in this order:
 
 1. `--ckpt PATH [PATH ...]`
 2. `$CAMLOG_CKPT` (separate several paths with `:` for an ensemble)
-3. `~/.cache/camlog/camera_both.pt` (or `$XDG_CACHE_HOME/camlog/camera_both.pt`)
+3. the cache, `~/.cache/camlog/` (or `$XDG_CACHE_HOME/camlog/`): all three seeds `camera_both.pt`,
+   `camera_both_s1.pt`, `camera_both_s2.pt` if they are all there, else `camera_both.pt` alone
 
-If none of these exists, the error message lists all three options. The weights are not published yet (the
-`WEIGHTS_URL` constant in `camlog/cli.py` is a TODO). Until then, train them with `camlog train` (see the
-`camlog.train` docstring). Checkpoints are loaded with `torch.load(weights_only=True)`, so opening a checkpoint
-cannot execute code.
+If none of these exists, the error message points to `camlog fetch-weights` and the other two options.
+Checkpoints are loaded with `torch.load(weights_only=True)`, so opening a checkpoint cannot execute code. To
+train your own instead, see `camlog train` and [REPRODUCE.md](REPRODUCE.md).
+
+## `camlog fetch-weights`
+
+```bash
+camlog fetch-weights               # seed 0 only (camera_both.pt, 47 MB)
+camlog fetch-weights --all         # all three seeds: the ensemble the `auto` abstain threshold belongs to
+camlog fetch-weights --dest DIR    # somewhere else than the cache (then pass the files with --ckpt)
+```
+
+Downloads the specialist checkpoints from the assets of the GitHub release
+[v0.1.0](https://github.com/Poker0423/camlog/releases/tag/v0.1.0) (licence Apache-2.0, see the
+[model card](MODEL_CARD.md#download)) into the cache that `predict` and `demo` search. It uses only the Python
+standard library (`urllib`). Each file is written to a temporary file in the target directory, its sha256 is
+compared with the value pinned in `camlog/cli.py` (`WEIGHTS_SHA256`), and only then is it renamed into place;
+on a mismatch the download is deleted and the command fails. Files already present with the right hash are
+not downloaded again; a file with a wrong hash is replaced. Without a network connection the command fails with
+the URL, the expected sha256 and the target path, so you can download the file by hand.
 
 ### Without a checkpoint: `--formula-only`
 
@@ -117,7 +140,8 @@ out) and the curves that are not excluded. The `--json` keys are `mode` (`"formu
 A local web page around `predict` (gradio; `pip install -e '.[model,demo]'`):
 
 ```bash
-camlog demo --ckpt camera_both.pt camera_both_s1.pt camera_both_s2.pt    # then open http://127.0.0.1:7860
+camlog demo        # cached checkpoints (camlog fetch-weights --all); then open http://127.0.0.1:7860
+camlog demo --ckpt camera_both.pt camera_both_s1.pt camera_both_s2.pt    # or name them
 ```
 
 Upload 1-3 frames or one clip, or click one of the three shipped examples. The page shows:

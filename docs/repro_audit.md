@@ -99,7 +99,7 @@ python -m venv .venv && . .venv/bin/activate
 make setup TORCH_INDEX=https://download.pytorch.org/whl/cpu
 make test
 make data-bench
-make reproduce-small                              # + CKPT=path/to/camera_both/ckpt.pt once the weights are out
+make reproduce-small                              # + CKPT=path/to/camera_both/ckpt.pt (since v0.1.0: camlog fetch-weights)
 ```
 
 The scratch folder of this audit (both clones, venvs, caches and the downloaded dataset) was deleted afterwards.

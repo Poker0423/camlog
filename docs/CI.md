@@ -24,7 +24,7 @@ Keeping Actions minutes low (the repository is private):
 - `concurrency` with `cancel-in-progress`: a new push cancels the running workflow of the same branch or PR;
 - pip downloads are cached per job (`actions/setup-python`, keyed on `pyproject.toml` and the workflow);
 - the image build (the slow part) runs only when `Dockerfile`, `.dockerignore`, `pyproject.toml`, `LICENSE`,
-  `camlog/`, the copied `docs/stats/selective_test.*` or `ci.yml` change, and only after the tests pass;
+  `camlog/` or `ci.yml` change, and only after the tests pass;
 - Docker layers are cached in the Actions cache (`type=gha`), so the PyTorch layer is rebuilt only when its pins
   change;
 - every job has a `timeout-minutes`.

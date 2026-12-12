@@ -28,8 +28,9 @@ what does not, and the limitations.
 ## What is in this release
 
 - **`camlog` command line** without any LLM: `camlog predict` (specialist ranking, formula check, abstention;
-  `--formula-only` needs no weights), `camlog curves`, and `camlog demo` (local gradio app with three CC0 example
-  clips).
+  `--formula-only` needs no weights), `camlog fetch-weights` (downloads the attached checkpoints, sha256-checked),
+  `camlog curves`, and `camlog demo` (local gradio app with three CC0 example clips).
+- **Trained specialist weights**, attached to this release (see below).
 - **Specialist track**: training sources from CC0 Poly Haven HDRIs, a GPU renderer through every vendor's
   formula, a ResNet-18 + histogram-MLP classifier, selective prediction, seed / data-scaling / calibration /
   robustness ablations, and a preregistered v2 attempt that did not beat v1 on dev.
@@ -50,14 +51,36 @@ git clone https://github.com/Poker0423/camlog.git && cd camlog
 python3 -m venv .venv && . .venv/bin/activate
 make setup          # camlog with all extras + cameralogbench at the pinned commit
 camlog predict camlog/demo/examples/pines_display_{1,2,3}.webp --formula-only
+camlog fetch-weights --all   # the attached checkpoints, into ~/.cache/camlog
+camlog predict camlog/demo/examples/piazza_slog3_{1,2,3}.webp
 ```
+
+## Specialist weights (attached)
+
+The three seeds of the specialist (`camera_both`, the files the recorded evaluations used), licensed
+**Apache-2.0** like the code. `camlog fetch-weights` downloads seed 0 and `camlog fetch-weights --all` all
+three, verifying each file's sha256; with all three loaded, `predict` applies the abstain threshold calibrated
+on the dev slice. To check a manual download: `sha256sum -c SHA256SUMS`.
+
+| file | seed | sha256 |
+|---|---|---|
+| `camera_both.pt` | 0 | `69098e5e67e174f13d218bf8c1d32bef1638e2ce08438f432f39e518b88cfe37` |
+| `camera_both_s1.pt` | 1 | `089c9ba38ee0eccf92b2f8ad7547c0f236018e37fd40ea1c48376aaa71706097` |
+| `camera_both_s2.pt` | 2 | `8fcd85bd1fd4c24bc6535109d25512c041cc715daf840ef1f3511af2b07fb85c` |
+| `SHA256SUMS` | | the three lines above, for `sha256sum -c` |
+
+Training data: random initialisation (no ImageNet), trained only on renders of CC0 Poly Haven panoramas through
+the vendors' published formulas (the official Apache-2.0 curve code). CameraLogBench (CC BY-NC 4.0) was used only
+for evaluation and dev-slice choices, never for training. Details: the
+[model card](https://github.com/Poker0423/camlog/blob/v0.1.0/docs/MODEL_CARD.md).
 
 The CPU image built by this release's workflow is `ghcr.io/poker0423/camlog:0.1.0`.
 
 ## Known limitations
 
-- The trained specialist weights are not published yet (licence to be decided); `camlog predict` without them
-  runs the formula check only (`--formula-only`).
+- The specialist is right on fewer than a fifth of real Log clips (table above); treat its ranking as a hint. The
+  `auto` abstain threshold applies only to the 3-seed ensemble it was calibrated on; with seed 0 alone `predict`
+  does not abstain unless given `--abstain-threshold`.
 - `cameralogbench` is not on PyPI and not declared in `pyproject.toml`, so `pip install camlog` alone does not
   give a working CLI; use `make setup` or the Docker image. Nothing is published to PyPI.
 - CameraLogBench data (CC BY-NC 4.0) is not redistributed; `make data` downloads it at pinned revisions.

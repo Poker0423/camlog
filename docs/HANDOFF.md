@@ -1,9 +1,10 @@
 # Handoff: the offline week (2026-12-01 to 2026-12-11)
 
-Written by task 34 (final integration) on 2026-12-11 for the author, and brought up to date by task 39 (the
-pre-publication audit) the same day. In short: the repository is consistent and ready to publish, apart from the
+Written by task 34 (final integration) on 2026-12-11 for the author, brought up to date by task 39 (the
+pre-publication audit) the same day, and by task 40 (publishing the weights) on 2026-12-12. In short: the repository is consistent and ready to publish, apart from the
 placeholders and decisions listed below. The verdict and the full checklist are in
-[PUBLISH_READINESS.md](PUBLISH_READINESS.md). Nothing has been made public, tagged, released or uploaded. The
+[PUBLISH_READINESS.md](PUBLISH_READINESS.md). Nothing has been made public, tagged, released or uploaded; the weights are prepared as release assets, and
+you upload them. The
 development loop pushed `main` of the private repository after each task, and only `main` is on the remote.
 
 ## What changed since task 34
@@ -27,6 +28,16 @@ development loop pushed `main` of the private repository after each task, and on
     byte-identical except `effort_test.*` (the bug above) and the PDF (its timestamp only), so the committed PDF
     was kept. The ablation, robustness, ensemble and error-gallery statistics were not re-run (GPU, or a single
     preregistered evaluation).
+
+- **Task 40 (weights, decision 4 taken on 2026-12-12):** the three specialist checkpoints are published under
+  Apache-2.0 as assets of the GitHub release v0.1.0, which you create and upload by hand (below).
+  - `camlog/cli.py` pins `WEIGHTS_URL` and the three sha256 values; `camlog fetch-weights [--all]` downloads
+    and verifies them (tests mock the download).
+  - `--abstain-threshold auto` now applies the dev threshold only to exactly the 3-seed ensemble it was
+    calibrated on (sha256 set in `camlog/weights.json`, review round 2 #10); any other set never abstains.
+  - Model card: `license: apache-2.0`, a Download section and the training-data statement. README, REPRODUCE,
+    DOCKER, the release notes (with the sha256 table), the checklist and the CHANGELOG (dated 2026-12-12)
+    follow.
 
 ## State at 2026-12-11
 
@@ -134,6 +145,7 @@ All tasks were merged into `main` unless noted. Each task's detail is in its com
 | 37_sol_view_merge | Sol's finished `view` arm scored on test (15-test Holm family), all generated docs and the shipped Sol record refreshed. |
 | 38_seed_ensemble | Preregistered 5-seed ensemble of the specialist, one evaluation on the recorded test predictions: criterion not met, headline unchanged. |
 | 39_publish_audit | Pre-publication audit (`docs/PUBLISH_READINESS.md`, `scripts/publish_audit.py`), tie-order fix in `camlog.followup`, `OWNER` filled in. |
+| 40_publish_weights | Weights as v0.1.0 release assets (Apache-2.0): `camlog fetch-weights`, pinned sha256, hash-keyed `auto` threshold, model card and docs. |
 
 No further task was queued when this was written.
 
@@ -144,14 +156,16 @@ No further task was queued when this was written.
    only workstation directory names and tool names in old revisions and commit messages. The three versions of
    the demo video take about 24 MB of history.
 2. **Placeholders only you can fill:**
-   - your name in `CITATION.cff` (then run `make site`);
-   - the contact method in `CODE_OF_CONDUCT.md`;
-   - the release date in `CHANGELOG.md`.
+   - your name in `CITATION.cff` (optional; then run `make site`);
+   - the contact method in `CODE_OF_CONDUCT.md` (done);
+   - the release date in `CHANGELOG.md` (set to 2026-12-12 by task 40; change it if you tag later).
 3. **Recorded agent outputs and transcript excerpts** (`results/agent/`, `docs/site/data.json`,
    `docs/error_analysis.md`): they ship without labels, but they discuss benchmark clips. Confirm that publishing
    them fits CameraLogBench's CC BY-NC 4.0 terms.
-4. **Trained weights:** they are not published, so `camlog predict` needs a checkpoint that newcomers do not have.
-   Choose a licence and a host (release asset or the HF Hub), then set `WEIGHTS_URL` in `camlog/cli.py`.
+4. **Trained weights: decided (2026-12-12).** Apache-2.0, as assets of the GitHub release v0.1.0; the repository
+   side is done (task 40). What remains is the upload: after the tag has created the release, attach
+   `camera_both.pt`, `camera_both_s1.pt`, `camera_both_s2.pt` and `SHA256SUMS` (step 5 below). Until then
+   `camlog fetch-weights` fails with HTTP 404 and explains how to get the files by hand.
 5. **Keep or delete** `scripts/legacy/*.sh` (provenance of every recorded run, with machine defaults) and
    `docs/dev/README.md` (notes on how the repo was built).
 6. **Paid follow-ups**, if you want them (each costs subscription quota; see `docs/TODO.md`):
@@ -160,6 +174,15 @@ No further task was queued when this was written.
    - the tools arm with one frame on the test slice, to make the chart comparison controlled.
 
 The other open items, all non-blocking, are in `docs/TODO.md`.
+
+**Your remaining manual steps** (as of task 40; details below and in `docs/RELEASE_CHECKLIST.md`):
+
+1. Optional: your name in `CITATION.cff`, then `make site`.
+2. Open Dependabot PRs: merge each grouped PR only if CI is green, otherwise close it (decision 5).
+3. Switch to public, then Pages: Source *GitHub Actions*, run the `Pages` workflow.
+4. Tag the merge commit of task 40 as `v0.1.0`; the workflow creates the release. Upload the four asset files
+   (`camera_both.pt`, `camera_both_s1.pt`, `camera_both_s2.pt`, `SHA256SUMS`) and paste
+   `docs/release_notes_v0.1.0.md` as the release body.
 
 ## Exact publish steps
 
@@ -190,7 +213,13 @@ git commit -am "Fill in release placeholders" && git push
 
    ```bash
    git tag -a v0.1.0 -m "camlog 0.1.0" && git push origin v0.1.0     # starts release.yml (dists + GHCR image)
-   gh release edit v0.1.0 --notes-file docs/release_notes_v0.1.0.md
+   gh release edit v0.1.0 --notes-file docs/release_notes_v0.1.0.md    # paste the release body
+   gh release upload v0.1.0 camera_both.pt camera_both_s1.pt camera_both_s2.pt SHA256SUMS
    ```
+
+   Tag the merge commit of task 40. Let the workflow create the release (do not create it by hand first). The
+   four files are `runs/model/camera_both{,_s1,_s2}/ckpt.pt` renamed plus `SHA256SUMS`; their hashes must match
+   the table in `docs/release_notes_v0.1.0.md` (recipe in `docs/RELEASE_CHECKLIST.md`, step 7). Then check
+   that `camlog fetch-weights --all` works in a fresh environment.
 
    Then make the `ghcr.io/poker0423/camlog` package public and add `## [Unreleased]` to `CHANGELOG.md`.

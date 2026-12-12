@@ -403,7 +403,8 @@ The code is in this repository (Apache-2.0) with a Dockerfile, a CPU test suite 
 code is installed at a pinned commit and the dataset at a pinned revision. The split is regenerated
 byte-identically from its seed, and `make reproduce-small` checks the formula baseline and the specialist's
 recorded dev answers on a CPU in minutes ([REPRODUCE.md](REPRODUCE.md)). Training the three headline seeds takes
-about 1.5 h on one RTX 5090; the specialist weights are not yet published. The recorded agent outputs ship without
+about 1.5 h on one RTX 5090; the trained checkpoints are v0.1.0 release assets
+(`camlog fetch-weights`). The recorded agent outputs ship without
 labels in `results/agent/`; after restoring the labels from the dataset, `make analysis` and `make analysis-dev`
 regenerate `docs/stats/test{,_r0}.md` and `docs/stats/dev{,_r0}.md` byte for byte, without any LLM call, and
 `make followup` does the same for the follow-up studies (except `effort_traces.*`, which needs the unshipped

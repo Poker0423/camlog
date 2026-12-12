@@ -8,6 +8,7 @@ No network, no dataset; the model-card block that needs `runs/` is skipped witho
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import re
 import sys
@@ -196,7 +197,10 @@ def test_model_card_test_block_matches_docs_stats(card: ModuleType) -> None:
     assert card.blocks(text)["test"] == card.render(card.STATS)["test"], "run scripts/model_card.py"
     assert text.startswith("---\n")  # Hugging Face front matter first
     meta = yaml.safe_load(text.split("---")[1])
-    assert meta["license"] == "other" and meta["library_name"] == "pytorch"
+    # the weights are published under Apache-2.0 like the code (task 40); no placeholder licence remains
+    assert meta["license"] == "apache-2.0" and "license_name" not in meta and meta["library_name"] == "pytorch"
+    for sha in json.loads((ROOT / "camlog" / "weights.json").read_text())["abstain"]["checkpoints_sha256"]:
+        assert sha in text                         # the Download table lists every published checkpoint
 
 
 def test_model_card_other_block_matches_runs(card: ModuleType) -> None:

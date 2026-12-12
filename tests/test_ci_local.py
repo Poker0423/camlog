@@ -98,9 +98,9 @@ def test_unknown_action_and_unresolvable_expression_are_errors(render: ModuleTyp
 
 def test_dockerignore_matching_follows_moby(render: ModuleType) -> None:
     rules = render.dockerignore_rules((ROOT / ".dockerignore").read_text())
-    included = ["pyproject.toml", "LICENSE", "camlog/cli.py", "camlog/demo/examples/a.webp",
-                "docs/stats/selective_test.md", "docs/stats/selective_test.json"]
-    excluded = ["tests/test_cli.py", ".git/HEAD", "docs/stats/other.md", "README.md", "camlog/__pycache__/x.pyc",
+    included = ["pyproject.toml", "LICENSE", "camlog/cli.py", "camlog/weights.json", "camlog/demo/examples/a.webp"]
+    excluded = ["tests/test_cli.py", ".git/HEAD", "docs/stats/selective_test.json",
+                "docs/stats/other.md", "README.md", "camlog/__pycache__/x.pyc",
                 "camlog/x.pyc", "camlog/ckpt.pt", "camlog.egg-info/PKG-INFO", "runs/model/a/ckpt.pt"]
     assert [p for p in included if render.is_ignored(p, rules)] == []
     assert [p for p in excluded if not render.is_ignored(p, rules)] == []

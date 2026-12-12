@@ -187,6 +187,8 @@ the main confusions, selective prediction and conformal sets are in [docs/stats/
 git clone https://github.com/Poker0423/camlog.git && cd camlog
 python3 -m venv .venv && . .venv/bin/activate && make setup     # camlog + extras + cameralogbench (pinned)
 camlog predict camlog/demo/examples/pines_display_{1,2,3}.webp --formula-only   # no weights, no data needed
+camlog fetch-weights --all      # the 3 trained checkpoints (Apache-2.0, 3 x 47 MB, sha256-checked) into ~/.cache/camlog
+camlog predict camlog/demo/examples/piazza_slog3_{1,2,3}.webp    # specialist ranking + formula check
 ```
 
 `make setup` pulls the default PyTorch wheels (with CUDA, about 6 GB); on a machine without an NVIDIA GPU use
@@ -196,15 +198,16 @@ camlog predict camlog/demo/examples/pines_display_{1,2,3}.webp --formula-only   
 make test                       # CPU test suite, no data needed (about 30 s)
 camlog curves                   # the 15 curves with their black / 18 % grey / 90 % white code values
 camlog predict my_clip.mov --formula-only   # a video works too: the frames at 25 / 50 / 75 % of its length
-camlog predict camlog/demo/examples/piazza_slog3_{1,2,3}.webp --ckpt camera_both.pt   # specialist ranking
 camlog demo                     # local web app on http://127.0.0.1:7860
 docker build -t camlog . && docker run --rm camlog curves   # CPU image, no Python install
 ```
 
-**The trained weights are not published yet** (licence to be decided). Until then, `--formula-only` and
-`camlog demo` run the formula check alone (it rules curves out but cannot rank the rest), and the specialist
-ranking needs a checkpoint you trained yourself (`make train`, GPU). Every option is in [docs/cli.md](docs/cli.md);
-Docker details in [docs/DOCKER.md](docs/DOCKER.md).
+**The trained weights** (the three specialist seeds) are assets of the GitHub release
+[v0.1.0](https://github.com/Poker0423/camlog/releases/tag/v0.1.0), under Apache-2.0. `camlog fetch-weights`
+downloads seed 0, `--all` all three; with all three, `predict` and `demo` apply the abstain threshold calibrated
+on dev. Without weights, `--formula-only` and `camlog demo` run the formula check alone (it rules curves out but
+cannot rank the rest). Every option is in [docs/cli.md](docs/cli.md); file hashes and the training-data statement
+in the [model card](docs/MODEL_CARD.md#download); Docker details in [docs/DOCKER.md](docs/DOCKER.md).
 
 ## Demo
 
@@ -346,7 +349,9 @@ repository" button). Please also cite the benchmark:
 - **Training HDRIs**: CC0 1.0, from [Poly Haven](https://polyhaven.com), fetched by script. The demo's example
   clips (and the frames in the overview figure) are camlog renders of three of them
   ([licence note](camlog/demo/examples/LICENSE.md)).
-- **Trained weights**: not published yet; their licence is still to be decided.
+- **Trained weights**: Apache-2.0, attached to the GitHub release v0.1.0. They start from random initialisation
+  and were trained only on renders of the CC0 Poly Haven panoramas; CameraLogBench was used for evaluation and
+  dev-slice choices only ([model card](docs/MODEL_CARD.md#training-data)).
 
 ## Acknowledgements
 
