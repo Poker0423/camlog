@@ -11,7 +11,7 @@ The steps assume the repository is `github.com/Poker0423/camlog`. If it is not, 
 
 ## 1. Fill in the placeholders
 
-- [ ] [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md): replace `[CONTACT: ...]` under *Enforcement* with a contact
+- [x] [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md): replace `[CONTACT: ...]` under *Enforcement* with a contact
   method. If it is an e-mail address, add it to `EMAIL_ALLOWED` in `scripts/check_hygiene.py` (with a comment), or
   the hygiene check fails, as it does for every e-mail address other than `noreply`/`example` ones. An
   alternative without an address: "the maintainer, through the e-mail address on their GitHub profile".

@@ -15,7 +15,7 @@ local replay of the GitHub CI. The statistics, report, PDF, page and model card 
 
 **Must do before switching to public (one edit):**
 
-- [ ] `CODE_OF_CONDUCT.md` line 41: the enforcement contact is still the placeholder
+- [x] `CODE_OF_CONDUCT.md` line 41: the enforcement contact is still the placeholder
   `[CONTACT: to be filled in by the maintainer before the repository is made public]`. A public Code of Conduct
   with a placeholder contact looks unfinished. Also delete the maintainer comment on line 3.
 
