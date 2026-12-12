@@ -4,11 +4,22 @@ All notable changes to camlog are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-12
 
-The first version. Nothing has been tagged or published yet.
+The first version.
 
 ### Added
+
+- **Trained specialist weights** (`camera_both` seeds 0, 1, 2) under Apache-2.0, as assets of the GitHub release
+  v0.1.0 with a `SHA256SUMS` file. They are the files the recorded evaluations used (same sha256 as
+  `tests/expected/specialist_dev.json`); the model card gives the download, the hashes and the training-data
+  statement (random initialisation, CC0 renders only; CameraLogBench used for evaluation and dev choices only).
+- `camlog fetch-weights [--all] [--dest DIR]`: downloads the release assets with the standard library into
+  `~/.cache/camlog`, writes to a temporary file, checks the sha256 pinned in `camlog/cli.py` (deletes the file on
+  a mismatch), skips files already present with the right hash, and explains what to do when offline. `predict`
+  and `demo` use the cached 3-seed ensemble when all three files are there, else seed 0.
+- `camlog/weights.json` (shipped in the package): the dev-calibrated abstain threshold together with the sha256
+  set of the 3-seed ensemble it was calibrated on.
 
 - **Specialist track.** Training sources from CC0 Poly Haven HDRIs (`camlog.synth.sources`), a GPU renderer
   through every vendor's published formula with three realism arms (`camlog.synth.render`), and a ResNet-18 +
@@ -145,6 +156,10 @@ The first version. Nothing has been tagged or published yet.
 
 ### Changed
 
+- `--abstain-threshold auto` applies the dev-calibrated threshold only when the loaded checkpoints are exactly
+  the three published seeds (compared by sha256), and otherwise never abstains and says why (review round 2
+  #10). It reads the threshold from `camlog/weights.json` instead of `docs/stats/`, so an installed wheel
+  behaves like a repo checkout, and the Docker image no longer copies `docs/stats/selective_test.*`.
 - `camlog.followup.coverage` orders tied tool shares by name: they followed the per-process string-hash order,
   so `docs/stats/effort_test.*` could come out with two tools swapped from one run to the next (task 39; no value
   changed).

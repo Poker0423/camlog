@@ -21,6 +21,8 @@ include = ["camlog*"]
 [tool.setuptools.package-data]
 # the demo's example clips (CC0-derived renders, see camlog/demo/examples/LICENSE.md)
 "camlog.demo" = ["examples/*.webp", "examples/*.json", "examples/*.md"]
+# the `auto` abstain threshold and the sha256 set of the published checkpoints it belongs to
+"camlog" = ["weights.json"]
 
 [project.optional-dependencies]
 # the specialist (camlog predict / train): PyTorch + torchvision for the ResNet-18 branch

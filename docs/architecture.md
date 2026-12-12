@@ -191,8 +191,9 @@ tier prefix, so the same model and arm on two backends would merge.
 - Claude-backend hermeticity rests on CLI flags; only Codex has an OS sandbox. The MCP server can read the disk.
 - `usage_guard` needs an external usage reader (`CAMLOG_USAGE_PY`); none ships with camlog.
 - `camlog predict` shows the formula check beside the ranking without combining them, and runs in float32 while
-  recorded evaluations used bf16 autocast (`docs/REPRODUCE.md`). Without published weights, `predict
-  --formula-only` runs the formula check alone, which rules curves out but cannot rank the rest.
+  recorded evaluations used bf16 autocast (`docs/REPRODUCE.md`). Without weights (`camlog fetch-weights`
+  downloads the published ones), `predict --formula-only` runs the formula check alone, which rules curves out
+  but cannot rank the rest.
 - The LUT is coarsest at N-Log's knee and cube-root segment (up to 0.07 code values within about 1e-3 of the
   knee); the tests exclude the published knee regions and bound the error there separately
   (`tests/test_render.py::test_lut_error_at_a_segment_knee_is_bounded_by_the_formulas_own_jump`).

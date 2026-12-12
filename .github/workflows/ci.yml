@@ -116,7 +116,6 @@ jobs:
             pyproject.toml
             LICENSE
             camlog/**
-            docs/stats/selective_test.*
             .github/workflows/ci.yml
         run: |
           if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then

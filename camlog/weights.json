@@ -1,0 +1,20 @@
+{
+ "note": "Shipped with camlog: the abstain threshold that `camlog predict --abstain-threshold auto` applies, and the sha256 set of the checkpoints it was calibrated on. It is copied from docs/stats/selective_test.json (selective.msp.0.8.threshold, written by camlog.selective from runs/model/<run>/preds_real_dev.jsonl); tests/test_cli.py checks the two agree.",
+ "release": "v0.1.0",
+ "abstain": {
+  "score": "msp",
+  "target_dev_coverage": 0.8,
+  "threshold": 0.4381617433139507,
+  "runs": [
+   "camera_both",
+   "camera_both_s1",
+   "camera_both_s2"
+  ],
+  "checkpoints_sha256": [
+   "089c9ba38ee0eccf92b2f8ad7547c0f236018e37fd40ea1c48376aaa71706097",
+   "69098e5e67e174f13d218bf8c1d32bef1638e2ce08438f432f39e518b88cfe37",
+   "8fcd85bd1fd4c24bc6535109d25512c041cc715daf840ef1f3511af2b07fb85c"
+  ],
+  "source": "docs/stats/selective_test.json"
+ }
+}

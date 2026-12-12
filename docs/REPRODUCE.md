@@ -4,7 +4,7 @@ There are three levels:
 
 | level | command | needs | time (measured) |
 |---|---|---|---|
-| verify a small slice | `make reproduce-small CKPT=...` | CPU, the dataset (`make data-bench`); for the specialist part a recorded checkpoint (not published yet, see below) | 32 s on 4 cores, 64 s on 1 core |
+| verify a small slice | `make reproduce-small CKPT=...` | CPU, the dataset (`make data-bench`); for the specialist part a published checkpoint (`camlog fetch-weights`, see below) | 32 s on 4 cores, 64 s on 1 core |
 | reproduce every number except the paid agent runs | `make reproduce` | an NVIDIA GPU, about 15 GB of disk for the data, RAM for the 5.3 GB crop array | about 1.5 h of training on an RTX 5090 plus a few minutes for the other steps, plus downloads (step table below) |
 | rerun the LLM agents | `make agent-dev` / `make agent-test` with `AGENT_OK=yes` | Claude Code / Codex subscriptions (uses quota) | hours, quota-bound |
 
@@ -86,15 +86,21 @@ file, so your own `agent-test` output is kept.
 ```bash
 make data-bench               # once, if you have no copy of CameraLogBench yet (goes to data/CameraLogBench)
 make reproduce-small          # split + formula checks
-make reproduce-small DATA_ROOT=/path/to/CameraLogBench CKPT=/path/to/camera_both/ckpt.pt   # + specialist
+camlog fetch-weights          # the published seed-0 checkpoint, into ~/.cache/camlog (sha256-checked)
+make reproduce-small CKPT=~/.cache/camlog/camera_both.pt   # + specialist
 ```
 
-**The recorded checkpoints are not published yet.** They are not in the repository, and `WEIGHTS_URL` in
-`camlog/cli.py` is still unset (`docs/TODO.md`). Until they are released, someone with only a CPU can run checks
-1 and 2 below but not 3. Without a `CKPT` file, `reproduce-small` runs the split and formula checks, skips the
-specialist, and reports it as not checked (`reproduce-small: PASS (not checked: specialist)`, `not_checked` in
-`check.json`). A checkpoint you trained yourself (`make train`) is checked only if its sha256 matches a recorded
-one, which needs the same GPU and software stack (see Retraining).
+**The recorded checkpoints are published** as assets of the GitHub release v0.1.0 (Apache-2.0; file list and
+sha256 in the [model card](MODEL_CARD.md#download)). They are not in the repository. `camlog fetch-weights`
+downloads seed 0 (`--all` adds seeds 1 and 2; `--dest DIR` puts them elsewhere), so someone with only a CPU
+can run all three checks below; pass any of the three files as `CKPT=`. Without a `CKPT` file (the default is
+`RUNS/model/camera_both/ckpt.pt`, which only a training run creates), `reproduce-small` runs the split and
+formula checks, skips the specialist, and reports it as not checked (`reproduce-small: PASS (not checked:
+specialist)`, `not_checked` in `check.json`). A checkpoint you trained yourself (`make train`) is checked only
+if its sha256 matches a recorded one, which needs the same GPU and software stack (see Retraining).
+On 2026-12-12 this path was run with the release file `camera_both.pt` (fetched through `camlog fetch-weights`
+code from a local copy of the assets): PASS, specialist agreement 1.000 over the 84 dev clips
+(`runs/reproduce_small_task40/check.json`).
 
 This runs three checks against the expected numbers in `tests/expected/` (`python -m camlog.reproduce`):
 

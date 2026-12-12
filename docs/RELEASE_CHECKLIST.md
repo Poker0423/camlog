@@ -1,7 +1,7 @@
 # Release checklist: going public and tagging v0.1.0
 
-The repository was prepared for a public release, but nothing has been published: visibility, tags, releases,
-Pages, packages and repository settings are left to the maintainer. Start with
+The repository was prepared for a public release, but nothing has been published: visibility, tags, releases
+(including uploading the weights), Pages, packages and repository settings are left to the maintainer. Start with
 [docs/PUBLISH_READINESS.md](PUBLISH_READINESS.md) (the verdict and the decisions, with recommendations) and
 [docs/HANDOFF.md](HANDOFF.md) (state of the results), then do the steps in order. Commands assume a
 clone of `main` with the development environment (`make setup`) and the GitHub CLI (`gh`) logged in.
@@ -20,8 +20,8 @@ The steps assume the repository is `github.com/Poker0423/camlog`. If it is not, 
 - [x] The `git clone` lines of [README.md](../README.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) name
   `Poker0423/camlog` (task 39; change them if the repository moves). Decide on the extra badges kept in
   [docs/TODO.md](TODO.md) ("README badges").
-- [ ] [CHANGELOG.md](../CHANGELOG.md): change `## [0.1.0] - Unreleased` to the release date
-  (`## [0.1.0] - YYYY-MM-DD`) and delete the line "The first version. Nothing has been tagged or published yet."
+- [x] [CHANGELOG.md](../CHANGELOG.md): `## [0.1.0] - 2026-12-12` (task 40). If you tag on a later day, change
+  the date.
 
 ## 2. Review before the repository is public
 
@@ -57,8 +57,10 @@ Then read these by hand; they are judgment calls a scanner cannot make:
 - [ ] **`docs/TODO.md`, `docs/review_notes.md`, `docs/review_round2.md`**: open items and two critical self-reviews,
   written for transparency. Items name the internal task that found them ("task 04"); that is harmless but can
   be shortened.
-- [ ] **Trained weights**: not in the repository and not published (`*.pt` is git-ignored). The README says so.
-  Decide their licence before publishing them; then set `WEIGHTS_URL` in `camlog/cli.py` (docs/TODO.md).
+- [x] **Trained weights** (decision 4, taken 2026-12-12): Apache-2.0, attached to the v0.1.0 release (step 7),
+  not committed (`*.pt` stays git-ignored). `WEIGHTS_URL` and the three sha256 values are set in `camlog/cli.py`,
+  and `camlog fetch-weights` downloads them (task 40). Until you upload them in step 7, `fetch-weights` fails with
+  an HTTP 404 and a message on how to get the files by hand.
 
 ## 3. Git history: findings (not rewritten)
 
@@ -148,7 +150,24 @@ workflow's comments for what is missing). When the workflow is green:
 gh release edit v0.1.0 --notes-file docs/release_notes_v0.1.0.md   # replace the generated notes
 ```
 
-- [ ] Check the release page: notes render, the links (pinned to the tag) open, two distributions attached.
+Then attach the specialist weights (decision 4). The workflow creates the release, so do not create it by
+hand before pushing the tag (`gh release create` in the workflow would then fail); if the workflow failed before
+creating it, create it with `gh release create v0.1.0 --verify-tag --title "camlog v0.1.0" --notes-file
+docs/release_notes_v0.1.0.md`. The four files are the recorded checkpoints renamed, plus their hash list:
+
+```bash
+cp runs/model/camera_both/ckpt.pt camera_both.pt          # or use the staged copies of these four files
+cp runs/model/camera_both_s1/ckpt.pt camera_both_s1.pt
+cp runs/model/camera_both_s2/ckpt.pt camera_both_s2.pt
+sha256sum camera_both.pt camera_both_s1.pt camera_both_s2.pt > SHA256SUMS
+cat SHA256SUMS      # must equal the table in docs/release_notes_v0.1.0.md and WEIGHTS_SHA256 in camlog/cli.py
+gh release upload v0.1.0 camera_both.pt camera_both_s1.pt camera_both_s2.pt SHA256SUMS
+```
+
+- [ ] Check the release page: notes render, the links (pinned to the tag) open, two distributions and the four
+  weight files attached.
+- [ ] In a fresh environment: `camlog fetch-weights --all` downloads the three files and prints `sha256 ok` for
+  each; `camlog predict camlog/demo/examples/piazza_slog3_{1,2,3}.webp` then runs without `--ckpt`.
 - [ ] The container package is private at first: Packages → camlog → Package settings → Change visibility →
   Public, and connect it to the repository. Then `docker run --rm ghcr.io/poker0423/camlog:0.1.0 curves` works
   for anyone.
@@ -157,5 +176,5 @@ gh release edit v0.1.0 --notes-file docs/release_notes_v0.1.0.md   # replace the
 ## 8. Afterwards
 
 - [ ] Pin the repository on your GitHub profile, and link the project page and the report PDF where you list it.
-- [ ] Remaining open items are in [docs/TODO.md](TODO.md) (coverage badge, publishing the weights, declaring
-  `cameralogbench` as a dependency, ...).
+- [ ] Remaining open items are in [docs/TODO.md](TODO.md) (coverage badge, declaring `cameralogbench` as a
+  dependency, ...).

@@ -109,23 +109,55 @@ def test_explicit_abstain_threshold(capsys, frames, ckpt):
     assert not run_json(capsys, "predict", *frames, "--ckpt", ckpt, "--abstain-threshold", "0")["abstained"]
 
 
-def test_auto_threshold_from_selective_report(capsys, monkeypatch, tmp_path, frames, ckpt):
-    md = tmp_path / "stats" / "selective_test.md"
-    md.parent.mkdir()
-    monkeypatch.setattr(cli, "SELECTIVE_STATS", md)
-    assert cli.default_abstain_threshold() == (None, None)         # no report -> never abstain
-    md.write_text("# report\n")
-    md.with_suffix(".json").write_text(json.dumps({"selective": {"msp": {"0.8": {"threshold": 0.999}}}}))
-    r = run_json(capsys, "predict", *frames, "--ckpt", ckpt, "--no-check")
-    assert r["abstain_threshold"] == 0.999 and r["abstained"]
-    assert "selective_test.json" in r["threshold_source"]
+def _weights_meta(tmp_path: Path, ckpts: list[str], threshold: float) -> Path:
+    """A weights.json whose calibrated ensemble is exactly ``ckpts``."""
+    meta = tmp_path / "weights.json"
+    meta.write_text(json.dumps({"abstain": {
+        "threshold": threshold, "target_dev_coverage": 0.8, "runs": [Path(c).stem for c in ckpts],
+        "checkpoints_sha256": sorted(cli.sha256_file(Path(c)) for c in ckpts)}}))
+    return meta
 
 
-def test_repo_selective_report_gives_a_probability():
-    if not cli.SELECTIVE_STATS.is_file():
-        pytest.skip("docs/stats/selective_test.md not present")
-    t, src = cli.default_abstain_threshold()
-    assert 0.0 < t < 1.0 and "max softmax" in src
+def test_auto_threshold_applies_to_the_calibrated_ensemble_only(capsys, monkeypatch, tmp_path, frames, ckpt):
+    other = _ckpt(tmp_path / "b.pt", 1)
+    monkeypatch.setattr(cli, "WEIGHTS_META", _weights_meta(tmp_path, [ckpt, other], 0.999))
+    r = run_json(capsys, "predict", *frames, "--ckpt", other, ckpt, "--no-check")     # order does not matter
+    assert r["abstain_threshold"] == 0.999 and r["abstained"] and r["prediction"] == "undetermined"
+    assert "weights.json" in r["threshold_source"] and "2-checkpoint ensemble (a, b)" in r["threshold_source"]
+    # one member alone, or a different set, is not what the threshold was calibrated for: never abstain, say why
+    for ckpts in ([ckpt], [ckpt, _ckpt(tmp_path / "c.pt", 2)]):
+        r = run_json(capsys, "predict", *frames, "--ckpt", *ckpts, "--no-check")
+        assert r["abstain_threshold"] is None and not r["abstained"] and r["prediction"] == r["top_class"]
+        assert "never abstains" in r["threshold_source"] and "fetch-weights --all" in r["threshold_source"]
+    rc, out, _ = run(capsys, "predict", *frames, "--ckpt", ckpt, "--no-check")
+    assert rc == 0 and "Abstention off: auto: never abstains" in out
+    # an explicit threshold still applies to any checkpoint set
+    assert run_json(capsys, "predict", *frames, "--ckpt", ckpt, "--abstain-threshold", "1")["abstained"]
+
+
+def test_auto_threshold_without_or_with_a_broken_weights_file(tmp_path, ckpt):
+    t, why = cli.default_abstain_threshold([Path(ckpt)], tmp_path / "missing.json")
+    assert t is None and "never abstains" in why
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"abstain": {"threshold": 0.5}}))
+    with pytest.raises(cli.CLIError, match="malformed"):
+        cli.default_abstain_threshold([Path(ckpt)], bad)
+
+
+def test_shipped_weights_meta_matches_pins_and_selective_report():
+    """camlog/weights.json is keyed by the published checkpoints and carries the recorded dev threshold."""
+    ab = json.loads(cli.WEIGHTS_META.read_text())["abstain"]
+    assert ab["checkpoints_sha256"] == sorted(cli.WEIGHTS_SHA256.values())
+    expected = json.loads((Path(__file__).parent / "expected" / "specialist_dev.json").read_text())["checkpoints"]
+    assert set(cli.WEIGHTS_SHA256.values()) == set(expected)
+    assert [Path(n).stem for n in cli.WEIGHTS_SHA256] == ab["runs"] == [expected[h]["run"]
+                                                                        for h in cli.WEIGHTS_SHA256.values()]
+    report = Path(cli.__file__).resolve().parents[1] / "docs" / "stats" / "selective_test.json"
+    if not report.is_file():
+        pytest.skip("docs/stats/selective_test.json not present (installed wheel)")
+    doc = json.loads(report.read_text())
+    assert ab["threshold"] == doc["selective"][ab["score"]][str(ab["target_dev_coverage"])]["threshold"]
+    assert ab["runs"] == doc["runs"] and 0.0 < ab["threshold"] < 1.0
 
 
 def test_seed_ensemble_is_mean_of_members(capsys, tmp_path, frames, ckpt):
@@ -199,7 +231,7 @@ def test_no_checkpoint_explains_how_to_get_one(capsys, monkeypatch, tmp_path, fr
     rc, _, err = run(capsys, "predict", *frames)
     assert rc == 2
     assert "--ckpt" in err and cli.CKPT_ENV in err and str(tmp_path / "cache" / "camlog" / "camera_both.pt") in err
-    assert "--formula-only" in err
+    assert "--formula-only" in err and "camlog fetch-weights" in err
 
 
 def test_formula_only_needs_no_checkpoint(capsys, monkeypatch, tmp_path, frames):
@@ -308,3 +340,89 @@ def test_module_alias_without_its_extra_is_a_user_error(capsys, monkeypatch):
     monkeypatch.setattr(importlib, "import_module", fake)
     rc, _, err = run(capsys, "train", "--help")
     assert rc == 2 and "torch" in err and "'.[model]'" in err
+
+
+# ---------------------------------------------------------------- fetch-weights (download mocked, no network)
+
+PAYLOADS = {"camera_both.pt": b"seed zero" * 1000, "camera_both_s1.pt": b"seed one", "camera_both_s2.pt": b"two"}
+
+
+@pytest.fixture()
+def fake_release(monkeypatch, tmp_path):
+    """Pin the hashes of small fake payloads and serve them from a mocked urlopen; returns the requested URLs."""
+    import hashlib
+    import io
+    import urllib.request
+
+    monkeypatch.setattr(cli, "WEIGHTS_SHA256", {n: hashlib.sha256(b).hexdigest() for n, b in PAYLOADS.items()})
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    served: dict[str, bytes] = dict(PAYLOADS)
+    urls: list[str] = []
+
+    def urlopen(url, timeout=None):
+        urls.append(url)
+        assert url.startswith(cli.WEIGHTS_URL) and timeout
+        return io.BytesIO(served[url.removeprefix(cli.WEIGHTS_URL)])
+
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    return urls, served
+
+
+def test_weights_url_and_pins():
+    assert cli.WEIGHTS_URL == "https://github.com/Poker0423/camlog/releases/download/v0.1.0/"
+    assert list(cli.WEIGHTS_SHA256) == ["camera_both.pt", "camera_both_s1.pt", "camera_both_s2.pt"]
+    assert all(len(h) == 64 and int(h, 16) >= 0 for h in cli.WEIGHTS_SHA256.values())
+
+
+def test_fetch_weights_downloads_seed0_into_the_cache(capsys, fake_release):
+    urls, _ = fake_release
+    rc, out, _ = run(capsys, "fetch-weights")
+    assert rc == 0 and urls == [cli.WEIGHTS_URL + "camera_both.pt"]
+    target = cli.cache_dir() / "camera_both.pt"
+    assert target.read_bytes() == PAYLOADS["camera_both.pt"] and "sha256 ok" in out
+    assert [p.name for p in target.parent.iterdir()] == ["camera_both.pt"]          # no temporary file left
+    assert cli.resolve_checkpoints(None) == [target]
+
+
+def test_fetch_weights_all_and_already_present(capsys, fake_release):
+    urls, _ = fake_release
+    cli.cache_dir().mkdir(parents=True)
+    (cli.cache_dir() / "camera_both.pt").write_bytes(PAYLOADS["camera_both.pt"])       # already there, right hash
+    (cli.cache_dir() / "camera_both_s1.pt").write_bytes(b"stale")                       # there, wrong hash
+    rc, out, _ = run(capsys, "fetch-weights", "--all")
+    assert rc == 0 and urls == [cli.WEIGHTS_URL + n for n in ("camera_both_s1.pt", "camera_both_s2.pt")]
+    assert "already present" in out and "downloading it again" in out
+    for n, b in PAYLOADS.items():
+        assert (cli.cache_dir() / n).read_bytes() == b
+    # with all three seeds cached, predict's default is the 3-seed ensemble
+    assert cli.resolve_checkpoints(None) == [cli.cache_dir() / n for n in PAYLOADS]
+    urls.clear()
+    assert run(capsys, "fetch-weights", "--all")[0] == 0 and urls == []                 # nothing to do the 2nd time
+
+
+def test_fetch_weights_hash_mismatch_deletes_the_download(capsys, fake_release):
+    _, served = fake_release
+    served["camera_both.pt"] = b"tampered"
+    rc, _, err = run(capsys, "fetch-weights")
+    assert rc == 2 and "sha256 mismatch" in err and "deleted" in err
+    assert not cli.cache_dir().exists() or list(cli.cache_dir().iterdir()) == []
+
+
+def test_fetch_weights_offline_is_a_clear_error(capsys, monkeypatch, fake_release, tmp_path):
+    import urllib.error
+    import urllib.request
+
+    def offline(url, timeout=None):
+        raise urllib.error.URLError("[Errno -3] Temporary failure in name resolution")
+
+    monkeypatch.setattr(urllib.request, "urlopen", offline)
+    rc, _, err = run(capsys, "fetch-weights", "--dest", str(tmp_path / "w"))
+    assert rc == 2 and "could not download" in err and "offline" in err and "name resolution" in err
+    assert cli.WEIGHTS_SHA256["camera_both.pt"] in err and "Traceback" not in err
+    assert list((tmp_path / "w").iterdir()) == []
+
+
+def test_fetch_weights_custom_dest_prints_how_to_use_it(capsys, fake_release, tmp_path):
+    rc, out, _ = run(capsys, "fetch-weights", "--dest", str(tmp_path / "w"))
+    assert rc == 0 and (tmp_path / "w" / "camera_both.pt").is_file()
+    assert f"--ckpt {tmp_path / 'w' / 'camera_both.pt'}" in out

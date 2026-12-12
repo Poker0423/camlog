@@ -39,9 +39,6 @@ RUN python -m venv /opt/venv \
 WORKDIR /app
 COPY pyproject.toml LICENSE ./
 COPY camlog ./camlog
-# `predict --abstain-threshold auto` reads the dev-calibrated threshold from this report, located relative to the
-# package source; the editable install below keeps that layout (a wheel would ship without docs/).
-COPY docs/stats/selective_test.md docs/stats/selective_test.json ./docs/stats/
 RUN pip install -e ".[${CAMLOG_EXTRAS}]" \
     && python -m compileall -q /app/camlog \
     && camlog --help > /dev/null

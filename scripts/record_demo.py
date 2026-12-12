@@ -350,7 +350,7 @@ def main(argv: list[str] | None = None) -> int:
     from camlog.demo import app
 
     ckpts = cli.resolve_checkpoints(a.ckpt)
-    threshold, source = cli.default_abstain_threshold()
+    threshold, source = cli.resolve_threshold("auto", ckpts)
     port = free_port()
     blocks = app.launch(ckpts, threshold, source, port=port, block=False)
     a.out.mkdir(parents=True, exist_ok=True)
