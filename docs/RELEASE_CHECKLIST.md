@@ -15,7 +15,7 @@ The steps assume the repository is `github.com/Poker0423/camlog`. If it is not, 
   method. If it is an e-mail address, add it to `EMAIL_ALLOWED` in `scripts/check_hygiene.py` (with a comment), or
   the hygiene check fails, as it does for every e-mail address other than `noreply`/`example` ones. An
   alternative without an address: "the maintainer, through the e-mail address on their GitHub profile".
-- [ ] [CITATION.cff](../CITATION.cff): uncomment `given-names` / `family-names` and fill in your name (keep
+- [x] [CITATION.cff](../CITATION.cff): uncomment `given-names` / `family-names` and fill in your name (keep
   `alias`), then run `make site` (the project page's BibTeX block is generated from it) and commit both.
 - [x] The `git clone` lines of [README.md](../README.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) name
   `Poker0423/camlog` (task 39; change them if the repository moves). Decide on the extra badges kept in

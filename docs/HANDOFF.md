@@ -156,7 +156,7 @@ No further task was queued when this was written.
    only workstation directory names and tool names in old revisions and commit messages. The three versions of
    the demo video take about 24 MB of history.
 2. **Placeholders only you can fill:**
-   - your name in `CITATION.cff` (optional; then run `make site`);
+   - your name in `CITATION.cff`: done (Ji, Qiankun);
    - the contact method in `CODE_OF_CONDUCT.md` (done);
    - the release date in `CHANGELOG.md` (set to 2026-12-12 by task 40; change it if you tag later).
 3. **Recorded agent outputs and transcript excerpts** (`results/agent/`, `docs/site/data.json`,
@@ -177,7 +177,7 @@ The other open items, all non-blocking, are in `docs/TODO.md`.
 
 **Your remaining manual steps** (as of task 40; details below and in `docs/RELEASE_CHECKLIST.md`):
 
-1. Optional: your name in `CITATION.cff`, then `make site`.
+1. Done: your name in `CITATION.cff` (Ji, Qiankun), site rebuilt.
 2. Open Dependabot PRs: merge each grouped PR only if CI is green, otherwise close it (decision 5).
 3. Switch to public, then Pages: Source *GitHub Actions*, run the `Pages` workflow.
 4. Tag the merge commit of task 40 as `v0.1.0`; the workflow creates the release. Upload the four asset files

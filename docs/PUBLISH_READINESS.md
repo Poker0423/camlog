@@ -25,7 +25,7 @@ local replay of the GitHub CI. The statistics, report, PDF, page and model card 
 
 **Should do (recommended, not blocking):**
 
-- [ ] `CITATION.cff` lines 11 to 15: uncomment `given-names` / `family-names` and add your name (keep `alias`).
+- [x] `CITATION.cff` lines 11 to 15: uncomment `given-names` / `family-names` and add your name (keep `alias`).
   Then run `make site`, which regenerates the BibTeX block of `docs/site/index.html`. Until then the citation
   shows only the handle.
 - [x] `CHANGELOG.md`: dated `## [0.1.0] - 2026-12-12` and the "Nothing has been tagged" line removed (task 40).
