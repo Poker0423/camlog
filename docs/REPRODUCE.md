@@ -87,7 +87,7 @@ file, so your own `agent-test` output is kept.
 make data-bench               # once, if you have no copy of CameraLogBench yet (goes to data/CameraLogBench)
 make reproduce-small          # split + formula checks
 camlog fetch-weights          # the published seed-0 checkpoint, into ~/.cache/camlog (sha256-checked)
-make reproduce-small CKPT=~/.cache/camlog/camera_both.pt   # + specialist
+make reproduce-small CKPT="$HOME/.cache/camlog/camera_both.pt"   # + specialist ($XDG_CACHE_HOME/camlog if set)
 ```
 
 **The recorded checkpoints are published** as assets of the GitHub release v0.1.0 (Apache-2.0; file list and

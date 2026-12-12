@@ -20,7 +20,6 @@ The first version.
   and `demo` use the cached 3-seed ensemble when all three files are there, else seed 0.
 - `camlog/weights.json` (shipped in the package): the dev-calibrated abstain threshold together with the sha256
   set of the 3-seed ensemble it was calibrated on.
-
 - **Specialist track.** Training sources from CC0 Poly Haven HDRIs (`camlog.synth.sources`), a GPU renderer
   through every vendor's published formula with three realism arms (`camlog.synth.render`), and a ResNet-18 +
   histogram-MLP classifier trained only on synthetic renders (`camlog.model`, `camlog.train`).

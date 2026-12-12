@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import sys
@@ -257,7 +258,7 @@ def _download(url: str, target: Path, expected: str) -> None:
                 while chunk := r.read(1 << 20):
                     h.update(chunk)
                     out.write(chunk)
-        except OSError as ex:            # URLError, HTTPError, timeouts and socket errors are all OSErrors
+        except (OSError, http.client.HTTPException) as ex:  # URLError, timeouts; IncompleteRead (cut transfer)
             reason = (f"HTTP {ex.code} {ex.reason}" if isinstance(ex, urllib.error.HTTPError)
                       else str(ex.reason) if isinstance(ex, urllib.error.URLError) else f"{type(ex).__name__}: {ex}")
             raise CLIError(f"could not download {url} ({reason}). If you are offline, download the file by hand "

@@ -201,7 +201,7 @@ agent-test:  ## [PAID, off by default] the frozen agent arms (Opus 5.5, GPT-6.2 
 
 # ---- analysis of the test slice: clip-bootstrap CIs, paired tests, selective prediction (CPU, seconds)
 # Inputs that are not in the repository: the formula baseline on real_test (`make baseline`, CPU) and the specialist
-# predictions (`make train eval`, GPU; the checkpoints are not published yet). Fail early with that hint instead of
+# predictions (`make train eval`, GPU; or the published checkpoints, `camlog fetch-weights --all`). Fail early with that hint instead of
 # a Python traceback.
 ANALYSIS_INPUTS := $(RUNS)/test/test__formula.jsonl \
                    $(foreach r,$(SPECIALISTS),$(r)/preds_real_dev.jsonl $(r)/preds_real_test.jsonl)
@@ -321,7 +321,7 @@ report-pdf:  ## docs/report.pdf from docs/report.md (HTML + docs/report.css, pri
 reproduce: data split baseline train eval agent-results analysis figures report-tables followup  ## everything except paid agent calls
 
 # ---- CPU-only check against tests/expected (no GPU, no model quota). Needs DATA_ROOT; the specialist part also
-# needs one of the recorded checkpoints (not published yet, see docs/REPRODUCE.md). Without CKPT the split and
+# needs one of the recorded checkpoints (`camlog fetch-weights`, see docs/REPRODUCE.md). Without CKPT the split and
 # formula-baseline checks still run and the specialist part is reported as not checked.
 reproduce-small:  ## CPU check (about a minute): split + formula baseline + specialist on real_dev vs tests/expected
 	@mkdir -p $(SMALL)
